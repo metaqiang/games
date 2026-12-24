@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "godot-ai": {
+      "command": "/Users/metaqiang/.local/bin/uvx",
+      "args": [
+        "--from",
+        "godot-ai==4.6.2",
+        "godot-ai",
+        "attach",
+        "--port",
+        "8642",
+        "--ws-port",
+        "9500"
+      ],
+      "env": {
+        "GODOT_AI_DISABLE_TELEMETRY": "true"
+      },
+      "disabled": false
+    },
+    "blender-mcp": {
+      "command": "/Users/metaqiang/.local/bin/uvx",
+      "args": [
+        "mcp-for-blender"
+      ],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9876"
+      },
+      "disabled": false
+    }
+  }
+}
