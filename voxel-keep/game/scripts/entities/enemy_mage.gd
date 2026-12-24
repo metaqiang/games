@@ -36,8 +36,8 @@ func _ready() -> void:
 	hp = max_hp
 	fire_interval = float(fcfg.get("mage_fire_interval", 2.4))
 	fireball_speed = float(fcfg.get("fireball_speed", 8.0))
-	fire_timer = randf_range(0.9, fire_interval)
-	bob_phase = randf_range(0.0, TAU)
+	fire_timer = GameState.combat_rng.randf_range(0.9, fire_interval)
+	bob_phase = GameState.combat_rng.randf_range(0.0, TAU)
 	_build_collision()
 	_build_visuals()
 	_build_hp_bar()

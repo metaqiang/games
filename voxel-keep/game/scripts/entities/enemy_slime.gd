@@ -41,7 +41,7 @@ func _ready() -> void:
 	hp = max_hp
 	chase_speed = float(fcfg.get("slime_speed", 3.5))
 	home_pos = global_position
-	hop_phase = randf_range(0.0, TAU)
+	hop_phase = GameState.combat_rng.randf_range(0.0, TAU)
 	_build_collision()
 	_build_visuals()
 	_build_shadow_and_hp_bar()

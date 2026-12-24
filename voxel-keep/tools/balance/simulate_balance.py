@@ -15,7 +15,7 @@ import statistics
 import sys
 from PIL import Image, ImageDraw
 
-WS = "/Users/metaqiang/code/games/voxel-keep"
+WS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CFG_PATH = os.path.join(WS, "game", "data", "balance_config.json")
 OUT_JSON = os.path.join(WS, "tools", "balance", "balance_report.json")
 OUT_PNG = os.path.join(WS, "tools", "balance", "balance_curves.png")
@@ -79,7 +79,7 @@ def compute_player_metrics(cfg, active_blessings):
 
 def simulate_run(cfg, rng, skill_profile, forced_first_blessing=None):
     """Simulate a full 3-floor Roguelike run using balance_config.json."""
-    blessings_pool = [b["id"] for b in cfg["blessings"]]
+    route = {}
     b_map = {b["id"]: b for b in cfg["blessings"]}
     active = []
     hp = cfg["player"]["base_max_hp"]
@@ -92,6 +92,7 @@ def simulate_run(cfg, rng, skill_profile, forced_first_blessing=None):
     boss_ttk = 0.0
 
     for fl in cfg["floors"]:
+        before = score
         st = compute_player_metrics(cfg, active)
         max_hp = st["max_hp"]
         dodge_skill = skill_profile["dodge"] + (0.07 if st["extra_jumps"] > 0 else 0.0) + (st["move_mult"] - 1.0) * 0.25
@@ -144,8 +145,18 @@ def simulate_run(cfg, rng, skill_profile, forced_first_blessing=None):
                 return {"won": False, "floor": fl["floor"], "score": score, "time": elapsed, "dmg": total_dmg_taken, "heal": total_healed, "boss_ttk": 0.0, "blessings": active}
 
         # 2. Spike traps & platforming traversal risk
-        elapsed += 12.0 / st["move_mult"]
-        if rng.random() < max(0.02, fl["spike_count"] * 0.09 * (1.0 - dodge_skill)):
+        # Assume one route per floor. An echo retraces the path concurrently
+        # with the knight except while drawing the Warden through the seal.
+        weave = cfg["time_weave"]
+        marks = weave["sealed_relics"][fl["floor"] - 1]
+        elapsed += (12.0 + 1.8 * (marks - 1)) / st["move_mult"] + weave["rewind_time"]
+        healed = min(max_hp - hp, route.get("rewind_heal", 0))
+        total_healed += healed
+        hp += healed
+        traps = fl["spike_count"] + route.get("extra_traps", 0)
+        if route.get("disable_traps"):
+            traps *= 0.35  # Only before the first rewind.
+        if rng.random() < max(0.02, traps * 0.09 * (1.0 - dodge_skill)):
             hp -= 1
             total_dmg_taken += 1
             if hp <= 0:
@@ -166,8 +177,9 @@ def simulate_run(cfg, rng, skill_profile, forced_first_blessing=None):
         # 4. Floor 3 Boss: The Ember Warden
         if fl["has_boss"]:
             boss = cfg["boss_warden"]
-            b_hp = float(boss["hp"])
-            b_time = 0.0
+            # One mandatory shield-breaking echo. Extra passes depend on play.
+            b_hp = float(boss["hp"] - weave["boss_damage"] - route.get("echo_bonus", 0))
+            b_time = 12.0 / weave["echo_speed"] + weave["rewind_time"]
             cycle = 0
             while b_hp > 0 and hp > 0:
                 cycle += 1
@@ -195,17 +207,17 @@ def simulate_run(cfg, rng, skill_profile, forced_first_blessing=None):
         score += cfg["meta"]["relics_per_floor"] * cfg["combat_and_scoring"]["score_relic"]
         score += cfg["combat_and_scoring"]["score_floor_clear"]
 
+        score = before + round((score - before) * route.get("score_mult", 1.0))
+
         # Between-floor heal + 3-pick-1 Roguelike Blessing Draft
         if fl["floor"] < cfg["meta"]["total_floors"]:
             heal_amt = min(max_hp - hp, cfg["player"]["floor_clear_heal"])
             hp += heal_amt
             total_healed += heal_amt
-            remaining = [bid for bid in blessings_pool if bid not in active]
-            if forced_first_blessing and fl["floor"] == 1 and forced_first_blessing in remaining:
-                pick = forced_first_blessing
-            else:
-                offered = rng.sample(remaining, min(3, len(remaining)))
-                pick = rng.choice(offered)
+            offered = [rng.choice([bid for bid in group if bid not in active])
+                       for group in cfg["draft_pools"]]
+            pick = forced_first_blessing if forced_first_blessing and fl["floor"] == 1 else rng.choice(offered)
+            route = rng.choice(list(cfg["routes"].values()))
             active.append(pick)
             b = b_map[pick]
             if b.get("max_hp_add", 0) > 0:
@@ -227,7 +239,7 @@ def render_balance_chart(archetype_stats, blessing_rates, floor_dps):
 
     # Title banner
     d.rectangle([0, 0, W, 44], fill=(26, 33, 56))
-    d.text((18, 14), "VOXEL KEEP: EMBER RELIC  -  HEADLESS ROGUELIKE BALANCE CURVES (N=1200 SEEDED RUNS)", fill=(255, 212, 102))
+    d.text((18, 14), "VOXEL KEEP: EMBER RELIC  -  HEADLESS ROGUELIKE BALANCE CURVES (900 HERO RUNS + 1200 FIRST PICKS)", fill=(255, 212, 102))
 
     # Panel 1: Archetype Win Rates & Clear Times (Top Left)
     d.rectangle([20, 62, 465, 280], fill=(22, 28, 46), outline=(66, 82, 118), width=2)
@@ -243,7 +255,7 @@ def render_balance_chart(archetype_stats, blessing_rates, floor_dps):
 
     # Panel 2: DPS vs Enemy HP Scaling across Floors (Top Right)
     d.rectangle([490, 62, 940, 280], fill=(22, 28, 46), outline=(66, 82, 118), width=2)
-    d.text((504, 72), "2. Effective DPS & Boss TTK Progression", fill=(120, 232, 210))
+    d.text((504, 72), "2. Effective DPS by Floor", fill=(120, 232, 210))
     for i, item in enumerate(floor_dps):
         y = 112 + i * 50
         d.text((504, y), item["label"], fill=(220, 226, 240))
@@ -289,7 +301,12 @@ def main():
         boss_ttks = [r["boss_ttk"] for r in runs if r["boss_ttk"] > 0]
         dmg_sum = sum(r["dmg"] for r in runs)
         heal_sum = sum(r["heal"] for r in runs)
+        rank_counts = dict.fromkeys("SABC", 0)
+        for win in wins:
+            rank = next((k for k in "SAB" if win["score"] >= cfg["ranks"][k + "_min_score"]), "C")
+            rank_counts[rank] += 1
         archetype_stats[name] = {
+            "rank_counts_win": rank_counts,
             "win_rate": len(wins) / len(runs),
             "avg_score_win": statistics.mean(r["score"] for r in wins) if wins else 0.0,
             "avg_time_win": statistics.mean(r["time"] for r in wins) if wins else 0.0,
@@ -332,22 +349,31 @@ def main():
 
     # CI/CD Balance Regression Gates
     failures = []
+    if not all(sum(a["rank_counts_win"][tier] for a in archetype_stats.values()) for tier in "SABC"):
+        failures.append("A rank does not occur in the reference runs")
+    weave = cfg["time_weave"]
+    if weave["gate_recharge"] <= weave["arrival_grace"]:
+        failures.append("A short route could chain invulnerability")
+    if max(weave["sealed_relics"]) > cfg["meta"]["relics_per_floor"]:
+        failures.append("Unfinishable crystal requirement")
     nov = archetype_stats["Novice"]["win_rate"]
     skl = archetype_stats["Skilled"]["win_rate"]
     mst = archetype_stats["Master"]["win_rate"]
     bttk = archetype_stats["Skilled"]["avg_boss_ttk"]
     sust = archetype_stats["Skilled"]["sustain_ratio"]
 
-    if not (0.20 <= nov <= 0.78):
-        failures.append(f"Novice win rate {nov:.2f} outside [0.20, 0.78]")
-    if not (0.65 <= skl <= 0.98):
-        failures.append(f"Skilled win rate {skl:.2f} outside [0.65, 0.98]")
-    if mst < 0.88:
-        failures.append(f"Master win rate {mst:.2f} < 0.88")
-    if not (6.0 <= bttk <= 30.0):
-        failures.append(f"Skilled Boss TTK {bttk:.1f}s outside [6s, 30s]")
-    if not (0.35 <= sust <= 1.45):
-        failures.append(f"Skilled Heal/Dmg sustain ratio {sust:.2f} outside [0.35, 1.45]")
+    if not (0.30 <= nov <= 0.75):
+        failures.append(f"Novice win rate {nov:.2f} outside [0.30, 0.75]")
+    if not (0.70 <= skl <= 0.98):
+        failures.append(f"Skilled win rate {skl:.2f} outside [0.70, 0.98]")
+    if mst < 0.90:
+        failures.append(f"Master win rate {mst:.2f} < 0.90")
+    if not (8.0 <= bttk <= 30.0):
+        failures.append(f"Skilled Boss TTK {bttk:.1f}s outside [8s, 30s]")
+    if not (0.45 <= sust <= 1.35):
+        failures.append(f"Skilled Heal/Dmg sustain ratio {sust:.2f} outside [0.45, 1.35]")
+    if max(abs(rate - statistics.mean(blessing_rates.values())) for rate in blessing_rates.values()) > 0.22:
+        failures.append("First-pick win rate differs from the mean by more than 22 points")
     if report["blessing_spread"] > 0.28:
         failures.append(f"Blessing balance spread {report['blessing_spread']:.2f} > 0.28 (imbalanced card detected!)")
 

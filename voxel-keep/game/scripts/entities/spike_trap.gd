@@ -8,6 +8,7 @@ const WARN_DUR: float = 0.78
 const ACTIVE_DUR: float = 1.15
 const HIT_HALF_SIZE: float = 0.72
 
+var dormant: bool = false
 var phase_offset: float = 0.0
 var _timer: float = 0.0
 var _spikes_root: Node3D
@@ -66,6 +67,46 @@ func _build_visuals() -> void:
 			sp.position = Vector3(gx, 0.28, gz)
 			_spikes_root.add_child(sp)
 	_spikes_root.position.y = -0.52
+
+
+func freeze() -> void:
+	if dormant:
+		return
+	dormant = true
+	set_physics_process(false)
+	for part: Node in get_children():
+		if part is Node3D:
+			(part as Node3D).hide()
+	var bloom := Node3D.new()
+	add_child(bloom)
+	var bed := BoxMesh.new()
+	bed.size = Vector3(1.46, 0.095, 1.46)
+	var foliage := StandardMaterial3D.new()
+	foliage.albedo_color = Color("#25675a")
+	bed.material = foliage
+	var base := MeshInstance3D.new()
+	base.mesh = bed
+	bloom.add_child(base)
+	var grass := BoxMesh.new()
+	grass.size = Vector3(0.105, 0.24, 0.11)
+	grass.material = foliage
+	var petal := BoxMesh.new()
+	petal.size = Vector3(0.18, 0.12, 0.18)
+	petal.material = TimeArt.glow(Color("#ffeab1"))
+	for i in range(16):
+		var p := Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(i / 32.0)
+		var leaf := MeshInstance3D.new()
+		leaf.mesh = grass
+		leaf.position = p + Vector3.UP * (0.09 + (i % 3) * 0.045)
+		bloom.add_child(leaf)
+		if i % 3 == 0:
+			var flower := MeshInstance3D.new()
+			flower.mesh = petal
+			flower.position = leaf.position + Vector3.UP * 0.15
+			bloom.add_child(flower)
+	bloom.scale.y = 0.01
+	bloom.create_tween().tween_property(bloom, "scale:y", 1.0, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	CourtArt.aura(bloom, Vector3.UP * 0.25, Vector2(2.0, 1.0), Color(0.17, 0.82, 1.0, 0.24))
 
 
 func _physics_process(delta: float) -> void:

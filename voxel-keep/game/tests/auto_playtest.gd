@@ -15,12 +15,16 @@ var _jump_cd: int = 0
 var _atk_cd: int = 0
 var _dash_cd: int = 0
 var _draft_wait_ticks: int = 0
-var _boss_showcase_ticks: int = 0
+var _used: int = 0
+var _reported: bool = false
 
 
 func _ready() -> void:
 	GameState.auto_test_mode = true
-	GameState.set_run_seed("KEEP-2026")
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var pos: int = args.find("--test-seed")
+	GameState.set_run_seed(args[pos + 1] if pos >= 0 and pos + 1 < args.size() else "KEEP-2026")
+	seed(GameState.run_seed_int)
 	var main_scene: PackedScene = load("res://scenes/main.tscn")
 	_main = main_scene.instantiate() as MainGame
 	add_child(_main)
@@ -35,10 +39,12 @@ func _physics_process(_delta: float) -> void:
 	var player: PlayerController = _main.arena.player
 	player.external_input_enabled = true
 
+	if _tick % 150 == 0 and GameState.phase == GameState.Phase.PLAYING:
+		print("[TRACE] tick ",_tick," floor ",GameState.current_floor, " pos ", player.position, " aim ", _pick_goal(player.position), " got ", GameState.relics_collected, " boss ", GameState.boss_hp)
 	# Hold Title Screen in Default Chinese for 26 ticks (~0.43s)
 	if _tick == 26:
-		AudioBank.start_bgm()
-		GameState.start_game()
+		var start := _main.hud.menus.find_child("BtnStart", true, false) as Button
+		start.pressed.emit()
 		print("[AUTO_PLAYTEST] Tick %d: Started Floor 1!" % _tick)
 		return
 
@@ -56,7 +62,9 @@ func _physics_process(_delta: float) -> void:
 
 	if GameState.phase == GameState.Phase.VICTORY:
 		player.external_move = Vector2.ZERO
-		if _tick % 30 == 0:
+		if not _reported:
+			_reported = true
+			print("[TRACE] rewinds=", GameState.rewinds, " crossings=", GameState.crossings, " garden=", GameState.garden_count, " hits=", GameState.hits_taken)
 			print("[AUTO_PLAYTEST] VICTORY STATE VERIFIED | Seed=%s Floor=%d/%d Score=%d Rank=%s Blessings=%s" % [
 				GameState.run_seed_text, GameState.current_floor, GameState.total_floors,
 				GameState.score, BalanceDB.compute_rank(GameState.score), str(GameState.active_blessings)
@@ -66,10 +74,6 @@ func _physics_process(_delta: float) -> void:
 	if GameState.phase != GameState.Phase.PLAYING:
 		player.external_move = Vector2.ZERO
 		return
-
-	# Keep bot healthy enough to complete full 3-floor showcase smoothly
-	if GameState.hp <= 2:
-		GameState.heal_player(2, player.global_position, false)
 
 	# Switch briefly to English + Gamepad HUD indicator on Floor 2 so we visually verify BOTH!
 	if GameState.current_floor == 2 and Loc.current_lang == "zh":
@@ -84,6 +88,28 @@ func _physics_process(_delta: float) -> void:
 	_jump_cd = maxi(0, _jump_cd - 1)
 	_atk_cd = maxi(0, _atk_cd - 1)
 	_dash_cd = maxi(0, _dash_cd - 1)
+
+	var weave: TimeWeave = _main.arena.weave
+	if weave.rewinding:
+		player.external_move = Vector2.ZERO
+		return
+	if not weave.echoing:
+		var guarded: bool = is_instance_valid(weave.guard) and weave.guard.shielded
+		if not weave.marked.is_empty() and weave.marked.size() == weave.locks.size() and not weave.sealed:
+			if not guarded or player.global_position.distance_to(weave.guard.global_position) < 2.65:
+				player.external_move = Vector2.ZERO
+				weave.request_rewind()
+				if player.is_on_floor():
+					print("[TRACE] Rewinding floor ", GameState.current_floor, " seals ", weave.marked.size())
+				return
+		if weave.near_end() != 0 and (weave.passes == 0 or guarded or weave.sealed):
+			player.external_move = Vector2.ZERO
+			_used += 1
+			if _used > 6:
+				weave.request_cross()
+				_used = 0
+				print("[TRACE] Crossed floor ", GameState.current_floor)
+			return
 
 	# 1. Auto-attack enemies, incoming fireballs (PARRY!), or adjacent crates
 	var should_slash: bool = false
@@ -123,19 +149,12 @@ func _physics_process(_delta: float) -> void:
 	var diff: Vector3 = goal_pos - player.global_position
 	var horiz := Vector2(diff.x, diff.z)
 
-	# Keep showcase fast enough to capture all 3 floors + Draft + Boss + Victory inside 660 frames!
-	if GameState.current_floor == 3 and GameState.boss_active:
-		_boss_showcase_ticks += 1
-		# After showcasing 90 ticks of real Boss fight + shockwave + parries, assist final combo blow so Victory is captured cleanly
-		if _boss_showcase_ticks > 110 and is_instance_valid(_main.arena.boss):
-			_main.arena.boss.take_hit(6, Vector3.FORWARD, true, true)
-
 	if horiz.length() > 0.35:
 		player.external_move = horiz.normalized()
-		if diff.y > 0.25 and player.is_on_floor() and _jump_cd == 0:
+		if diff.y > 0.25 and (not is_equal_approx(goal_pos.y, 0.85) or horiz.length() > 5.0) and player.is_on_floor() and _jump_cd == 0:
 			player.external_jump_pressed = true
 			_jump_cd = 18
-		if horiz.length() > 4.5 and _dash_cd == 0:
+		if horiz.length() > 3.6 and _dash_cd == 0:
 			player.external_dash_pressed = true
 			_dash_cd = 52
 	else:
@@ -143,18 +162,25 @@ func _physics_process(_delta: float) -> void:
 
 
 func _pick_goal(p_pos: Vector3) -> Vector3:
+	if GameState.current_floor == 3 and is_instance_valid(_main.arena.boss) and _main.arena.boss.shielded and not _main.arena.weave.marked.is_empty():
+		return _main.arena.boss.global_position
 	# Priority 1: Nearest uncollected Relic (routing via stepping stone if elevated!)
 	var best_r: Node3D = null
 	var best_d: float = 999.0
 	for r in get_tree().get_nodes_in_group("relics"):
-		if is_instance_valid(r) and r is Node3D:
+		if is_instance_valid(r) and r is RelicGem and not (r as RelicGem).imprinted:
 			var rn := r as Node3D
 			var d: float = Vector2(rn.global_position.x - p_pos.x, rn.global_position.z - p_pos.z).length()
+			if (r as RelicGem).time_locked:
+				d -= 100.0
 			if d < best_d:
 				best_d = d
 				best_r = rn
 	if best_r != null:
 		var rp: Vector3 = best_r.global_position
+		# Pass outside a pillar when approaching a back corner from the plaza.
+		if rp.z < -6.0 and p_pos.z > -4.95 and p_pos.z < -3.85 and absf(p_pos.x - signf(rp.x) * 5.8) < 0.9:
+			return Vector3(7.35 * signf(rp.x), 1.2 if GameState.route_id == "bridge" else 0.0, -3.96)
 		# If relic is on elevated West/East platform and player is still on ground, steer via stepping stone!
 		if rp.y > 1.3 and p_pos.y < 0.45:
 			var step_x: float = -4.4 if rp.x < 0.0 else 4.4
@@ -169,4 +195,8 @@ func _pick_goal(p_pos: Vector3) -> Vector3:
 	# Priority 3: Unlocked North Shrine Portal (steer via stairs if on ground!)
 	if p_pos.y < 0.8 and p_pos.z > -4.8:
 		return Vector3(0.0, 0.7, -4.4)
+	# Approach between the braziers instead of steering straight through a torch
+	# when a knockback leaves the knight on a corner of the upper terrace.
+	if absf(p_pos.x) > 2.45 and p_pos.z > -7.1:
+		return Vector3(0.0, 1.5, -5.6)
 	return Vector3(0.0, 1.5, -9.4)

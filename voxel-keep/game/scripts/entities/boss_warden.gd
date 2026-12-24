@@ -4,6 +4,8 @@ extends CharacterBody3D
 const MODEL_PATH := "res://assets/models/boss_warden.glb"
 const GRAVITY: float = 24.0
 
+var _ward: MeshInstance3D
+var shielded: bool = true
 var max_hp: int = 18
 var hp: int = 18
 var move_speed: float = 2.75
@@ -52,6 +54,8 @@ func _ready() -> void:
 	_build_collision()
 	_build_visuals()
 	_build_shockwave_rings()
+	_ward = TimeArt.ring(self, 4.1, TimeArt.IRIS, false)
+	_ward.position.y = 0.57
 	GameState.register_boss_spawn(max_hp)
 
 
@@ -250,8 +254,18 @@ func _fire_triple_volley(dir: Vector3) -> void:
 		get_parent().add_child(fb)
 
 
+func break_seal() -> void:
+	if not shielded:
+		return
+	shielded = false
+	_ward.hide()
+	GameState.screen_shake_requested.emit(0.57)
+	GameState.banner_message.emit("shattered", [], Color.CYAN)
+	AudioBank.play_sfx("sfx_shrine_unlock", 0.0)
+
+
 func take_hit(damage: int, hit_dir: Vector3, is_crit: bool = false, is_spin: bool = false) -> void:
-	if _is_dead:
+	if _is_dead or shielded:
 		return
 	hp = maxi(0, hp - damage)
 	GameState.update_boss_hp(hp)

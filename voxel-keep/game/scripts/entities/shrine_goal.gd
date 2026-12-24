@@ -5,7 +5,8 @@ const MODEL_PATH := "res://assets/models/shrine_portal.glb"
 
 var _portal_beam: MeshInstance3D
 var _portal_light: OmniLight3D
-var _beam_mat: StandardMaterial3D
+var _beam_mat: ShaderMaterial
+var _glow: MeshInstance3D
 var _pulse_time: float = 0.0
 var _unlocked: bool = false
 
@@ -45,18 +46,15 @@ func _build_visuals() -> void:
 		_add_box(Vector3(3.0, 0.6, 0.8), Vector3(0.0, 3.0, 0.0), stone_mat)
 		_add_box(Vector3(3.2, 0.3, 1.4), Vector3(0.0, 0.15, 0.0), stone_mat)
 
-	_beam_mat = StandardMaterial3D.new()
-	_beam_mat.albedo_color = Color(0.28, 0.22, 0.45, 0.35)
-	_beam_mat.emission_enabled = true
-	_beam_mat.emission = Color(0.25, 0.18, 0.48)
-	_beam_mat.emission_energy_multiplier = 0.8
-	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.5, 2.4, 0.25)
+	_beam_mat = ShaderMaterial.new()
+	_beam_mat.shader = preload("res://shaders/gate_veil.gdshader")
+	var bm := QuadMesh.new()
+	bm.size = Vector2(1.6, 2.5)
+	_glow = CourtArt.aura(self, Vector3(0, 1.55, 0.18), Vector2(5.2, 5.0), Color(0.13, 0.92, 0.77, 0.48))
+	_glow.visible = false
 	_portal_beam = MeshInstance3D.new()
 	_portal_beam.name = "PortalField"
+	_portal_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_portal_beam.mesh = bm
 	_portal_beam.material_override = _beam_mat
 	_portal_beam.position = Vector3(0.0, 1.45, 0.0)
@@ -73,12 +71,20 @@ func _build_visuals() -> void:
 func _on_shrine_unlocked() -> void:
 	_unlocked = true
 	AudioBank.play_sfx("sfx_shrine_unlock", 0.02, 1.5)
-	_beam_mat.albedo_color = Color(0.32, 0.98, 0.85, 0.78)
-	_beam_mat.emission = Color(0.35, 1.0, 0.85)
-	_beam_mat.emission_energy_multiplier = 3.2
+	_beam_mat.set_shader_parameter("opened", true)
+	_glow.visible = true
 	_portal_light.light_color = Color(0.4, 1.0, 0.86)
 	_portal_light.light_energy = 4.2
 	_portal_light.omni_range = 11.0
+
+
+func _physics_process(_delta: float) -> void:
+	# The echo can open the shrine after the knight has stepped inside it.
+	if _unlocked and GameState.phase == GameState.Phase.PLAYING:
+		for body: Node3D in get_overlapping_bodies():
+			if body is PlayerController and not (body as PlayerController).rewinding:
+				GameState.enter_unlocked_shrine()
+				return
 
 
 func _process(delta: float) -> void:
@@ -91,12 +97,14 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if body.is_in_group("player"):
+	if body is PlayerController and not (body as PlayerController).rewinding:
 		if _unlocked:
 			GameState.enter_unlocked_shrine()
 		else:
 			var remain: int = GameState.relics_required - GameState.relics_collected
-			if remain <= 0 and GameState.boss_active:
+			if remain <= 0 and GameState.tutorial and not GameState.lesson_ready:
+				GameState.banner_message.emit("lesson_lock", [], TimeArt.TEAL)
+			elif remain <= 0 and GameState.boss_active:
 				GameState.banner_message.emit("banner_shrine_need_boss", [], Color(1.0, 0.52, 0.38))
 			else:
 				GameState.banner_message.emit("banner_shrine_sealed", [remain], Color(0.75, 0.65, 1.0))

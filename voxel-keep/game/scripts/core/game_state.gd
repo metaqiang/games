@@ -9,6 +9,8 @@ enum Phase {
 	GAME_OVER,
 }
 
+signal trace_changed(key: String)
+signal lesson_changed(step: String)
 signal phase_changed(new_phase: int)
 signal score_changed(score: int)
 signal relics_changed(collected: int, total: int)
@@ -41,6 +43,9 @@ var relics_collected: int = 0
 var slimes_defeated: int = 0
 var parries_landed: int = 0
 var crates_smashed: int = 0
+var garden_count: int = 0
+var rewinds: int = 0
+var crossings: int = 0
 var hits_taken: int = 0
 var hp: int = 5
 var max_hp: int = 5
@@ -57,12 +62,19 @@ var max_combo_reached: int = 1
 var hitstop_timer: float = 0.0
 var parry_heal_cd: float = 0.0
 
+var offered_routes: Array[String] = []
+var route_id: String = ""
+var combat_rng := RandomNumberGenerator.new()
 var active_blessings: Array[String] = []
 var offered_blessings: Array[String] = []
 var player_stats: Dictionary = {}
 
 var using_gamepad: bool = false
 var auto_test_mode: bool = false
+var tutorial: bool = false
+var demonstrating: bool = false
+var lesson_ready: bool = false
+var _demo_ending: bool = false
 
 
 func _ready() -> void:
@@ -96,6 +108,18 @@ func make_floor_rng(floor_num: int) -> RandomNumberGenerator:
 	return rng
 
 
+func route_config() -> Dictionary:
+	return (BalanceDB.data["routes"] as Dictionary).get(route_id, {}) as Dictionary
+
+
+func layout_for(level: int) -> int:
+	# Visit every layout once. Neither the menu nor combat consumes this stream.
+	var rng: RandomNumberGenerator = make_floor_rng(1)
+	var start: int = rng.randi() % 3
+	var step: int = 1 + rng.randi() % 2
+	return (start + step * (level - 1)) % 3
+
+
 func make_draft_rng(floor_num: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = (run_seed_int * 65537 + floor_num * 104729) & 0x7FFFFFFF
@@ -117,10 +141,19 @@ func rumble(weak: float, strong: float, duration: float) -> void:
 
 
 func reset_run(start_immediately: bool = false) -> void:
+	# A lesson retry keeps the cards picked in earlier courtyards. No practice
+	# stats, gear or random draws may leak into the next scored run.
+	var retry_lesson: bool = tutorial and phase in [Phase.PLAYING, Phase.PAUSED]
+	lesson_ready = false
+	_demo_ending = false
 	total_floors = BalanceDB.get_total_floors()
 	relics_required = BalanceDB.get_relics_per_floor()
-	current_floor = 1
-	active_blessings.clear()
+	if not retry_lesson:
+		current_floor = 1
+		route_id = ""
+		active_blessings.clear()
+	offered_routes.clear()
+	combat_rng.seed = run_seed_int ^ 943627
 	offered_blessings.clear()
 	player_stats = BalanceDB.compute_player_stats(active_blessings)
 
@@ -129,6 +162,9 @@ func reset_run(start_immediately: bool = false) -> void:
 	slimes_defeated = 0
 	parries_landed = 0
 	crates_smashed = 0
+	garden_count = 0
+	rewinds = 0
+	crossings = 0
 	hits_taken = 0
 	max_hp = int(player_stats.get("max_hp", 5))
 	hp = max_hp
@@ -150,6 +186,7 @@ func reset_run(start_immediately: bool = false) -> void:
 
 
 func prepare_next_floor() -> void:
+	lesson_ready = false
 	current_floor = mini(current_floor + 1, total_floors)
 	relics_collected = 0
 	is_shrine_open = false
@@ -186,6 +223,9 @@ func _emit_floor_start_banner() -> void:
 
 
 func set_phase(new_phase: int) -> void:
+	if new_phase == Phase.TITLE:
+		tutorial = false
+		demonstrating = false
 	phase = new_phase
 	phase_changed.emit(phase)
 
@@ -203,11 +243,12 @@ func toggle_pause() -> void:
 		set_phase(Phase.PLAYING)
 
 
-func add_score(base_points: int, apply_combo: bool = true) -> int:
+func add_score(base_points: int, apply_combo: bool = true, floor_reward: bool = true) -> int:
 	var mult: int = combo_mult if apply_combo else 1
-	var gained: int = base_points * mult
+	var factor: float = float(route_config().get("score_mult", 1.0)) if floor_reward else 1.0
+	var gained: int = roundi(base_points * mult * factor)
 	score += gained
-	if score > best_score:
+	if not tutorial and score > best_score:
 		best_score = score
 	score_changed.emit(score)
 	return gained
@@ -255,16 +296,18 @@ func register_boss_defeated(world_pos: Vector3) -> void:
 	boss_hp_changed.emit(false, 0, boss_max_hp)
 	slimes_defeated += 1
 	bump_combo()
-	add_score(int(BalanceDB.get_combat_cfg().get("score_boss", 900)), true)
+	var reward: int = add_score(int(BalanceDB.get_combat_cfg().get("score_boss", 900)), true)
 	screen_shake_requested.emit(0.65)
 	rumble(0.8, 0.9, 0.32)
 	banner_message.emit("banner_boss_defeated", [], Color(0.42, 1.0, 0.85))
-	floating_text_requested.emit(world_pos + Vector3(0.0, 1.6, 0.0), "+900 BOSS!", Color(1.0, 0.90, 0.35), true)
+	floating_text_requested.emit(world_pos + Vector3(0.0, 1.6, 0.0), "+%d BOSS!" % reward, Color(1.0, 0.90, 0.35), true)
 	_check_shrine_unlock()
 
 
 func _check_shrine_unlock() -> void:
 	if is_shrine_open:
+		return
+	if tutorial and not lesson_ready:
 		return
 	var fcfg: Dictionary = BalanceDB.get_floor_cfg(current_floor)
 	var needs_boss: bool = bool(fcfg.get("has_boss", false))
@@ -325,7 +368,7 @@ func damage_player(amount: int) -> void:
 	if phase != Phase.PLAYING:
 		return
 	hits_taken += 1
-	hp = maxi(hp - amount, 0)
+	hp = maxi(hp - amount, 1 if tutorial else 0)
 	combo_mult = 1
 	combo_timer = 0.0
 	combo_changed.emit(combo_mult, 0.0)
@@ -340,6 +383,9 @@ func damage_player(amount: int) -> void:
 func enter_unlocked_shrine() -> void:
 	if phase != Phase.PLAYING or not is_shrine_open:
 		return
+	if demonstrating:
+		end_demo()
+		return
 	add_score(int(BalanceDB.get_combat_cfg().get("score_floor_clear", 350)), false)
 	if current_floor < total_floors:
 		_open_blessing_draft()
@@ -347,21 +393,21 @@ func enter_unlocked_shrine() -> void:
 		trigger_victory()
 
 
-func _open_blessing_draft() -> void:
-	var pool: Array[String] = []
-	for bid in BalanceDB.get_all_blessing_ids():
-		if not active_blessings.has(bid):
-			pool.append(bid)
+func roll_choices() -> void:
 	var rng: RandomNumberGenerator = make_draft_rng(current_floor)
-	# Deterministic Fisher-Yates shuffle from Run Seed
-	for i in range(pool.size() - 1, 0, -1):
-		var j: int = rng.randi_range(0, i)
-		var tmp: String = pool[i]
-		pool[i] = pool[j]
-		pool[j] = tmp
 	offered_blessings.clear()
-	for k in range(mini(3, pool.size())):
-		offered_blessings.append(pool[k])
+	offered_routes.clear()
+	var remaining: Array = (BalanceDB.data["routes"] as Dictionary).keys()
+	for group: Array in BalanceDB.data["draft_pools"] as Array:
+		var options: Array = group.duplicate()
+		for previous: String in active_blessings:
+			options.erase(previous)
+		offered_blessings.append(str(options[rng.randi_range(0, options.size() - 1)]))
+		offered_routes.append(str(remaining.pop_at(rng.randi_range(0, remaining.size() - 1))))
+
+
+func _open_blessing_draft() -> void:
+	roll_choices()
 	set_phase(Phase.BLESSING_DRAFT)
 	draft_opened.emit(offered_blessings)
 
@@ -371,6 +417,7 @@ func choose_blessing(index: int) -> void:
 		return
 	if index < 0 or index >= offered_blessings.size():
 		return
+	route_id = offered_routes[index]
 	var bid: String = offered_blessings[index]
 	active_blessings.append(bid)
 	player_stats = BalanceDB.compute_player_stats(active_blessings)
@@ -394,7 +441,7 @@ func trigger_victory() -> void:
 	var par_s: float = float(c.get("score_time_par_seconds", 180.0))
 	var per_s: float = float(c.get("score_time_bonus_per_sec", 8.0))
 	var bonus: int = int(c.get("score_victory_base", 600)) + maxi(0, int((par_s - elapsed_time) * per_s))
-	add_score(bonus, false)
+	add_score(bonus, false, false)
 	AudioBank.play_sfx("sfx_victory", 0.0, 1.0)
 	set_phase(Phase.VICTORY)
 	banner_message.emit("banner_victory", [bonus], Color(0.45, 1.0, 0.65))
@@ -404,7 +451,40 @@ func trigger_hitstop(duration: float) -> void:
 	hitstop_timer = maxf(hitstop_timer, duration)
 
 
+func begin_run(practice: bool) -> void:
+	tutorial = practice
+	request_restart()
+
+
+func finish_lesson() -> void:
+	if tutorial and not lesson_ready:
+		lesson_ready = true
+		_check_shrine_unlock()
+
+
+func toggle_demo() -> void:
+	if tutorial and phase == Phase.PLAYING:
+		demonstrating = not demonstrating
+		restart_requested.emit(false)
+
+
+func end_demo(completed: bool = true) -> void:
+	# The shrine may trigger during a physics query and report the same
+	# overlap more than once. Rebuild only after the query has finished.
+	if demonstrating and not _demo_ending:
+		_demo_ending = true
+		_return_to_practice.call_deferred(completed)
+
+
+func _return_to_practice(completed: bool) -> void:
+	if _demo_ending and demonstrating and phase == Phase.PLAYING:
+		request_restart()
+		banner_message.emit("your_turn" if completed else "retry_lesson", [], Color.CYAN)
+	_demo_ending = false
+
+
 func request_restart(with_new_seed: bool = false) -> void:
+	demonstrating = false
 	restart_requested.emit(with_new_seed)
 
 

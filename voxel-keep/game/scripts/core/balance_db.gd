@@ -146,12 +146,13 @@ func compute_player_stats(active_blessings: Array[String]) -> Dictionary:
 
 
 func compute_rank(final_score: int) -> String:
-	var ranks: Dictionary = data.get("ranks", {}) as Dictionary
-	if final_score >= int(ranks.get("S_min_score", 13500)):
+	_ensure_loaded()
+	var ranks: Dictionary = data["ranks"] as Dictionary
+	if final_score >= int(ranks["S_min_score"]):
 		return "S"
-	if final_score >= int(ranks.get("A_min_score", 9800)):
+	if final_score >= int(ranks["A_min_score"]):
 		return "A"
-	if final_score >= int(ranks.get("B_min_score", 6800)):
+	if final_score >= int(ranks["B_min_score"]):
 		return "B"
 	return "C"
 

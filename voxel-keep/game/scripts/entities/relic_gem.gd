@@ -3,6 +3,9 @@ extends Area3D
 
 const MODEL_PATH := "res://assets/models/relic_ember.glb"
 
+var _seal_ring: MeshInstance3D
+var time_locked: bool = false
+var imprinted: bool = false
 var relic_id: int = 0
 var _collected: bool = false
 var _spin_phase: float = 0.0
@@ -25,6 +28,21 @@ func _ready() -> void:
 	add_child(col)
 
 	_build_visuals()
+	if time_locked:
+		var tint: Color = TimeArt.TEAL if GameState.current_floor == 1 else TimeArt.IRIS
+		var crystal := StandardMaterial3D.new()
+		crystal.albedo_color = Color("#167ac4" if GameState.current_floor == 1 else "#7134ad")
+		crystal.emission_enabled = true
+		crystal.emission = tint
+		crystal.emission_energy_multiplier = 0.3
+		crystal.metallic = 0.23
+		crystal.roughness = 0.26
+		for child: Node in _visual_root.get_children():
+			if not child is MeshInstance3D:
+				TimeArt.color_mesh(child, crystal)
+		_seal_ring = TimeArt.ring(self, 2.7, tint, false)
+		_seal_ring.position.y -= 0.85
+		set_marked(false)
 	body_entered.connect(_on_body_entered)
 
 
@@ -33,6 +51,7 @@ func _build_visuals() -> void:
 	_visual_root.name = "VisualRoot"
 	add_child(_visual_root)
 
+	CourtArt.aura(_visual_root, Vector3(0, 0.12, 0.06), Vector2(2.35, 2.35), Color(1.0, 0.63, 0.17, 0.39) if not time_locked else Color(0.5, 0.42, 1.0, 0.22))
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.72, 0.22)
 	_light.light_energy = 1.6
@@ -85,15 +104,44 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if _collected:
+	if time_locked or not body is PlayerController or (body as PlayerController).rewinding:
 		return
-	if body.is_in_group("player"):
-		_collected = true
-		AudioBank.play_sfx("sfx_relic_pickup", 0.04)
-		var p: Vector3 = global_position
-		_spawn_collect_burst()
-		GameState.collect_relic(p)
-		queue_free()
+	# An overlap from the last movement tick may arrive just after pause.
+	if GameState.phase == GameState.Phase.PAUSED:
+		if not GameState.phase_changed.is_connected(_after_pause):
+			GameState.phase_changed.connect(_after_pause, CONNECT_ONE_SHOT)
+		return
+	collect()
+
+
+func _after_pause(phase: int) -> void:
+	if phase == GameState.Phase.PLAYING:
+		# A restart also enters PLAYING, then retires the old arena in the same frame.
+		_retry_pickup.call_deferred()
+
+
+func _retry_pickup() -> void:
+	if not is_inside_tree() or is_queued_for_deletion() or get_parent().is_queued_for_deletion():
+		return
+	for body: Node3D in get_overlapping_bodies():
+		_on_body_entered(body)
+
+
+func set_marked(value: bool) -> void:
+	imprinted = value
+	_visual_root.scale = Vector3.ONE * (1.25 if value else 1.0)
+	_seal_ring.scale = Vector3.ONE * (0.66 if value else 1.0)
+	_light.light_color = Color.CYAN if GameState.current_floor == 1 else Color.VIOLET
+
+
+func collect() -> void:
+	if _collected or GameState.phase != GameState.Phase.PLAYING:
+		return
+	_collected = true
+	AudioBank.play_sfx("sfx_relic_pickup", 0.04)
+	_spawn_collect_burst()
+	GameState.collect_relic(global_position)
+	queue_free()
 
 
 func _spawn_collect_burst() -> void:

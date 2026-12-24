@@ -12,6 +12,8 @@ const COYOTE_TIME: float = 0.13
 const JUMP_BUFFER_TIME: float = 0.13
 const ATTACK_ARC_DURATION: float = 0.15
 
+var gate_target: Vector3 = Vector3.ZERO
+var rewinding: bool = false
 var facing_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
 var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
@@ -164,15 +166,15 @@ func _build_slash_visuals() -> void:
 	# 3rd-hit 360-degree Ember Spin Finisher Vortex Ring!
 	_spin_ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 1.75
-	tm.outer_radius = 2.55
+	tm.inner_radius = 2.03
+	tm.outer_radius = 2.42
 	tm.rings = 18
 	tm.ring_segments = 6
 	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color(1.0, 0.78, 0.22, 0.90)
+	smat.albedo_color = Color(1.0, 0.78, 0.22, 0.72)
 	smat.emission_enabled = true
 	smat.emission = Color(1.0, 0.58, 0.14)
-	smat.emission_energy_multiplier = 3.4
+	smat.emission_energy_multiplier = 2.0
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_spin_ring.mesh = tm
@@ -250,8 +252,32 @@ func _build_shadow_compass_and_fx() -> void:
 	add_child(_dust_particles)
 
 
+func stop_motion() -> void:
+	velocity = Vector3.ZERO
+	knockback_vel = Vector3.ZERO
+	dash_timer = 0.0
+	dash_crit_timer = 0.0
+	jump_buffer_timer = 0.0
+	attack_visual_timer = 0.0
+	_spin_ring.hide()
+	_slash_pivot.hide()
+	_compass_pivot.hide()
+	_shadow_disc.hide()
+	_model_holder.scale = Vector3.ONE
+	_restore_materials()
+
+
+func finish_warp(destination: Vector3, grace: float) -> void:
+	stop_motion()
+	global_position = destination
+	reset_physics_interpolation()
+	invuln_timer = maxf(invuln_timer, grace)
+	_dust_particles.restart()
+	_dust_particles.emitting = true
+
+
 func _physics_process(delta: float) -> void:
-	if GameState.hitstop_timer > 0.0:
+	if rewinding or GameState.phase == GameState.Phase.PAUSED or GameState.hitstop_timer > 0.0:
 		return
 	if GameState.phase != GameState.Phase.PLAYING:
 		velocity.x = 0.0
@@ -452,7 +478,7 @@ func _perform_attack() -> void:
 		dmg += int(pbase.get("dash_crit_bonus_dmg", 1))
 		dash_crit_timer = 0.0
 		is_crit = true
-	elif randf() < float(st.get("crit_chance", 0.08)):
+	elif GameState.combat_rng.randf() < float(st.get("crit_chance", 0.08)):
 		dmg = int(round(float(dmg) * float(st.get("crit_multiplier", 2.0))))
 		is_crit = true
 
@@ -514,7 +540,7 @@ func _perform_attack() -> void:
 
 
 func take_damage(amount: int, from_dir: Vector3) -> void:
-	if invuln_timer > 0.0 or dash_timer > 0.0 or GameState.phase != GameState.Phase.PLAYING:
+	if rewinding or invuln_timer > 0.0 or dash_timer > 0.0 or GameState.phase != GameState.Phase.PLAYING:
 		return
 	invuln_timer = float(GameState.player_stats.get("hurt_invuln", 1.0))
 	hurt_flash_timer = 0.22
@@ -574,7 +600,12 @@ func _update_compass() -> void:
 	# 1. Point to nearest uncollected Relic
 	var best_d: float = 999.0
 	for r in get_tree().get_nodes_in_group("relics"):
-		if is_instance_valid(r) and r is Node3D:
+		if is_instance_valid(r) and r is RelicGem and not (r as RelicGem).imprinted:
+			if (r as RelicGem).time_locked:
+				target_col = Color.CYAN if GameState.current_floor == 1 else Color.PLUM
+				target_pos = (r as Node3D).global_position
+				found = true
+				break
 			var pos: Vector3 = (r as Node3D).global_position
 			var d: float = Vector2(pos.x - global_position.x, pos.z - global_position.z).length()
 			if d < best_d:
@@ -598,6 +629,10 @@ func _update_compass() -> void:
 			target_col = Color(0.32, 1.0, 0.88)
 			found = true
 
+	if gate_target != Vector3.ZERO:
+		found = true
+		target_pos = gate_target
+		target_col = TimeArt.IRIS
 	if found:
 		var h := Vector3(target_pos.x - global_position.x, 0.0, target_pos.z - global_position.z)
 		if h.length() > 1.5:

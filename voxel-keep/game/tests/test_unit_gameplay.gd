@@ -50,7 +50,7 @@ func _initialize() -> void:
 	_assert_true(rng_c.seed != rng_a.seed, "Different run seeds produce distinct dungeon RNG seeds")
 
 	# 3. Full Gamepad InputMap Bindings Check
-	for act in ["move_up", "move_down", "move_left", "move_right", "jump", "dash", "attack", "pause", "restart", "confirm", "toggle_lang"]:
+	for act in ["move_up", "move_down", "move_left", "move_right", "jump", "dash", "attack", "pause", "restart", "confirm", "toggle_lang", "rewind", "cross_gate", "lesson_demo"]:
 		_assert_true(_has_joy_binding(act), "Gamepad binding registered for action '%s'" % act)
 
 	# 4. 3-Floor Roguelike Loop + 3-Pick-1 Blessing Draft + Boss Gating + Victory Rank
@@ -83,14 +83,21 @@ func _initialize() -> void:
 	var rank: String = str(bdb.call("compute_rank", int(gs.get("score"))))
 	_assert_true(rank in ["S", "A", "B", "C"], "Victory Rank computed cleanly (%s)" % rank)
 
+	var cuts: Dictionary = (bdb.get("data") as Dictionary)["ranks"] as Dictionary
+	var tiers: Array[String] = ["S", "A", "B", "C"]
+	for n in range(3):
+		var cutoff: int = int(cuts[tiers[n] + "_min_score"])
+		_assert_true(bdb.call("compute_rank", cutoff) == tiers[n] and bdb.call("compute_rank", cutoff - 1) == tiers[n + 1], "Exact cutoff for rank " + tiers[n])
+
 	# 5. Scene Instantiation & Pixel Font Check
+	root.size = Vector2i(1280, 720)
 	gs.call("reset_run", false)
 	var main_scene: PackedScene = load("res://scenes/main.tscn")
 	var inst: Node = main_scene.instantiate()
 	root.add_child(inst)
 	await process_frame
 	var vp: Node = inst.get_node_or_null("Pixel3DViewport")
-	_assert_true(vp != null and (vp as SubViewport).size == Vector2i(480, 270), "Pixel3DViewport locked to 480x270")
+	_assert_true(vp != null and (vp as SubViewport).size == Vector2i(480, 270), "16:9 viewport renders 480x270 pixels")
 	inst.queue_free()
 
 	print("=== UNIT TEST SUMMARY: %d passed, %d failed ===" % [_passed, _failed])

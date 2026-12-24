@@ -1,10 +1,38 @@
 {
-  "version": "2.0.0-roguelike",
+  "version": "2.1.0",
   "meta": {
     "total_floors": 3,
     "relics_per_floor": 3,
     "default_seed_prefix": "KEEP"
   },
+  "time_weave": {
+    "sample_distance": 0.18,
+    "sample_limit": 1024,
+    "touch_radius": 1.45,
+    "min_length": 1.5,
+    "gate_radius": 1.65,
+    "rewind_time": 0.84,
+    "min_speed": 6.0,
+    "max_speed": 23.0,
+    "arrival_grace": 0.55,
+    "gate_recharge": 1.45,
+    "echo_speed": 14.0,
+    "hit_radius": 1.9,
+    "boss_radius": 3.3,
+    "damage": 3,
+    "boss_damage": 7,
+    "sealed_relics": [1, 2, 1]
+  },
+  "routes": {
+    "spring": {"disable_traps": true, "rewind_heal": 1},
+    "bridge": {"side_bridges": true, "echo_bonus": 2},
+    "forge": {"extra_traps": 1, "score_mult": 1.4}
+  },
+  "draft_pools": [
+    ["iron_bastion", "aegis_parry", "vampirism"],
+    ["ember_blade", "whirlwind", "crit_rune"],
+    ["volt_dash", "sky_boots"]
+  ],
   "player": {
     "base_max_hp": 5,
     "base_move_speed": 7.1,
@@ -166,8 +194,8 @@
     }
   ],
   "ranks": {
-    "S_min_score": 13500,
-    "A_min_score": 9800,
-    "B_min_score": 6800
+    "S_min_score": 24000,
+    "A_min_score": 16000,
+    "B_min_score": 9500
   }
 }

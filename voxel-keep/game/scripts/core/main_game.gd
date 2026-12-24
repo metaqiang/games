@@ -1,14 +1,13 @@
 class_name MainGame
 extends Control
 
-const PIXEL_RES := Vector2i(480, 270)
+const PIXEL_RES: Vector2i = CameraPixelRig.BASE_RES
 const SHADER_PATH := "res://shaders/pixel_post.gdshader"
 
 var pixel_viewport: SubViewport
 var pixel_display: TextureRect
 var arena: KeepArena
 var hud: HudController
-var _joy_nav_cd: float = 0.0
 
 
 func _ready() -> void:
@@ -20,6 +19,7 @@ func _ready() -> void:
 
 	GameState.restart_requested.connect(_rebuild_run_and_play)
 	GameState.next_floor_requested.connect(_advance_to_next_floor)
+	GameState.phase_changed.connect(_on_phase_changed)
 	GameState.reset_run(false)
 	_spawn_arena()
 
@@ -27,7 +27,8 @@ func _ready() -> void:
 func _build_pixel_pipeline() -> void:
 	pixel_viewport = SubViewport.new()
 	pixel_viewport.name = "Pixel3DViewport"
-	pixel_viewport.size = PIXEL_RES
+	resized.connect(_fit_world)
+	_fit_world()
 	pixel_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	pixel_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	pixel_viewport.use_taa = false
@@ -50,7 +51,19 @@ func _build_pixel_pipeline() -> void:
 	add_child(pixel_display)
 
 
+func _fit_world() -> void:
+	# Preserve the 480 × 270 play area. Render extra pixels along the longer axis.
+	var scale_factor: float = minf(size.x / PIXEL_RES.x, size.y / PIXEL_RES.y)
+	if scale_factor > 0.0:
+		pixel_viewport.size = Vector2i((size / scale_factor).round()).min(Vector2i(8192, 8192))
+	else:
+		pixel_viewport.size = PIXEL_RES
+
+
 func _spawn_arena() -> void:
+	var grade := pixel_display.material as ShaderMaterial
+	if grade:
+		grade.set_shader_parameter("light_tint", Color(["#77e7ff", "#72ffcb", "#ffb473"][GameState.current_floor - 1]))
 	if is_instance_valid(arena):
 		arena.queue_free()
 	arena = KeepArena.new()
@@ -74,9 +87,10 @@ func _advance_to_next_floor() -> void:
 	_spawn_arena()
 
 
-func _process(delta: float) -> void:
-	if _joy_nav_cd > 0.0:
-		_joy_nav_cd = maxf(0.0, _joy_nav_cd - delta)
+func _on_phase_changed(phase: int) -> void:
+	var home: bool = phase == GameState.Phase.TITLE
+	pixel_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED if home else SubViewport.UPDATE_ALWAYS
+	pixel_display.visible = not home
 
 
 func _input(event: InputEvent) -> void:
@@ -95,76 +109,28 @@ func _unhandled_input(event: InputEvent) -> void:
 	if GameState.auto_test_mode:
 		return
 
-	# Language toggle works in EVERY phase via Keyboard L or Gamepad Y!
-	if event.is_action_pressed("toggle_lang"):
+	if event is InputEventKey and event.is_pressed() and not event.is_echo() and (event as InputEventKey).physical_keycode == KEY_F:
+		var win: Window = get_window()
+		win.mode = Window.MODE_WINDOWED if win.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+	elif event.is_action_pressed("toggle_lang"):
 		Loc.toggle_language()
-		GameState.banner_message.emit("banner_lang_switched", [], Color(0.55, 0.92, 1.0))
-		get_viewport().set_input_as_handled()
-		return
-
-	# Between-Floor 3-Pick-1 Roguelike Blessing Draft navigation (Keys 1/2/3, Arrows/DPad/Stick + Enter/A)
-	if GameState.phase == GameState.Phase.BLESSING_DRAFT:
-		if event is InputEventKey and (event as InputEventKey).pressed:
-			var kc: Key = (event as InputEventKey).physical_keycode
-			if kc == KEY_1:
-				GameState.choose_blessing(0)
-				get_viewport().set_input_as_handled()
-				return
-			elif kc == KEY_2:
-				GameState.choose_blessing(1)
-				get_viewport().set_input_as_handled()
-				return
-			elif kc == KEY_3:
-				GameState.choose_blessing(2)
-				get_viewport().set_input_as_handled()
-				return
-		if _joy_nav_cd <= 0.0:
-			if event.is_action_pressed("move_left"):
-				hud.move_draft_cursor(-1)
-				_joy_nav_cd = 0.18
-				get_viewport().set_input_as_handled()
-				return
-			elif event.is_action_pressed("move_right"):
-				hud.move_draft_cursor(1)
-				_joy_nav_cd = 0.18
-				get_viewport().set_input_as_handled()
-				return
-		if event.is_action_pressed("confirm"):
-			hud.confirm_draft_cursor()
-			get_viewport().set_input_as_handled()
+	elif hud.menus.handle(event):
+		pass
+	elif GameState.tutorial and GameState.phase == GameState.Phase.PLAYING and event.is_action_pressed("lesson_demo"):
+		GameState.toggle_demo()
+	elif GameState.phase in [GameState.Phase.PLAYING, GameState.Phase.PAUSED]:
+		if event is InputEventJoypadMotion:
 			return
-		return
-
-	# Title Screen controls (Enter/Space/A starts, N or LB/RB rolls random seed!)
-	if GameState.phase == GameState.Phase.TITLE:
-		if event.is_action_pressed("new_seed") or event.is_action_pressed("dash") or event.is_action_pressed("attack"):
-			if not (event is InputEventMouseButton):
-				var s: String = GameState.roll_random_seed()
-				GameState.banner_message.emit("banner_seed_rolled", [s], Color(0.55, 0.94, 1.0))
-				get_viewport().set_input_as_handled()
-				return
-		if event.is_action_pressed("confirm"):
-			_rebuild_run_and_play(false)
-			get_viewport().set_input_as_handled()
+		if event.is_action_pressed("rewind") and not GameState.demonstrating:
+			arena.weave.request_rewind()
+		elif event.is_action_pressed("cross_gate") and not GameState.demonstrating:
+			arena.weave.request_cross()
+		elif event.is_action_pressed("restart"):
+			GameState.request_restart(false)
+		elif event.is_action_pressed("pause"):
+			GameState.toggle_pause()
+		else:
 			return
+	else:
 		return
-
-	# Victory / Game Over shortcuts
-	if GameState.phase == GameState.Phase.VICTORY or GameState.phase == GameState.Phase.GAME_OVER:
-		if event.is_action_pressed("new_seed"):
-			_rebuild_run_and_play(true)
-			get_viewport().set_input_as_handled()
-			return
-		if event.is_action_pressed("confirm") or event.is_action_pressed("restart"):
-			_rebuild_run_and_play(false)
-			get_viewport().set_input_as_handled()
-			return
-		return
-
-	# Playing / Paused shortcuts
-	if event.is_action_pressed("restart"):
-		_rebuild_run_and_play(false)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("pause"):
-		GameState.toggle_pause()
-		get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
