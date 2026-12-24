@@ -1,0 +1,173 @@
+{
+  "version": "2.0.0-roguelike",
+  "meta": {
+    "total_floors": 3,
+    "relics_per_floor": 3,
+    "default_seed_prefix": "KEEP"
+  },
+  "player": {
+    "base_max_hp": 5,
+    "base_move_speed": 7.1,
+    "jump_velocity": 10.7,
+    "gravity": 26.0,
+    "fall_gravity_mult": 1.38,
+    "coyote_time": 0.13,
+    "jump_buffer_time": 0.13,
+    "base_max_jumps": 1,
+    "base_sword_damage": 1,
+    "combo_multipliers": [1.0, 1.0, 1.85],
+    "combo_window": 0.65,
+    "base_attack_cooldown": 0.28,
+    "base_attack_range": 2.35,
+    "spin_attack_range": 2.95,
+    "dash_speed": 17.5,
+    "dash_duration": 0.16,
+    "base_dash_cooldown": 0.72,
+    "dash_crit_window": 0.24,
+    "dash_crit_bonus_dmg": 1,
+    "base_hurt_invuln": 1.0,
+    "base_crit_chance": 0.08,
+    "crit_multiplier": 2.0,
+    "floor_clear_heal": 1
+  },
+  "combat_and_scoring": {
+    "parry_base_damage": 3,
+    "parry_speed_mult": 2.1,
+    "parry_score_bonus": 220,
+    "combo_decay_seconds": 4.8,
+    "combo_max_mult": 5,
+    "score_relic": 250,
+    "score_slime": 120,
+    "score_mage": 180,
+    "score_boss": 900,
+    "score_crate_coin": 150,
+    "score_floor_clear": 350,
+    "score_victory_base": 600,
+    "score_time_par_seconds": 180.0,
+    "score_time_bonus_per_sec": 8.0
+  },
+  "floors": [
+    {
+      "floor": 1,
+      "theme_id": "twilight_keep",
+      "slime_count": 3,
+      "mage_count": 1,
+      "has_boss": false,
+      "crate_count": 4,
+      "spike_count": 2,
+      "slime_hp": 2,
+      "slime_speed": 3.5,
+      "mage_hp": 2,
+      "mage_fire_interval": 2.5,
+      "fireball_speed": 7.8,
+      "enemy_damage": 1
+    },
+    {
+      "floor": 2,
+      "theme_id": "moss_ruins",
+      "slime_count": 4,
+      "mage_count": 2,
+      "has_boss": false,
+      "crate_count": 4,
+      "spike_count": 3,
+      "slime_hp": 3,
+      "slime_speed": 3.85,
+      "mage_hp": 3,
+      "mage_fire_interval": 2.25,
+      "fireball_speed": 8.6,
+      "enemy_damage": 1
+    },
+    {
+      "floor": 3,
+      "theme_id": "ember_citadel",
+      "slime_count": 3,
+      "mage_count": 3,
+      "has_boss": true,
+      "crate_count": 4,
+      "spike_count": 4,
+      "slime_hp": 4,
+      "slime_speed": 4.15,
+      "mage_hp": 3,
+      "mage_fire_interval": 2.05,
+      "fireball_speed": 9.4,
+      "enemy_damage": 1
+    }
+  ],
+  "boss_warden": {
+    "hp": 18,
+    "move_speed": 2.75,
+    "slam_interval": 3.6,
+    "slam_telegraph": 0.78,
+    "slam_radius": 6.6,
+    "volley_interval": 3.2,
+    "volley_count": 3,
+    "fireball_speed": 8.8,
+    "damage": 1,
+    "slam_damage": 2
+  },
+  "crates": {
+    "heart_drop_chance": 0.24,
+    "heart_drop_low_hp_bonus": 0.16,
+    "low_hp_threshold": 2
+  },
+  "blessings": [
+    {
+      "id": "ember_blade",
+      "icon": "card_ember_blade",
+      "sword_damage_add": 1,
+      "attack_range_mult": 1.22
+    },
+    {
+      "id": "whirlwind",
+      "icon": "card_whirlwind",
+      "attack_cooldown_mult": 0.76,
+      "spin_range_mult": 1.32,
+      "spin_bonus_dmg": 1
+    },
+    {
+      "id": "volt_dash",
+      "icon": "card_volt_dash",
+      "dash_cooldown_mult": 0.68,
+      "dash_shockwave_radius": 2.7,
+      "dash_shockwave_dmg": 1
+    },
+    {
+      "id": "aegis_parry",
+      "icon": "card_aegis_parry",
+      "parry_dmg_mult": 2.0,
+      "parry_heal_hp": 1,
+      "parry_heal_icd": 3.0
+    },
+    {
+      "id": "vampirism",
+      "icon": "card_vampirism",
+      "max_hp_add": 1,
+      "heal_every_kills": 4
+    },
+    {
+      "id": "sky_boots",
+      "icon": "card_sky_boots",
+      "move_speed_mult": 1.16,
+      "extra_jumps": 1,
+      "dash_speed_mult": 1.15
+    },
+    {
+      "id": "crit_rune",
+      "icon": "card_crit_rune",
+      "crit_chance_add": 0.30,
+      "combo_decay_mult": 1.60
+    },
+    {
+      "id": "iron_bastion",
+      "icon": "card_iron_bastion",
+      "max_hp_add": 2,
+      "instant_heal": 2,
+      "hurt_invuln_mult": 1.45
+    }
+  ],
+  "ranks": {
+    "S_min_score": 13500,
+    "A_min_score": 9800,
+    "B_min_score": 6800
+  }
+}

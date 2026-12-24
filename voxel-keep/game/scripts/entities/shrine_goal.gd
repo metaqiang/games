@@ -1,0 +1,112 @@
+class_name ShrineGoal
+extends Area3D
+
+const MODEL_PATH := "res://assets/models/shrine_portal.glb"
+
+var _portal_beam: MeshInstance3D
+var _portal_light: OmniLight3D
+var _beam_mat: StandardMaterial3D
+var _pulse_time: float = 0.0
+var _unlocked: bool = false
+
+
+func _ready() -> void:
+	collision_layer = 8
+	collision_mask = 2
+	monitoring = true
+	monitorable = false
+	add_to_group("shrine")
+
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.2, 2.6, 1.6)
+	col.shape = shape
+	col.position = Vector3(0.0, 1.3, 0.0)
+	add_child(col)
+
+	_build_visuals()
+	body_entered.connect(_on_body_entered)
+	GameState.shrine_unlocked.connect(_on_shrine_unlocked)
+
+
+func _build_visuals() -> void:
+	if ResourceLoader.exists(MODEL_PATH):
+		var scene_res: Resource = load(MODEL_PATH)
+		if scene_res is PackedScene:
+			var inst: Node = (scene_res as PackedScene).instantiate()
+			add_child(inst)
+	else:
+		# Phase 1 Greybox Shrine Archway
+		var stone_mat := StandardMaterial3D.new()
+		stone_mat.albedo_color = Color(0.32, 0.36, 0.48)
+		stone_mat.roughness = 0.9
+		_add_box(Vector3(0.6, 2.8, 0.6), Vector3(-1.1, 1.4, 0.0), stone_mat)
+		_add_box(Vector3(0.6, 2.8, 0.6), Vector3(1.1, 1.4, 0.0), stone_mat)
+		_add_box(Vector3(3.0, 0.6, 0.8), Vector3(0.0, 3.0, 0.0), stone_mat)
+		_add_box(Vector3(3.2, 0.3, 1.4), Vector3(0.0, 0.15, 0.0), stone_mat)
+
+	_beam_mat = StandardMaterial3D.new()
+	_beam_mat.albedo_color = Color(0.28, 0.22, 0.45, 0.35)
+	_beam_mat.emission_enabled = true
+	_beam_mat.emission = Color(0.25, 0.18, 0.48)
+	_beam_mat.emission_energy_multiplier = 0.8
+	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.5, 2.4, 0.25)
+	_portal_beam = MeshInstance3D.new()
+	_portal_beam.name = "PortalField"
+	_portal_beam.mesh = bm
+	_portal_beam.material_override = _beam_mat
+	_portal_beam.position = Vector3(0.0, 1.45, 0.0)
+	add_child(_portal_beam)
+
+	_portal_light = OmniLight3D.new()
+	_portal_light.light_color = Color(0.42, 0.32, 0.85)
+	_portal_light.light_energy = 1.2
+	_portal_light.omni_range = 6.5
+	_portal_light.position = Vector3(0.0, 1.8, 0.5)
+	add_child(_portal_light)
+
+
+func _on_shrine_unlocked() -> void:
+	_unlocked = true
+	AudioBank.play_sfx("sfx_shrine_unlock", 0.02, 1.5)
+	_beam_mat.albedo_color = Color(0.32, 0.98, 0.85, 0.78)
+	_beam_mat.emission = Color(0.35, 1.0, 0.85)
+	_beam_mat.emission_energy_multiplier = 3.2
+	_portal_light.light_color = Color(0.4, 1.0, 0.86)
+	_portal_light.light_energy = 4.2
+	_portal_light.omni_range = 11.0
+
+
+func _process(delta: float) -> void:
+	_pulse_time += delta * (4.2 if _unlocked else 1.6)
+	if _unlocked:
+		_portal_beam.scale = Vector3(1.0 + sin(_pulse_time) * 0.05, 1.0, 1.0)
+		_portal_light.light_energy = 3.8 + sin(_pulse_time) * 0.9
+	else:
+		_portal_light.light_energy = 1.0 + sin(_pulse_time) * 0.25
+
+
+func _on_body_entered(body: Node3D) -> void:
+	if body.is_in_group("player"):
+		if _unlocked:
+			GameState.enter_unlocked_shrine()
+		else:
+			var remain: int = GameState.relics_required - GameState.relics_collected
+			if remain <= 0 and GameState.boss_active:
+				GameState.banner_message.emit("banner_shrine_need_boss", [], Color(1.0, 0.52, 0.38))
+			else:
+				GameState.banner_message.emit("banner_shrine_sealed", [remain], Color(0.75, 0.65, 1.0))
+
+
+func _add_box(sz: Vector3, pos: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	add_child(mi)
