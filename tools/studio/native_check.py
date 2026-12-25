@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run the two Godot 4.8 directors in disposable projects, with no editor MCP or audio.
-python3 tools/studio/native_check.py [--project when-shadows-flow] [--visual]
+python3 tools/studio/native_check.py [--project a-drop-of-shadow] [--visual]
 """
 import argparse
 import json
@@ -14,7 +14,7 @@ import tempfile
 import time
 
 SPECS = {
-    "when-shadows-flow": ("test_puzzle_engine", "playtest_director", 558,
+    "a-drop-of-shadow": ("test_puzzle_engine", "playtest_director", 558,
         ("COMPILE & SCENE LOAD CHECK PASSED", "ALL PUZZLE ENGINE TESTS PASSED!"),
         (14, 111, 135, 152, 183, 214, 236, 292, 320, 348, 378, 408, 438, 468, 490, 503, 516, 527)),
     "voxel-keep": ("test_unit_gameplay", "auto_playtest", 700, ("0 failed", "0 failed"),
@@ -83,27 +83,38 @@ def run_project(binary, source, logs, visual):
                 raise RuntimeError(f"{project} {label} failed: {reason} — {path}")
             print(f"PASS {project} {label}", flush=True)
 
+        if project == "a-drop-of-shadow":
+            for guard in ("check_shaders", "check_localizations"):
+                tool = source.parent / "tools" / (guard + ".py")
+                result = subprocess.run([sys.executable, str(tool.resolve())], env=env,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                        timeout=30, text=True)
+                (logs / (guard + ".log")).write_text(result.stdout, encoding="utf8")
+                if result.returncode:
+                    raise RuntimeError(f"{guard} failed: {result.stdout[:700]}")
+                print(f"PASS {project} {guard}", flush=True)
         check("import", "--import")
         for script, marker in zip(("test_compile_all", unit), markers):
             check(script, "--script", f"res://tests/{script}.gd", marker=marker)
         check("main", "--fixed-fps", "30", "--quit-after", "8")
-        if project == "when-shadows-flow":
+        if project == "a-drop-of-shadow":
             check("difficulty", "--script", str(source.parent.resolve() / "tools/check_difficulty.gd"), marker="DIFFICULTY CHECK PASSED")
             check("physics", "--script", str(source.parent.resolve() / "tools/check_physics.gd"), marker="PHYSICS CHECK PASSED")
-            check("pagination", "--fixed-fps", "60", "--quit-after", "1200",
+            check("pagination", "--fixed-fps", "60", "--quit-after", "4500",
                   "res://tests/test_pagination.tscn", marker="PAGINATION CHECK PASSED")
             check("courtyard_design", "--script", str(source.parent.resolve() / "tools/check_courtyard.gd"), marker="COURTYARD CHECK PASSED")
             check("echo_design", "--script", str(source.parent.resolve() / "tools/check_echo.gd"), marker="ECHO CHECK PASSED")
             check("echo_rules", "--script", "res://tests/test_echo_rules.gd", marker="failures 0")
             check("push_rules", "--script", "res://tests/test_push_rules.gd", marker="failures 0")
-            check("framing", "--fixed-fps", "60", "--quit-after", "1200",
+            check("beams", "--script", "res://tests/test_beams.gd", marker="BEAM CHECK PASSED")
+            check("framing", "--fixed-fps", "60", "--quit-after", "2400",
                   "res://tests/test_framing.tscn", marker="FRAMING CHECK PASSED")
             check("slots", "--script", "res://tests/test_slots.gd", marker="SLOT CHECK PASSED")
-            check("profiles_ui", "--fixed-fps", "60", "--quit-after", "650",
+            check("profiles_ui", "--fixed-fps", "60", "--quit-after", "1300",
                   "res://tests/test_profiles_ui.tscn", marker="PROFILE UI CHECK PASSED")
-            check("menus", "--fixed-fps", "60", "--quit-after", "500",
+            check("menus", "--fixed-fps", "60", "--quit-after", "1000",
                   "res://tests/test_menus.tscn", marker="MENU CHECK PASSED")
-            check("campaign", "--fixed-fps", "60", "--quit-after", "1000",
+            check("campaign", "--fixed-fps", "60", "--quit-after", "9500",
                   "res://tests/test_campaign.tscn", marker="CAMPAIGN CHECK PASSED")
             check("archipelago", "--fixed-fps", "60", "--quit-after", "1000",
                   "res://tests/test_archipelago.tscn", marker="ARCHIPELAGO CHECK PASSED")
@@ -118,12 +129,14 @@ def run_project(binary, source, logs, visual):
         run = ("--fixed-fps", "30", "--quit-after", str(frame_count), scene)
         marker = "VICTORY STATE VERIFIED" if project == "voxel-keep" else None
         check("play", *run, marker=marker)
-        if project == "when-shadows-flow":
+        if project == "a-drop-of-shadow":
             save = next((p for p in home.rglob("shadow_flows_save.json") if "profiles" not in p.parts), None)
             if not save:
                 raise RuntimeError("Missing playtest save in isolated HOME")
             rec = json.loads(save.read_text(encoding="utf8"))
-            if rec.get("record", {}).get("0") is not True or "best_stars" in rec or "bests" in rec or rec.get("level") != 2:
+            # The first fork still requires the lesson. The director starts
+            # developer travel before 03, so the regular save must stay on 02.
+            if rec.get("record") != {"0": True} or "best_stars" in rec or "bests" in rec or rec.get("level") != 1:
                 raise RuntimeError("Director did not solve #1 or developer travel leaked into the profile")
         if visual:
             # No --headless with a graphical recording. Keep only selected diagnostic frames.

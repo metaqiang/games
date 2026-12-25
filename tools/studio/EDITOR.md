@@ -4,19 +4,19 @@
 
 ## Godot
 
-1. 关闭正在使用同一项目的编辑器。运行以下命令，准备《影子会流》的插件并校验文件。
+1. 关闭正在使用同一项目的编辑器。运行以下命令，准备《一滴月影》的插件并校验文件。
 
    ```sh
    python3 tools/studio/provision_editor.py install
    python3 tools/studio/provision_editor.py check
    ```
 
-   脚本从当前提交的 `voxel-keep/game/addons/godot_ai` 读取固定版本 4.6.2，随附 MIT 许可。副本在 `when-shadows-flow/game/addons/godot_ai`，已由 Git 忽略。安装不会启用插件。已有不同文件时会停止，先检查本地改动再处理。升级需同步核对脚本中的 Git 树标识和启动器中的版本。
+   脚本从当前提交的 `voxel-keep/game/addons/godot_ai` 读取固定版本 4.6.2，随附 MIT 许可。副本在 `a-drop-of-shadow/game/addons/godot_ai`，已由 Git 忽略。安装不会启用插件。已有不同文件时会停止，先检查本地改动再处理。升级需同步核对脚本中的 Git 树标识和启动器中的版本。
 
 2. 需要实时连接时，确认 `uv` 在 PATH 内，使用 Godot 4.7 以上的 4.x 版本。通过终端关闭该次编辑器进程的遥测。
 
    ```sh
-   GODOT_AI_DISABLE_TELEMETRY=true DISABLE_TELEMETRY=true godot --editor --path when-shadows-flow/game
+   GODOT_AI_DISABLE_TELEMETRY=true DISABLE_TELEMETRY=true godot --editor --path a-drop-of-shadow/game
    ```
 
 3. 在 **Project → Project Settings → Plugins** 手动启用 **Godot AI**。此操作会修改 `project.godot`，也可能首次下载 Python 依赖。检查 Godot AI 面板的 **Settings**，使 HTTP 和 WebSocket 分别使用 `127.0.0.1:8642`、`127.0.0.1:9500`。启动器已提供 Codex 配置，无需在 **Clients & Tools** 写入全局配置。结束后取消启用，检查项目差异，避免提交本机插件引用。

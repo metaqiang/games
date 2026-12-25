@@ -7,8 +7,8 @@ This workspace is a structured AI game development studio targeting **Godot 4.8 
 ## Project routing
 
 - First identify the requested game. Use paths relative to its folder. Preserve user changes and saves. Never copy another game’s scene or data contract into this one.
-- For **when-shadows-flow** read [its project rules](when-shadows-flow/AGENTS.md). Its native Godot scene, camera, resolution, shadow and puzzle tests supersede the Voxel Keep art, combat, physics and roguelike conventions below.
-- Build When Shadows Flow from `when-shadows-flow/game/project.godot`. Use `build_sprout.py` and `build_icon.py` under `when-shadows-flow/tools/` for the 3D character and icon. Run `python3 when-shadows-flow/tools/export_macos.py` from the workspace root to package into `when-shadows-flow/build/`. The native build and checks are independent of browser tooling.
+- For **a-drop-of-shadow** read [its project rules](a-drop-of-shadow/AGENTS.md). Its native Godot scene, camera, resolution, shadow and puzzle tests supersede the Voxel Keep art, combat, physics and roguelike conventions below.
+- Build A Drop of Shadow from `a-drop-of-shadow/game/project.godot`. Use `build_sprout.py` and `build_icon.py` under `a-drop-of-shadow/tools/` for the 3D character and icon. Run `python3 a-drop-of-shadow/tools/export_macos.py` from the workspace root to package into `a-drop-of-shadow/build/`. The native build and checks are independent of browser tooling.
 - For **voxel-keep**, keep the existing voxel, physics and balance rules.
 - Codex setup, verified tool versions, failure modes and commands live in [docs/STUDIO.md](docs/STUDIO.md). Review [tools/studio/EDITOR.md](tools/studio/EDITOR.md) before editor use. The Gemini settings below only describe the other client. The Codex launcher uses its own project profile.
 - Assign non-overlapping write scopes using the ten roles in tools/studio/agents. Keep one owner for each shared file. Use tools/studio/skills/<name>/SKILL.md for project additions if they are not yet available in the current client.

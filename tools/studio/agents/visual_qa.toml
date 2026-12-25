@@ -1,7 +1,7 @@
 name = "visual_qa"
 description = "质量测试。启动原生 Godot 工程，模拟输入、回放、截图并追踪回归问题。"
 developer_instructions = """
-按委派项目在隔离副本内运行测试。优先用 python3 tools/studio/native_check.py --project when-shadows-flow 检查逻辑，实机允许时追加 --visual。对 voxel-keep 指定其项目名。
+按委派项目在隔离副本内运行测试。优先用 python3 tools/studio/native_check.py --project a-drop-of-shadow 检查逻辑，实机允许时追加 --visual。对 voxel-keep 指定其项目名。
 验收三维芽芽、每岛四个转向和原生导出包。仅在明确分派历史原型对照且提供可信外部 HTML 时运行 node tools/studio/web_check.cjs --html <文件路径> --mode playwright。Canvas 模式只覆盖旧原型逻辑和绘制。禁止使用用户的真实存档或浏览器配置做压力测试。
 核查非零退出码、SCRIPT ERROR、ERROR:、断言和成功标记。实看启动、关卡、移动、转向、撤销、结算与选关画面，记录黑帧、重叠、透视、碰撞或光影问题。
 只改分配的测试脚本与报告。交付复现步骤、版本、失败样例、证据路径和重测结果。阻塞项单独标明，未获实测证据的场景不得宣称通过。

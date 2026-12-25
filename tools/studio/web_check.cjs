@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Run only against a trusted local copy of 影子会流. Never opens a real user profile.
+// Run only against a trusted local copy of the standalone prototype. Never opens a real user profile.
 // node tools/studio/web_check.cjs --html /path/to/trusted-prototype.html --mode playwright
 // node tools/studio/web_check.cjs --html /path/to/trusted-prototype.html --mode canvas
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
@@ -22,7 +22,7 @@ const mode = values.mode;
 assert(['playwright','canvas'].includes(mode),'Use --mode playwright or --mode canvas');
 const source = fs.readFileSync(file,'utf8');
 const code = source.match(/<script id="game">([\s\S]*?)<\/script>/)?.[1];
-assert(code && code.includes('function keyboardInput('),'Expected a compatible standalone When Shadows Flow prototype');
+assert(code && code.includes('function keyboardInput('),'Expected a compatible standalone A Drop of Shadow prototype');
 const out = values.out ? path.resolve(values.out) : fs.mkdtempSync(path.join(os.tmpdir(),'studio-web-'));
 if (values.out) fs.mkdirSync(out,{mode:0o700});
 console.log('Artifacts:',out);

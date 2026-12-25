@@ -4,7 +4,7 @@ Follow all rules, studio role divisions, greybox-first gates, 3D pixel-art stand
 
 ## Steam-Standard Studio Projects (`kebab-case`)
 - **《像素古堡：余烬圣物 · Voxel Keep》**: `voxel-keep/` (`game/`, `tools/`, `docs/`)
-- **《影子会流 · When Shadows Flow》**: `when-shadows-flow/` (`game/`, `tools/`, `docs/`, `build/`). Follow [its native Godot workflow](./when-shadows-flow/AGENTS.md).
+- **《一滴月影 · A Drop of Shadow》**: `a-drop-of-shadow/` (`game/`, `tools/`, `docs/`, `build/`). Follow [its native Godot workflow](./a-drop-of-shadow/AGENTS.md).
 
 Key studio references:
 - Read [the studio workflow](./docs/STUDIO.md) and [the 15-project audit](./docs/UPSTREAM.md).

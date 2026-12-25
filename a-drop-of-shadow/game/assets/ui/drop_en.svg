@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="156" viewBox="0 0 128 26" shape-rendering="crispEdges">
+  <title>Shadow</title>
+  <defs>
+    <linearGradient id="tide" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="23">
+      <stop stop-color="#ffe5ae"/>
+      <stop offset=".28" stop-color="#fff6d8"/>
+      <stop offset=".49" stop-color="#fffeee"/>
+      <stop offset=".50" stop-color="#e1f9ec"/>
+      <stop offset=".78" stop-color="#b2eee2"/>
+      <stop offset="1" stop-color="#69cacf"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#tide)" fill-rule="evenodd">
+    <path d="M4 3H15V4H16V7H13V6H5V7H4V10H6V11H12V12H15V13H16V20H15V22H13V23H2V22H1V19H4V20H12V19H13V15H11V14H5V13H2V12H1V6H2V4H4Z"/>
+    <path d="M20 3H24V11H33V3H37V23H33V14H24V23H20Z"/>
+    <path d="M46 3H52V5H53V7H54V10H55V13H56V16H57V19H58V23H54V19H53V17H45V19H44V23H40V19H41V16H42V13H43V10H44V7H45V5H46Z
+      M48 7V10H47V13H46V14H52V13H51V10H50V7Z"/>
+    <path d="M61 3H73V4H75V5H76V7H77V19H76V21H75V22H73V23H61Z
+      M65 6V20H71V19H73V7H71V6Z"/>
+    <!-- A deep counter leaves room for the falling bead. -->
+    <path d="M85 3H96V4H98V5H99V7H100V19H99V21H98V22H96V23H85V22H83V21H82V19H81V7H82V5H83V4H85Z
+      M87 6V7H85V19H87V20H94V19H96V7H94V6Z"/>
+    <path d="M103 3H107V11H108V17H109V19H110V15H111V11H112V8H113V7H117V8H118V11H119V15H120V19H121V17H122V11H123V3H127V12H126V17H125V21H124V23H118V21H117V18H116V14H114V18H113V21H112V23H106V21H105V17H104V12H103Z"/>
+  </g>
+</svg>

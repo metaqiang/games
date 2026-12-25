@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = "voxel-keep/game/addons/godot_ai"
 TREE = "2ec5d0651f31793306e897057daf455692f52145"  # Godot AI 4.6.2
-GAME = ROOT / "when-shadows-flow/game"
+GAME = ROOT / "a-drop-of-shadow/game"
 TARGET = GAME / "addons/godot_ai"
 
 

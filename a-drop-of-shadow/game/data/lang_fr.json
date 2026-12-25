@@ -1,0 +1,852 @@
+{
+  "levels": [
+    [
+      "Première marée",
+      "Pousse le cristal pour éteindre les deux foyers",
+      "Que manque-t-il entre les deux foyers ?",
+      "L’eau se propage entre les flammes qui se touchent à la même hauteur. Un vide les sépare ici. Il faut éteindre chaque foyer à part."
+    ],
+    [
+      "Guirlande",
+      "L’ombre d’eau éteint le feu. Essaie de pousser une flamme.",
+      "Le cristal est sur la première marche. Vois-tu son ombre turquoise sur la case voisine ?",
+      "Pousse la flamme isolée pour compléter la rangée. Puis projette l’ombre d’eau sur une des flammes."
+    ],
+    [
+      "Un rayon de lune",
+      "Tourne le plateau pour viser le feu avec l’ombre.",
+      "Compte deux cases le long du rayon. Si la seconde est surélevée, l’ombre peut-elle tomber sur une marche plus proche ?",
+      "L’ombre vise le sol deux cases plus loin. Si cette case est surélevée, elle peut tomber sur la première marche, un niveau plus bas. Tourne le plateau pour viser une flamme."
+    ],
+    [
+      "Une marche de moins",
+      "Où tombera l’ombre si le cristal descend d’un cran ?",
+      "Avant de descendre, repère les flammes que seule une ombre de deux cases peut atteindre.",
+      "Éteins d’abord les flammes lointaines avec la longue ombre. Déplace le cristal sur la terrasse, puis descends d’un cran pour viser la première case."
+    ],
+    [
+      "Ombres croisées",
+      "Superpose les ombres turquoise et rouge.",
+      "Si le cristal ne peut pas atteindre le feu, leurs ombres peuvent-elles se croiser sur une case vide ?",
+      "Le cristal domine la flamme voisine d’un étage. Son ombre porte donc une case plus loin. Fais-lui rattraper l’autre ombre."
+    ],
+    [
+      "Première gelée",
+      "Le cristal glisse sur la glace. Le chat, lui, marche.",
+      "Le chat peut s’arrêter sur la glace, le cristal continue de glisser. De quel côté pousser pour atteindre la rangée de flammes ?",
+      "Fais traverser la piste au cristal pour le placer à côté de la rangée. Passe derrière la flamme isolée et pousse-la vers le cristal."
+    ],
+    [
+      "Feu sur glace",
+      "Les flammes glissent aussi",
+      "Quelle piste se termine au plus près de la flamme isolée ?",
+      "Envoie l’autre flamme à sa rencontre sur la longue piste. Quand elles se touchent, fais glisser le cristal par le côté."
+    ],
+    [
+      "À la croisée des glaces",
+      "Qui emprunte la piste en premier ?",
+      "Le cristal et la flamme sont aux deux bouts de la piste. Qui peut glisser en premier puis céder la place ?",
+      "Fais glisser la flamme près du cristal, puis pousse-la sur la même rangée. Au milieu de la piste, le cristal pourra glisser vers le feu lointain."
+    ],
+    [
+      "Étoile sur glace",
+      "Après la glissade, cherche l’ombre de feu",
+      "À combien de cases de la glace se trouvent les deux plus hauts brasiers ?",
+      "Capte la première ombre de feu hors de la piste. Contourne la flamme centrale, puis fais glisser le cristal vers l’autre ombre."
+    ],
+    [
+      "Source suspendue",
+      "Ne fais tomber le cristal qu’à la fin",
+      "Quel foyer se trouve juste sous le bord de la terrasse ?",
+      "Fais des allers-retours sur la terrasse. D’un côté, l’ombre éteint une flamme de plus. Une fois le bord dégagé, fais tomber le cristal sur le feu en contrebas."
+    ],
+    [
+      "Pluie à mi-pente",
+      "Une fois en bas, le cristal peut-il remonter ?",
+      "Sur cette montagne, le feu brûle sur deux étages distincts.",
+      "Commence par les flammes du haut. Celles du bas sont en bonne position pour recevoir le cristal dans sa chute."
+    ],
+    [
+      "Sur la trace du rayon",
+      "Quelle case peut recevoir l’eau plusieurs fois ?",
+      "Regarde la case vide où tombe l’ombre d’eau. Elle peut servir aux flammes du haut et du bas.",
+      "Pousse la rangée du haut derrière le cristal pour superposer les ombres. En bas, il manque encore une voisine à la flamme isolée."
+    ],
+    [
+      "De bonne compagnie",
+      "Peux-tu déplacer les deux rangées ensemble ?",
+      "Les rangées semblent proches, mais elles ne sont pas au même niveau.",
+      "Les flammes du bas peuvent toucher le cristal. En haut, vise l’ombre de la première flamme de la rangée avec l’ombre d’eau."
+    ],
+    [
+      "Fente de lumière",
+      "Quand le feu s’éteint, la voie se libère",
+      "Combien de foyers le cristal peut-il atteindre sans bouger ?",
+      "Commence par viser des deux côtés sans déplacer le cristal. Une fois les feux éteints, cherche un chemin pour passer derrière lui."
+    ],
+    [
+      "À la pluie",
+      "Place le cristal en bas, sous la pluie",
+      "Les flammes brûlent sur deux hauteurs distinctes, mais leurs ombres atteignent la même vallée.",
+      "Envoie le cristal en bas, sous l’ombre du feu isolé, pour libérer la montée. Quelle flamme peux-tu déplacer pour orienter son ombre ?"
+    ],
+    [
+      "Ronde des lanternes",
+      "Tourne le plateau pour viser le pied du mont",
+      "Combien de foyers peux-tu atteindre sans bouger le cristal du sommet ?",
+      "Balaie le pied de la montagne avec une ombre de deux cases. Décale le cristal, fais tomber une autre flamme d’une marche et projette à nouveau l’ombre."
+    ],
+    [
+      "Vallée des neiges",
+      "Fais descendre la flamme et le cristal d’un cran chacun",
+      "Où doit tomber la flamme du haut pour rejoindre celles du pied de la montagne ?",
+      "Écarte la flamme qui bloque le chemin. Fais tomber celle du haut près du bout de la piste. Le cristal descendra de l’autre côté pour la rejoindre sur la glace."
+    ],
+    [
+      "Aller-retour",
+      "La même glace peut servir dans les deux sens",
+      "Le chat peut se placer des deux côtés de la terrasse. Après la glissade, par où peut-il revenir ?",
+      "À l’aller, éteins une flamme avec le cristal et une autre avec son ombre. Passe par les cases libres pour renvoyer le cristal par une autre marche."
+    ],
+    [
+      "Couronne du vallon",
+      "Relie les deux foyers au fond du vallon",
+      "Et si la flamme la plus haute devenait plus facile à atteindre après une chute ?",
+      "Fais tomber la flamme près des autres. Une fois au fond, le cristal peut glisser au loin et revenir le long du pied de la montagne."
+    ],
+    [
+      "Avant l’averse",
+      "Arrête le cristal à mi-pente",
+      "Que peut atteindre le cristal au sommet, à mi-pente et au pied de la montagne ?",
+      "Projette d’abord la longue ombre vers l’extérieur. À mi-pente, pousse une flamme du sommet vers le cristal, puis envoie l’eau le long de la pente."
+    ],
+    [
+      "Porte des marées",
+      "Le chat et les blocs passent par les anneaux violets",
+      "Sur l’autre rive, le feu encercle l’anneau. Qui devrait passer en premier ?",
+      "Avant de pousser le cristal jusqu’à la rive, cherche une case libre pour changer de direction."
+    ],
+    [
+      "En retour",
+      "Qui fait le voyage du retour ?",
+      "Le cristal attend déjà près de l’anneau. Que pourrais-tu ramener de l’autre rive ?",
+      "En face, la flamme est alignée avec l’anneau. De quel côté l’aborder pour l’envoyer ici ?"
+    ],
+    [
+      "Dernier pétale",
+      "Envoie la flamme manquante sur l’autre rive",
+      "Observe les deux foyers d’en face. Combien de cases les séparent ?",
+      "Une seule flamme suffit à relier les deux foyers près de l’anneau. Où l’ombre du cristal devrait-elle tomber ?"
+    ],
+    [
+      "Espace libre",
+      "Trouve où poser l’ombre",
+      "Choisis d’abord où projeter l’ombre d’eau. La flamme doit-elle rester à sa place ?",
+      "Tu peux traverser l’anneau en premier et pousser la flamme là où l’ombre du cristal va tomber."
+    ],
+    [
+      "Escalier de verre",
+      "La sortie peut aussi servir d’entrée",
+      "Qui se retrouvera sur l’anneau quand le cristal le quittera ?",
+      "Si l’autre bout est libre, le chat sera téléporté en poussant le cristal hors de l’anneau. Essaie de sortir de l’anneau, puis d’y revenir."
+    ],
+    [
+      "Courrier de la baie",
+      "Passe la bifurcation près de l’anneau en glissant",
+      "Impossible de tourner sur la glace. Sur quelle dalle peux-tu changer de direction ?",
+      "Dépasse la bifurcation pour éteindre le feu de cette rive. Puis envoie le cristal dans l’anneau par le côté."
+    ],
+    [
+      "À vide",
+      "Va d’abord chercher le cristal",
+      "Le chat et le cristal sont sur deux rives opposées. Près de quel anneau faut-il garder une flamme jusqu’à la fin ?",
+      "Traverse avec le chat et pousse une flamme près du cristal. La place libérée, renvoie le cristal le long de la rangée de l’anneau."
+    ],
+    [
+      "Chassé-croisé",
+      "Le chat et la flamme traversent à tour de rôle",
+      "Sur quelle rive le chat devrait-il être à l’arrivée de la flamme ?",
+      "Aligne la flamme sur l’anneau. Traverse avec le chat pour la pousser de l’autre côté. Une fois le feu près du cristal, utilise la glace pour atteindre la dernière flamme."
+    ],
+    [
+      "Détour au seuil",
+      "Laisse un passage au chat quand le cristal traverse",
+      "Où atterrit le chat quand il déloge le cristal de l’anneau ?",
+      "Commence par le feu le plus loin de la sortie. Une fois le cristal passé, le chat peut profiter du retour pour déplacer la flamme en bout de piste."
+    ],
+    [
+      "Relais sur la rive",
+      "Relie les flammes près de la sortie",
+      "Une case sépare les deux flammes près de la sortie. Laquelle peux-tu déplacer ?",
+      "Pousse la flamme du chemin dans la rangée de la sortie pour la relier à l’autre. Glisse le cristal dans l’anneau pour les éteindre ensemble, puis vise au loin."
+    ],
+    [
+      "Mer miniature",
+      "Entre par l’ouverture du mur doré",
+      "Dans la cour, cherche l’ouverture au bord rouge. Une flamme brûle juste derrière.",
+      "L’eau passe par les ouvertures. Pousse le cristal vers celle qui est la plus proche de la rangée de flammes dehors. Peux-tu éteindre les deux côtés à la fois ?"
+    ],
+    [
+      "Vers le large",
+      "Essaie l’autre porte",
+      "Depuis l’anneau violet, quelle porte de la cour vois-tu juste en face ?",
+      "L’anneau extérieur est aligné sur une rangée de dalles. Combien de feux peux-tu éteindre en faisant sortir le cristal par cette rangée ?"
+    ],
+    [
+      "Aux quatre vents",
+      "Passe dehors pour pousser dans un autre sens",
+      "Pour passer de l’autre côté du cristal, regarde si tu peux faire le tour par l’extérieur.",
+      "Par une des portes, le feu peut conduire l’eau hors de la cour. Par où contourner le cristal pour le repousser par le même chemin ?"
+    ],
+    [
+      "Porte ouverte à la pluie",
+      "Avance la cour vers le cristal",
+      "Ne te précipite pas pour éteindre les flammes. L’une d’elles peut relier deux foyers.",
+      "Il reste exactement une case entre les deux foyers. Glisse la flamme isolée dans ce vide pour que l’eau se propage jusqu’au bout."
+    ],
+    [
+      "À pleine charge",
+      "Pousse la cour pour y faire entrer le feu",
+      "Avant de sortir le cristal, garde un chemin pour revenir de l’autre côté.",
+      "Attends avant de faire passer le cristal par la porte. Si tu éteins le feu près du mur, pourras-tu le contourner par là ?"
+    ],
+    [
+      "Givre au jardin",
+      "Il y a aussi une piste dans la cour",
+      "Quelle porte touche des flammes à la fois dedans et dehors ?",
+      "Fais glisser la flamme qui bloque la porte à travers la cour. Pousse-la près d’une autre porte. Le cristal dans l’ouverture pourra éteindre le feu des deux côtés."
+    ],
+    [
+      "Trois portes",
+      "Choisis une porte pour pousser le feu sur la glace",
+      "Quelle porte ouvre sur une ligne droite à travers le centre de la cour ?",
+      "Envoie la flamme droit au bout de la piste puis tourne pour la pousser près du cristal. Fais sortir l’eau par la porte la plus proche du feu extérieur."
+    ],
+    [
+      "Sous l’auvent",
+      "Le cristal doit sortir avant le chat",
+      "Une fois le feu intérieur éteint, par où passer derrière le cristal ?",
+      "Pousse la flamme de l’ouverture près du cristal pour dégager toute une rangée. Passe derrière le cristal et suis-le à travers l’autre porte."
+    ],
+    [
+      "Filet de pluie",
+      "Prépare la cour avant de recevoir le cristal",
+      "Il reste de la place derrière le cristal dehors. Comment faire pour que la cour le recueille ?",
+      "Déplace la cour pour y entrer et range les deux flammes près de la porte latérale. Ressors et pousse le cristal avec la cour jusqu’à ce qu’il ne puisse plus reculer."
+    ],
+    [
+      "Retour en cale",
+      "Embarque la flamme et transporte-la",
+      "Le cristal dans l’ouverture bloque le chargement. Dans quel coin de la cour le garer un instant ?",
+      "Éteins le feu intérieur avec le cristal. Dehors, fais entrer l’autre flamme dans la cour. Pousse le mur pour relier les flammes à travers la porte."
+    ],
+    [
+      "Larguez les amarres",
+      "Place-toi contre un mur doré et pousse vers l’extérieur",
+      "Même le mur à côté de l’ouverture peut bouger. Sur la mini-carte, quelle case peut accueillir la cour ?",
+      "Laisse le cristal dans l’ouverture. Peux-tu approcher le cristal des deux foyers à tour de rôle en poussant seulement les murs ?"
+    ],
+    [
+      "Ancien quai",
+      "Laisse le cristal à l’emplacement initial de la cour",
+      "À quoi peut servir la place libérée par la cour ?",
+      "À l’autre porte, tu peux faire sortir le cristal ou le repousser depuis l’extérieur. Quelle option le ramènera à l’ancien quai ?"
+    ],
+    [
+      "Port à l’abri",
+      "Gare la cour entre les deux terrasses",
+      "Les anneaux violets peuvent transporter bien plus gros qu’un cristal.",
+      "Fais traverser toute la cour. Quand le feu du coin sera éteint, tu pourras t’y poster pour pousser le cristal dans un autre sens."
+    ],
+    [
+      "Courant circulaire",
+      "Fais voyager le cristal dans la cour",
+      "Les deux flammes devant la porte bloquent la voie. C’est aussi l’occasion de les déplacer ensemble.",
+      "Aligne les flammes près de la porte. Le cristal peut rester juste à l’intérieur jusqu’à ce que la cour arrive près de l’anneau."
+    ],
+    [
+      "Tous les fleuves",
+      "Apporte l’eau aux deux rives avec la cour",
+      "La cour peut changer de place et le chat peut contourner le cristal par l’extérieur.",
+      "Une fois le premier foyer éteint, quel détour par l’extérieur permet de pousser le cristal d’une porte à celle d’en face ?"
+    ],
+    [
+      "Coup de barre",
+      "Le cristal garde la porte, la cour change de cap",
+      "Une seule porte peut-elle arroser les deux foyers extérieurs ?",
+      "Éteins un foyer avec le cristal à la porte latérale. Déplace la cour le long de la rive pour que le cristal arrive près de l’autre foyer dès sa sortie."
+    ],
+    [
+      "Port étroit",
+      "Le cristal passe là où la cour ne passe pas",
+      "Où le chemin sinueux peut-il rejoindre la porte ?",
+      "Place la cour sous le virage. Éteins le feu intérieur pour pouvoir pousser le cristal. Dehors, change de côté en suivant le coude du chemin."
+    ],
+    [
+      "Toutes voiles dehors",
+      "Fais passer toute la cour dans l’anneau",
+      "Il n’y a pas de chemin près du feu d’en face. Quelle porte convient le mieux au cristal ?",
+      "Amène le cristal à la porte latérale qui dessert ce rivage. Garde-le en place, envoie la cour par l’anneau puis longe la rive opposée."
+    ],
+    [
+      "Trois traversées",
+      "Profite du retour pour changer de porte",
+      "Au premier accostage, quelle porte est déjà face au feu ?",
+      "Éteins un premier feu avec le cristal dans l’ouverture. Reviens sur la rive la plus large et éloigne le cristal de l’ouverture depuis l’extérieur pour utiliser une autre porte."
+    ],
+    [
+      "À contre-courant",
+      "Débarque le cristal, puis récupère-le",
+      "Après le déchargement, comment le chat peut-il gagner l’autre côté du cristal ?",
+      "Envoie le cristal sur la rive, puis emprunte une autre porte. Contourne le feu éteint, pousse le cristal dans la cour et change de quai pour le renvoyer."
+    ],
+    [
+      "Visiteur du miroir",
+      "Le reflet se déplace à l’inverse du cristal",
+      "De part et d’autre du losange, les distances sont égales. Pose le reflet translucide sur le feu.",
+      "Observe les flammes reliées puis celle qui reste seule. Laisse au cristal de la place pour changer de direction."
+    ],
+    [
+      "Un temps de retard",
+      "La goutte te suit avec un temps de retard",
+      "La goutte reproduit ton dernier pas réussi. Quand tu t’arrêtes, de quel pas se souvient-elle ?",
+      "Les deux foyers de cette rive encadrent le cristal. En passant de l’autre côté du cristal, tu peux guider la goutte sur la rive opposée."
+    ],
+    [
+      "Soupir",
+      "Fais patienter la goutte au bord de l’eau",
+      "Quand la goutte bute contre le vide, elle attend un temps. Le chat peut continuer.",
+      "Trouve où placer la flamme proche pour toucher le cristal. Profite de la pause de la goutte au bord pour régler la distance entre vous."
+    ],
+    [
+      "Écho du large",
+      "La goutte traverse aussi les anneaux",
+      "En traversant, la goutte se souvient encore de la direction que tu viens de prendre.",
+      "Observe les flammes des deux côtés de la sortie. Le premier pas de la goutte après le passage se décide avant même que tu la voies arriver."
+    ],
+    [
+      "En cadence",
+      "Réunis l’eau et le feu sur le même temps",
+      "Au dernier temps, l’eau et le feu peuvent bouger ensemble. Sur quelle case doivent-ils se rejoindre ?",
+      "Quand tu pousses le feu, la goutte doit arriver par le côté. Remonte d’un temps. Par où dois-tu arriver près de la flamme ?"
+    ],
+    [
+      "Jumeaux du miroir",
+      "Le reflet suit le cristal, la goutte suit le chat",
+      "La goutte peut-elle attendre au bord pendant que le chat va pousser le cristal ?",
+      "Déplace le cristal en ligne droite. Le reflet touchera une flamme et le cristal une autre. Réserve celles des extrémités à la goutte."
+    ],
+    [
+      "Écume",
+      "Une glissade du cristal ne prend qu’un temps",
+      "Quand la goutte attend près de l’anneau, sur quel bord peux-tu ajuster le rythme ?",
+      "Guide d’abord la goutte à travers l’anneau. Fais glisser le cristal quand elle bute sur le bord. Au retour, confie une rive au cristal et l’autre à la goutte."
+    ],
+    [
+      "D’une rive à l’autre",
+      "Fais glisser le feu tout en guidant la goutte",
+      "Les flammes encadrent la goutte, mais la piste est sur l’autre rive.",
+      "Éteins une flamme avec la goutte. Quand elle atteint le bord, fais glisser le feu d’en face vers le cristal. En passant derrière le feu, pense au prochain pas de la goutte."
+    ],
+    [
+      "Au même instant",
+      "Amène la flamme au reflet",
+      "Le cristal est de l’autre côté de la mer. Où son reflet va-t-il rester du côté du chat ?",
+      "Laisse le cristal en place. Guide la goutte à travers les trois flammes. De retour près du feu isolé, pousse-le sur le reflet."
+    ],
+    [
+      "Deux marées",
+      "Garde un trajet de retour pour la goutte",
+      "Les deux anneaux sont près du bord. Par où la goutte doit-elle arriver pour ne pas manquer le feu ?",
+      "Profite de la pause au bord pour sortir le cristal du coin. Envoie d’abord la goutte sur l’autre rive. Fais-la retraverser pendant que le cristal éteint le feu."
+    ],
+    [
+      "Fil d’aurore",
+      "Un anneau peut-il apporter l’eau à deux endroits ?",
+      "Une fois le plateau tourné, de quel côté de la sortie l’ombre d’eau tombera-t-elle après avoir traversé l’anneau ?",
+      "Après la traversée, l’ombre d’eau avance encore d’une case dans le même sens. De quels côtés de la sortie se trouvent les deux foyers ?"
+    ],
+    [
+      "Prisme",
+      "Quel chemin pour le cristal et pour son reflet ?",
+      "Suis le reflet du regard. Quels foyers lui sont réservés ?",
+      "L’anneau peut envoyer l’ombre d’eau au loin. Où arrêter le vrai cristal pour que le reflet atteigne les deux autres foyers ?"
+    ],
+    [
+      "Feux des deux rives",
+      "Superpose les ombres, puis envoie-les par l’anneau",
+      "Le feu d’en face attire le regard, mais la flamme un cran plus bas à tes pieds a aussi son utilité.",
+      "La flamme proche se trouve un étage plus bas que le cristal. Leurs ombres peuvent partager une case."
+    ],
+    [
+      "Trois voyageurs",
+      "Fais passer la flamme, le chat, puis l’ombre de feu",
+      "Après le passage d’une flamme, où celle restée en hauteur peut-elle envoyer son ombre ?",
+      "Une fois la flamme passée, une case près de la sortie peut recevoir l’ombre du feu en hauteur. Comment y arrêter le cristal ?"
+    ],
+    [
+      "Pluie tardive",
+      "Il faut parfois écarter l’ombre d’eau",
+      "Deux flammes qui se touchent, c’est pratique. Mais si l’une d’elles doit encore traverser ?",
+      "Les flammes sont côte à côte. Éteindre l’une trop tôt ferait disparaître l’autre. Laquelle doit traverser en premier ?"
+    ],
+    [
+      "L’ombre en éclaireur",
+      "Envoie d’abord l’ombre de feu, puis le cristal",
+      "Des deux côtés de l’anneau, un brasier est juste en face, l’autre décalé sur le côté.",
+      "Pousse le feu proche vers le cristal. Capte une ombre près de l’anneau. Envoie le cristal de l’autre côté et tourne le plateau pour capter l’autre ombre."
+    ],
+    [
+      "Du matin au soir",
+      "Un même anneau, deux rayons opposés",
+      "Les deux terrasses se font face. Où l’anneau du milieu peut-il envoyer chacune des ombres de feu ?",
+      "Capte une ombre près de l’anneau. Contourne-le avec le cristal en éteignant le feu proche. Quel sommet visera l’anneau après un demi-tour du plateau ?"
+    ],
+    [
+      "Lueur sous la glace",
+      "Glisse et capte la lumière à côté de l’anneau",
+      "Près de l’anneau, les deux points de chute des ombres de feu sont à un seul pas l’un de l’autre.",
+      "Fais glisser le cristal près du feu de cette rive. Contourne-le et pousse-le sur les deux cases voisines. Laisse l’anneau libre pour la lumière."
+    ],
+    [
+      "Soleil rasant",
+      "L’ombre de feu prend la relève de l’ombre d’eau",
+      "Le cristal pourra-t-il encore éclairer au loin quand il sera descendu ?",
+      "Rapproche la flamme du cristal. Une fois au sol, capte l’ombre du feu le plus bas. Place-toi à côté de l’anneau pour laisser passer celle du feu lointain."
+    ],
+    [
+      "Deux phares en mer",
+      "Un feu par l’anneau, l’autre par la glace",
+      "Des deux terrasses d’en face, laquelle peut envoyer son ombre de feu directement ici ?",
+      "Libère la case près de l’anneau et capte l’ombre qui le traverse. Envoie le cristal sur la glace du rivage. Capte l’autre rayon avant de glisser vers la terrasse."
+    ],
+    [
+      "Pierre de gué",
+      "Un anneau peut servir de marchepied",
+      "Pour pousser le feu en hauteur, il faut d’abord trouver où se tenir.",
+      "Éteins le feu à tes pieds avec le cristal pour te faire de la place. Où peux-tu te tenir si le cristal occupe l’anneau d’en face ?"
+    ],
+    [
+      "Sous les toits",
+      "Réunis deux ombres de hauteurs différentes",
+      "Une fois le feu de la cour éteint, attends un instant. Où faire tomber le cristal pour capter la lumière extérieure ?",
+      "Depuis l’ouverture, fais tomber le cristal sur la flamme. Ensuite, sur quelle case les ombres du cristal et de la terrasse peuvent-elles se rejoindre ?"
+    ],
+    [
+      "Course des étoiles",
+      "Sors le cristal de la cour pour révéler son reflet",
+      "Un même cristal peut-il apporter de l’eau à deux portes différentes ?",
+      "Éteins le feu dans l’ouverture puis change de porte. Avant d’envoyer le cristal dans l’anneau, garde une case libre pour le reflet."
+    ],
+    [
+      "Étoiles jumelles",
+      "Amène deux foyers sur le reflet",
+      "Repère le reflet turquoise sur l’anneau opposé. Que vaut-il mieux envoyer là-bas ?",
+      "Garde le cristal en place. En alignant les deux flammes sur le même chemin, peux-tu les faire traverser l’une après l’autre ?"
+    ],
+    [
+      "Lune enfouie",
+      "Que cache le sol de la cour ?",
+      "Quand le feu intérieur s’éteint, sa case devient un passage pour le contourner.",
+      "Même après la sortie du cristal, les murs sont utiles. Déplace toute la cour pour voir ce qui se cache à côté du cristal."
+    ],
+    [
+      "Pont des miroirs",
+      "Laisse le reflet passer devant",
+      "Deux foyers brûlent au-delà du pont étroit. Où ira le reflet lorsque le cristal montera sur le pont ?",
+      "Éteins la flamme isolée au loin avec le reflet. Fais glisser le cristal à l’entrée du pont, puis pousse-le par le côté sur le pont pour éteindre l’autre foyer."
+    ],
+    [
+      "Bac de glace",
+      "Écarte le feu de la piste",
+      "La glace de la cour fait face à l’anneau. La flamme devant la porte peut-elle glisser sur le côté ?",
+      "Fais glisser le feu en travers de la piste, puis le cristal jusqu’à la porte. Avant de sortir, ramène la flamme pour l’éteindre. L’anneau prendra le cristal."
+    ],
+    [
+      "Reflets fugaces",
+      "Relie les deux flammes avec le reflet",
+      "Les deux flammes d’en face ne sont pas à la même hauteur. Où pousser celle du bas ?",
+      "Traverse et pousse la flamme près de la terrasse. Reviens et bouge le cristal pour éteindre le feu isolé avec le reflet. Ajuste ta position sur la glace pour viser les deux derniers feux."
+    ],
+    [
+      "Boucle du lac gelé",
+      "Le cristal traverse, le chat fait le tour",
+      "Une fois le cristal à la sortie, quelle case libre permet au chat d’arriver par le bas ?",
+      "Pousse le cristal vers la longue piste, puis prends la piste transversale vers une flamme. Au retour, change de côté par l’anneau pour viser l’autre flamme."
+    ],
+    [
+      "Nuit polaire",
+      "Réserve une case à chaque ombre de feu",
+      "Les ombres du feu tombent de part et d’autre de l’anneau. Quelle flamme gêne le détour du cristal ?",
+      "Écarte le feu proche. Fais le tour de l’anneau pour capter les deux ombres opposées et éteins au passage la flamme déplacée. Glisse vers le dernier feu."
+    ],
+    [
+      "Écho dans la montagne",
+      "Comment faire descendre le cristal au sol ?",
+      "Regarde sous le cristal avant l’explosion. Où s’arrêtera-t-il avec une marche de moins ?",
+      "La bombe ne frappe que les blocs à sa hauteur sur les huit cases voisines. De quel côté contourner le cristal pour le ramener après sa chute ?"
+    ],
+    [
+      "Entre les pierres",
+      "Fais de la place pour les deux ombres",
+      "Attends avant de briser la pierre sous le cristal. Quelle marche empêche les ombres de se rejoindre ?",
+      "Repère la case où les ombres d’eau et de feu devraient se croiser. Il suffit de la ramener au niveau du sol pour laisser passer la lumière."
+    ],
+    [
+      "Par-delà le sommet",
+      "Qui peut changer de côté par l’anneau ?",
+      "La bombe passe aussi par les anneaux. De quel côté peux-tu te tenir quand elle ressort ?",
+      "Change la direction de la bombe entre les deux anneaux. Profite du moment où vous échangez vos places pour ouvrir un passage près du cristal."
+    ],
+    [
+      "Poussière de miroir",
+      "Un seul reflet pour deux foyers",
+      "La flamme en hauteur descendra d’un étage avec son support. À quelle distance du reflet sera-t-elle ?",
+      "L’explosion doit aussi abaisser la marche entre les deux foyers. La case libérée par le premier feu permet au second de tourner."
+    ],
+    [
+      "Feu d’artifice",
+      "Qui traverse en premier, l’ombre ou le cristal ?",
+      "Une bombe doit transformer deux endroits. Pense aux quatre diagonales.",
+      "Ouvre la voie à l’eau grâce aux diagonales de l’explosion. Avant que le cristal occupe l’anneau, vérifie si une ombre de feu doit encore le traverser."
+    ],
+    [
+      "Mèche de glace",
+      "La bombe aussi peut glisser",
+      "Si la bombe glisse contre une marche, l’explosion partira-t-elle du haut ou du pied de la marche ?",
+      "Fais glisser la bombe contre la marche pour abaisser les pierres qui gênent. Profite de l’ombre d’eau tant que le cristal est en hauteur, puis cherche l’anneau."
+    ],
+    [
+      "Derrière le mur",
+      "Garde la bombe pour le feu près du grand mur",
+      "Quelle flamme peut tomber en bas ? Laquelle faut-il atteindre par l’explosion ?",
+      "Pousse la flamme du haut vers le cristal en bas. Envoie la bombe contre le mur par la piste courte, puis projette l’ombre du dernier feu sur le cristal."
+    ],
+    [
+      "D’une pierre deux coups",
+      "Éteins le feu et abaisse la marche d’un seul coup",
+      "Les deux flammes près du mur sont à des hauteurs différentes. Laquelle survivra à l’explosion ?",
+      "Fais glisser la bombe jusqu’à la case devant le mur. La flamme à sa hauteur disparaîtra. L’autre tombera près du cristal. Envoie ensuite le cristal au loin."
+    ],
+    [
+      "Porte des étoiles",
+      "Envoie l’ombre d’eau avant l’explosion",
+      "Quel rayon le cristal ne pourra-t-il plus projeter une fois au sol ?",
+      "Envoie l’ombre d’eau sur l’autre rive par l’anneau, puis déclenche la bombe par le côté. Au sol, capte l’ombre de feu et passe par l’anneau en glissant."
+    ],
+    [
+      "Un sommet de moins",
+      "Calcule la portée des ombres après l’explosion",
+      "Le feu devant toi est deux étages plus haut que la bombe. Où son ombre tombera-t-elle avec un étage de moins ?",
+      "Abaisse le brasier, puis envoie le cristal sous la nouvelle ombre. Au retour, contourne le pied de la montagne et glisse entre les deux flammes lointaines."
+    ],
+    [
+      "Arrêt au clair de lune",
+      "La glace de lune glisse dans la lumière et freine dans le noir",
+      "Le cristal est allé trop loin ? Tourne le plateau une fois et regarde la glace sous le croissant.",
+      "Plonge la glace de lune dans le noir pour arrêter le cristal près du feu. Passe derrière lui et renvoie-le sur la glace ordinaire."
+    ],
+    [
+      "Le tour du lac",
+      "Tourne le plateau pour changer la glace",
+      "Les pistes se rencontrent dans un virage. Où faut-il avancer pas à pas ? Où faut-il glisser d’une traite ?",
+      "Emprunte l’anneau pour changer de côté. Assombris la glace de lune et pousse le cristal dans le virage au-delà du premier feu. Éclaire ensuite la ligne droite."
+    ],
+    [
+      "Rivières décalées",
+      "Le feu aussi s’arrête sur la lune sombre",
+      "En laissant la flamme sur le croissant, le cristal pourra-t-il viser deux foyers à son retour ?",
+      "Pousse la flamme sur la glace de lune assombrie pour laisser au cristal la place de tourner. Glisse sur la glace ordinaire vers la rive opposée et reviens par l’autre côté."
+    ],
+    [
+      "Trois cimes enneigées",
+      "Laisse la glace guider le cristal vers la lumière",
+      "Tourner le plateau déplace les ombres du feu et modifie la glace de lune. Près de quel sommet faut-il s’arrêter d’abord ?",
+      "Après la première piste, tourne le plateau pour arrêter le cristal sur le croissant près du sommet. Tourne encore pour projeter l’ombre sur l’autre piste."
+    ],
+    [
+      "Crête de glace",
+      "Freine la bombe avec la glace de lune",
+      "La bombe et le cristal doivent passer sur la même glace. Qui passe en premier ?",
+      "Arrête le cristal sur la lune sombre. Pousse-le du haut de la crête pour éteindre deux flammes. Fais glisser la bombe sur la glace ordinaire jusqu’à la case libérée."
+    ],
+    [
+      "Ombre sur le pont",
+      "Cristal bloqué ? Tourne le plateau.",
+      "Deux cases suffisent pour éteindre le feu à distance. Quelles dalles permettent au cristal de capter les ombres des feux en hauteur ?",
+      "Tu peux éteindre les deux feux d’une même rive sans tourner le plateau entre les deux. Repère leurs ombres, puis le pont de glace reliant les rives."
+    ],
+    [
+      "Deux passages",
+      "Un anneau, deux façons de traverser",
+      "En bas, la piste rejoint l’anneau. En haut, il manque deux cases, soit exactement la hauteur de la terrasse.",
+      "Observe le cristal près de la sortie. La flamme du bas peut traverser elle-même. Pour celle du haut, il suffit de projeter son ombre dans l’anneau libre."
+    ],
+    [
+      "Deux faces du givre",
+      "Une rive pour le reflet, l’autre pour la lumière",
+      "Les quatre foyers d’en face correspondent aux quatre coins de la piste. Où le cristal peut-il s’arrêter entre deux coins ?",
+      "Le reflet doit s’arrêter sur le feu. Le survoler ne suffit pas. Ici, les deux brasiers se font face. En passant sur les dalles voisines, prends le temps de viser."
+    ],
+    [
+      "Ligne de fonte",
+      "Un étage en moins, une case d’ombre en moins",
+      "La bombe ouvre un passage au cristal mais raccourcit la portée des ombres de feu. Quel foyer faut-il éteindre avant la chute du glacier ?",
+      "Utilise la piste du haut pour faire tomber une ombre de feu sur le cristal. Après la chute du glacier, vérifie avant chaque glissade quelles ombres atteignent encore ta dalle."
+    ],
+    [
+      "Retour de la marée",
+      "Certains murs méritent de rester encore un peu",
+      "La bombe et le cristal ont chacun leur piste. Le mur à leur croisement peut arrêter le cristal entre deux ombres de feu.",
+      "Capte d’abord les deux ombres opposées avec le cristal. Brise ensuite la terrasse qui bloque le chemin. Le cristal éteindra la flamme tombée, la lumière celle du fond."
+    ]
+  ],
+  "islands": [
+    [
+      "Île de l’aurore",
+      "L’eau et la lumière",
+      "Salamandre des marées"
+    ],
+    [
+      "Crêtes du soir",
+      "Paliers et dénivelés",
+      "Renard des braises"
+    ],
+    [
+      "Baie des étoiles",
+      "Anneaux violets et passages",
+      "Raie du croissant"
+    ],
+    [
+      "Jardin doré",
+      "De part et d’autre des portes",
+      "Tortue à carapace d’or"
+    ],
+    [
+      "Port des nuages",
+      "Les cours mobiles",
+      "Alouette bleue"
+    ],
+    [
+      "Îlot des miroirs",
+      "Reflets et échos",
+      "Lapin des fleurs"
+    ],
+    [
+      "Récif boréal",
+      "Les ombres en transit",
+      "Méduse des glaces"
+    ],
+    [
+      "Mer des étoiles",
+      "La rencontre des courants",
+      "Papillon étoilé"
+    ],
+    [
+      "Roc des cendres",
+      "Explosions et chutes",
+      "Crabe des rochers"
+    ],
+    [
+      "Île du givre",
+      "Glace de lune et glissades",
+      "Manchot givré"
+    ]
+  ],
+  "ui": {
+    "第一滴水": "Première goutte",
+    "完成任意一关": "Résoudre une énigme",
+    "一滴月影": "Une goutte d’ombre",
+    "用影子灭火": "Éteindre une flamme avec une ombre",
+    "叠影": "Point de rencontre",
+    "让两道影子相遇灭火": "Superposer deux ombres pour éteindre une flamme",
+    "光的捷径": "Raccourci de lumière",
+    "让影子穿过传送门灭火": "Éteindre une flamme en envoyant une ombre par un portail",
+    "别有洞天": "Un monde en miniature",
+    "走进金色小院": "Entrer dans une cour dorée",
+    "小院出海": "Larguez les amarres",
+    "从里面推动小院": "Déplacer une cour de l’intérieur",
+    "镜中水": "Eau miroir",
+    "用镜像水晶灭火": "Éteindre une flamme avec le reflet du cristal",
+    "天降一步": "Un cran plus bas",
+    "用炸弹炸低地形": "Abaisser une terrasse avec une bombe",
+    "破冰": "Briser la glace",
+    "让方块在冰面滑行": "Faire glisser un bloc sur la glace",
+    "环岛": "Tour de l’île",
+    "完成一座岛的全部关卡": "Résoudre toutes les énigmes d’une île",
+    "归航": "Au port",
+    "完成所有关卡": "Résoudre toutes les énigmes",
+    "海灯 %d/%d": "Lanternes %d/%d",
+    "第 %d–%d 关": "Niveaux %d–%d",
+    " 任解 %d 关（%d/%d）": " En résoudre %d au choix (%d/%d)",
+    "还没有可以撤销的操作": "Aucun coup à annuler",
+    "本关已更新，已回到最近可用的一步": "L’énigme a changé. Retour au dernier coup valide.",
+    "已回到你的进度": "Retour à ton énigme",
+    "先清出通往缺口的路": "Dégage le chemin jusqu’à l’ouverture",
+    "先走到金墙的缺口旁": "Place-toi devant l’ouverture du mur doré",
+    "先走到方块旁边再推": "Place-toi à côté du bloc pour le pousser",
+    "暂时走不到这里": "Cette case est inaccessible pour le moment",
+    "墙外没有落脚点": "Pas de sol de l’autre côté du mur",
+    "有方块挡住了小院": "Un bloc empêche la cour de bouger",
+    "小院无法爬上高台": "La cour ne peut pas monter de marche",
+    "落脚点被方块占住了": "Un bloc occupe cette case",
+    "先进入小院，再推墙": "Entre dans la cour pour pousser le mur",
+    "贴着实墙向外推": "Place-toi contre un mur plein et pousse vers l’extérieur",
+    "请换个方向": "Essaie une autre direction",
+    "把方块对准金墙的缺口": "Aligne le bloc avec l’ouverture du mur",
+    "前方没有空格，换个方向": "Aucune case libre devant toi",
+    "院内外同高，白猫才能进出": "Le chat ne peut passer que si le sol est de niveau",
+    "缺口外没有落脚点": "Il n’y a pas de sol derrière l’ouverture",
+    "从金墙的缺口走出去": "Sors par l’ouverture du mur doré",
+    "到边缘了，换个方向": "Tu es au bord de l’île",
+    "前面有墙，换个方向推": "Un mur bloque le passage",
+    "前面没有路": "Aucun chemin devant toi",
+    "前后的方块不在同一高度": "Ces blocs ne sont pas à la même hauteur",
+    "站到和方块一样高的地方再推": "Place-toi à la hauteur du bloc pour le pousser",
+    "每次只能跨一层台阶": "Une seule marche à la fois",
+    "方块只能顺着台阶往下推": "Un bloc ne peut pas monter de marche",
+    "左键或右键拖动": "Glisser avec le bouton gauche ou droit",
+    "按住左键，横拖一段再松开": "Glisser sur le côté avec le bouton gauche et relâcher",
+    "C  /  鼠标中键": "C  /  Clic molette",
+    "滚轮": "Molette",
+    "右摇杆推至最左或最右再松开": "Stick droit à fond sur le côté, puis relâcher",
+    "按下右摇杆": "Appuyer sur le stick droit",
+    "存档写入失败，原文件已保留": "Échec de la sauvegarde. Fichiers d’origine conservés.",
+    "本关已更新，从起点开始": "Énigme mise à jour. Reprise au départ.",
+    "Steam 未连接，正在使用本地存档": "Steam indisponible. Utilisation du profil local.",
+    "已从备份恢复进度": "Progression restaurée depuis la copie de secours.",
+    "选关": "Niveaux",
+    "撤销": "Annuler",
+    "提示": "Indices",
+    "暂停": "Pause",
+    "向左转": "Tourner à gauche",
+    "向右转": "Tourner à droite",
+    "\n右摇杆 转动视角   ·   R3 回正": "\nStick droit  Tourner la vue   ·   R3  Recentrer",
+    "\nShift + Q/E 转动视角   ·   C 回正": "\nMaj + Q/E  Tourner la vue   ·   C  Recentrer",
+    "继续": "Reprendre",
+    "空格": "Espace",
+    "演示  %d / %d  %s   ·   %s %s   ·   %s 重播   ·   %s 返回": "Démo  %d / %d  %s   ·   %s %s   ·   %s Revoir   ·   %s Quitter",
+    "月冰暗了，方块能在月牙上停住": "Dans le noir, le bloc s’arrête sur le croissant.",
+    "前面没路，水滴会停一拍": "Pas de chemin. La goutte attend un temps.",
+    "再走一步，水滴就会向%s走": "Encore un pas et la goutte ira vers %s.",
+    "按 %s 或 %s 旋转棋盘": "Appuie sur %s ou %s pour tourner le plateau",
+    "点任一箭头旋转棋盘": "Touche une flèche pour tourner le plateau",
+    "按 %s、%s 或点击水晶": "Appuie sur %s ou %s, ou clique sur le cristal",
+    "水晶仍能直接碰到火块灭火": "Le cristal éteint aussi une flamme au contact.",
+    "矮了一层，水影也近了一格": "Un étage plus bas, une case plus près.",
+    "海灯": "Lanternes",
+    "开发者模式": "Mode développeur",
+    "点亮 %d 盏海灯解锁  ·  还差 %d 盏": "Accès à %d lanternes  ·  Encore %d",
+    "进入": "Entrer",
+    "放大": "Agrandir",
+    "  ·  已解开": "  ·  Résolu",
+    "制作人  ·  Metaqiang": "Création  ·  Metaqiang",
+    "  跳过": "  Passer",
+    "每晚，白猫都跳着同一支舞，给妈妈的船引路。": "Chaque soir, le chat blanc dansait sur le quai pour guider le bateau de sa maman.",
+    "今夜，落星点燃了群岛。海灯全灭了。": "Ce soir, une étoile a mis le feu aux îles. Toutes les lanternes se sont éteintes.",
+    "「等等……水晶的影子里，有水！」": "« Attends… il y a de l’eau dans l’ombre du cristal ! »",
+    "「我来灭火，点亮海灯。妈妈，跟着光走！」": "« Je vais éteindre le feu et rallumer les lanternes. Maman, suis la lumière ! »",
+    "海雾里，船头的小灯闪了两下。": "Dans la brume, une lueur a clignoté deux fois à l’avant du bateau.",
+    "这一次，码头上有两只猫在跳舞。": "Cette fois, deux chats ont dansé sur le quai.",
+    "群岛": "Carte",
+    "返回": "Retour",
+    "每解开一道新谜题，点亮一盏海灯": "Chaque nouvelle énigme résolue allume une lanterne",
+    "重玩": "Recommencer",
+    "成就": "Succès",
+    "玩法与操作": "Comment jouer",
+    "设置": "Options",
+    "返回首页": "Écran titre",
+    "新游戏": "Nouvelle partie",
+    "切换存档": "Charger",
+    "选择要继续的存档": "Choisis une partie à reprendre",
+    "选择空位，保留已有进度": "Utilise une case libre pour garder tes parties",
+    "存档已满，选择要覆盖的存档": "Tout est plein. Choisis une partie à remplacer.",
+    "存档 %d": "Partie %d",
+    "当前": "En cours",
+    "空位": "Libre",
+    "海灯 ": "Lanternes ",
+    "覆盖存档 %d？": "Remplacer la partie %d ?",
+    "%02d  %s    ·    海灯 %d / %d": "%02d  %s    ·    Lanternes %d / %d",
+    "你将从晴潮岛重新出发。\n这个存档的关卡进度和海灯将永久清除。": "Retour sur l’île de l’aurore.\nLa progression et les lanternes de cette partie seront perdues définitivement.",
+    "其他存档、成就和设置都会保留": "Les autres parties, les succès et les options sont conservés.",
+    "取消": "Annuler",
+    "覆盖并开始": "Remplacer et jouer",
+    "无法保存": "Sauvegarde impossible",
+    "原有进度已保留。请检查存储空间和写入权限。": "Ta progression est intacte. Vérifie l’espace libre et les droits d’écriture.",
+    "再想一步": "De plus près",
+    "线索": "Indice",
+    "继续游戏": "Continuer",
+    "上一条线索": "Premier indice",
+    "再提示一点": "Autre indice",
+    "观看演示": "Voir la démo",
+    "主音量": "Volume général",
+    "音乐": "Musique",
+    "音效": "Effets sonores",
+    "语言": "Langue",
+    "动画速度": "Vitesse d’animation",
+    "高清画面": "Haute résolution",
+    "环境光效": "Effets ambiants",
+    "手柄震动": "Vibrations",
+    "减少动态效果": "Réduire les mouvements",
+    "全屏": "Plein écran",
+    "开 · %s 看演示 · 不保存进度": "Oui · %s Démo · Sans sauvegarde",
+    "完成": "Terminé",
+    "开": "Oui",
+    "关": "Non",
+    "上一页": "Précédent",
+    "下一页": "Suivant",
+    "旋转棋盘": "Tourner le plateau",
+    "操作": "Commandes",
+    "水与影子": "Eau et ombres",
+    "门、镜像与回声": "Portails, miroirs et échos",
+    "炸弹与冰面": "Bombes et glace",
+    "移动": "Se déplacer",
+    "自由观察": "Observer",
+    "只转视角": "Tourner la vue",
+    "视角复位": "Recentrer",
+    "缩放": "Zoom",
+    "灭火": "Éteindre le feu",
+    "同层相邻的火会接连熄灭。高处的火块可以推落到水晶上，反过来也行。": "L’eau éteint les flammes reliées à la même hauteur. Fais tomber une flamme sur le cristal, ou le cristal sur une flamme.",
+    "影子": "Ombres",
+    "换个角度看高台背后。转视角和缩放不影响影子，也不计步。": "Regarde derrière une marche. Tourner la vue et zoomer ne coûtent aucun coup et ne déplacent pas les ombres.",
+    "传送门": "Portails",
+    "走进紫环，或把方块推入紫环。出口被挡时，门口仍可通行。影子也能穿过空门。": "Entre dans un anneau violet ou pousse un bloc dedans. Si la sortie est bloquée, tu peux marcher sur l’entrée. Les ombres traversent aussi les anneaux libres.",
+    "金色小院": "Cour dorée",
+    "从金墙的缺口进出，内外地面要同高。红边表示外面紧挨着火块。在院内向外推实墙，能把小院移到同高或更低的空地。": "Franchis le mur doré de plain-pied par une ouverture. Un bord rouge signale un feu juste dehors. De l’intérieur, pousse un mur pour déplacer la cour sur une case libre au même niveau ou plus bas.",
+    "镜像": "Miroirs",
+    "回声水滴": "Goutte en écho",
+    "水滴慢你一步，能穿过方块。撞墙停一拍，转动时等待。把它引到火块上。": "La goutte te suit avec un pas de retard et traverse les blocs. Elle fait une pause aux murs et quand le plateau tourne. Guide-la sur le feu.",
+    "炸弹": "Bombes",
+    "炸弹撞到台阶或同层火块就会引爆。周围八格中，只有同层的火块和石块会被炸掉。上方的方块落下一层。": "La bombe explose contre une marche ou une flamme à sa hauteur. Sur les huit cases voisines, elle brise la pierre et le feu à son niveau. Ce qui est au-dessus descend d’un cran.",
+    "冰面": "Glace",
+    "第 %02d 关": "NIVEAU %02d",
+    "通过": "RÉUSSI",
+    "%s回来了": "De retour · %s",
+    "全部通过": "TOUT RÉUSSI",
+    "点亮第 %d 盏海灯": "Lanterne %d allumée",
+    "   ·   %s已开放": "   ·   Accès à %s",
+    "和": " & ",
+    "   ·   第 %d 关已开放": "   ·   Accès au niveau %d",
+    "开始游戏": "Jouer",
+    "退出游戏": "Quitter",
+    "存档 %d  ·  %02d  %s": "Partie %d  ·  %02d  %s",
+    "已连接 %s 手柄": "Manette %s connectée",
+    "%d 步": "Coups %d",
+    "向%s推左摇杆，或按十字键 %s": "Stick gauche vers %s ou croix vers %s",
+    "上": "le haut",
+    "右": "la droite",
+    "下": "le bas",
+    "左": "la gauche",
+    "台高 %d 层，第 %d 格落空": "Hauteur %d  ·  Case %d vide",
+    "台高 %d 层，水影落在第 %d 格": "Hauteur %d  ·  Portée %d",
+    "WASD  /  方向键  /  左键点击": "WASD / Flèches / Clic gauche",
+    "月冰亮时会滑，转动棋盘让它变暗": "Sur la glace claire, ça glisse. Tourne le plateau pour l’assombrir.",
+    "白猫照常走，方块会滑到冰面尽头或障碍前。棋盘每转 90°，月冰就切换一次明暗。亮时滑，暗时停。": "Le chat marche normalement. Les blocs glissent jusqu’au bord ou à un obstacle. À chaque quart de tour du plateau, la glace de lune change. Claire, elle glisse. Sombre, elle freine.",
+    "月光固定，转动棋盘，让火转到水影落点。每转 90° 算一步，撤销能还原棋盘和火块。": "La lumière reste fixe. Tourne le plateau pour placer le feu dans l’ombre d’eau. Un quart de tour vaut un coup. Annuler rétablit le plateau et le feu.",
+    "虚影也能灭火。把水晶推向镜子，另一边的虚影也会靠近镜子。": "Le reflet éteint aussi le feu. Pousse le cristal vers le miroir et son reflet s’en approchera de l’autre côté.",
+    "沿光束数，每低一层走一格。水影优先落在地面，落空时能落在近处的台阶上。让水影碰到火块或红色火影。": "Suis le rayon, une case par niveau de descente. Si l’ombre de l’eau ne touche pas le sol, elle peut tomber sur une marche plus proche. Vise le feu ou son ombre rouge.",
+    "换个方向，找能接住水影的台面": "Tourne le plateau pour trouver où projeter l’ombre.",
+    "近处的台阶低一层，接住了水影": "L’ombre tombe sur la marche un niveau plus bas.",
+    "水晶落地，水影收回脚下": "Au sol, l’ombre reste au pied du cristal."
+  }
+}

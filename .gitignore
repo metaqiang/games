@@ -57,20 +57,20 @@ node_modules/
 /.studio-local/
 
 # Optional local copy of the Godot AI editor plugin from voxel-keep.
-/when-shadows-flow/game/addons/godot_ai/
+/a-drop-of-shadow/game/addons/godot_ai/
 
 # Native exports and the retired HTML character atlas
-/when-shadows-flow/build/
-/when-shadows-flow/game/assets/sprout/sprout.png
-/when-shadows-flow/game/assets/sprout/sprout.png.import
+/a-drop-of-shadow/build/
+/a-drop-of-shadow/game/assets/sprout/sprout.png
+/a-drop-of-shadow/game/assets/sprout/sprout.png.import
 
 # Local review drafts. Keep images and videos linked from the design docs.
-/when-shadows-flow/docs/island-walk.mp4
-/when-shadows-flow/docs/lantern-sea.mp4
-/when-shadows-flow/docs/level-flow.mp4
-/when-shadows-flow/docs/markers.png
-/when-shadows-flow/docs/material-draft.png
-/when-shadows-flow/docs/menus.png
-/when-shadows-flow/docs/panorama.png
-/when-shadows-flow/docs/preview-cpu.png
-/when-shadows-flow/docs/shadow-flow.png
+/a-drop-of-shadow/docs/island-walk.mp4
+/a-drop-of-shadow/docs/lantern-sea.mp4
+/a-drop-of-shadow/docs/level-flow.mp4
+/a-drop-of-shadow/docs/markers.png
+/a-drop-of-shadow/docs/material-draft.png
+/a-drop-of-shadow/docs/menus.png
+/a-drop-of-shadow/docs/panorama.png
+/a-drop-of-shadow/docs/preview-cpu.png
+/a-drop-of-shadow/docs/shadow-flow.png
