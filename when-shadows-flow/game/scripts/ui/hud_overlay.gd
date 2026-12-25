@@ -1,49 +1,206 @@
 class_name HudOverlay
 extends Control
 
-## Sleek PC HUD for Shadow Flows:
-## - Top-left: Stage number, bilingual name, island badge, live step counter + ★★★ par preview
-## - Top-right: Moonlight compass & turn status (+1 step on elevated / Free on flat!) + action buttons
-## - Bottom-left: Live 3D Picture-in-Picture Outer Island viewport when inside Golden Courtyard
-## - Bottom-center: Contextual cue / toast notification + dynamic Keyboard/Gamepad legend bar
-
+## Native-resolution overlay for the pixel viewport. Only the outer-world
+## inset is a render target. Labels, keycaps and icons stay on the UI canvas.
 signal action_requested(action_id: String)
 
-var top_left_panel: PanelContainer
-var lbl_stage: Label
-var lbl_island: Label
+const MINT := Color("#88fbe4")
+const PAPER := Color("#f0f7ff")
+const SHADOW := Color("#09132bd9")
+const INK := Color("#d7e5f5")
+const EDGE := 34.0
+const TOP := 46.0
+
+# Reuse the bitmap silhouettes from the project's HTML controls.
+const ICONS := {
+	"levels": [
+		"111101111",
+		"100101111",
+		"100101111",
+		"111101111",
+		".........",
+		"111101111",
+		"111101001",
+		"111101001",
+		"111101111"
+	],
+	"undo": [
+		"...1.......",
+		"..11.......",
+		".11........",
+		"11111111...",
+		"111111111..",
+		".11....111.",
+		"..11....11.",
+		"...1.....11",
+		".........11"
+	],
+	"hint": [
+		"...11111...",
+		"..11...11..",
+		".11.....11.",
+		".1...1...1.",
+		".1..111..1.",
+		".1...1...1.",
+		"..1.....1..",
+		"...11.11...",
+		"...11111...",
+		"...........",
+		"...11111...",
+		"....111...."
+	],
+	"menu": [
+		"111..111",
+		"111..111",
+		"111..111",
+		"111..111",
+		"111..111",
+		"111..111",
+		"111..111",
+		"111..111",
+		"111..111"
+	],
+	"orbit": [
+		"..............111......",
+		"...............111.....",
+		"................111....",
+		".....111111111111111...",
+		"...111111111111111111..",
+		"..111...........111....",
+		".111......aa.....11....",
+		".11.....aaaaaa....1....",
+		"11.....aaaaaaaa........",
+		"11.....bbbaaacc........",
+		"11.....bbbbcccc.....cc.",
+		".11....bbbbcccc.....cc.",
+		".111...bbbbcccc....ccc.",
+		"..111....bbcc.....ccc..",
+		"...1111..........ccc...",
+		".....1111......cccc....",
+		"........bbbbbbcc......."
+	],
+}
+
+
+class HudButton extends Button:
+	var action: String
+	var shortcut_label: String
+	var caption: String
+	var number: String
+	var coach := 0.0
+
+	func _init(id: String) -> void:
+		action = id
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		flat = true
+		for state_name in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+			add_theme_stylebox_override(state_name, StyleBoxEmpty.new())
+
+	func _rows(key: String, center: Vector2, d: int, mirror: bool, colors: Dictionary) -> void:
+		var rows: Array = ICONS[key]
+		var columns: int = rows[0].length()
+		var start: Vector2 = (center - Vector2(columns, rows.size()) * (0.5 * d)).round()
+		for y in rows.size():
+			var row: String = rows[y]
+			var x: int = 0
+			while x < columns:
+				var first: int = x
+				var tone: String = row[x]
+				x += 1
+				while x < columns and row[x] == tone:
+					x += 1
+				if colors.has(tone):
+					var u: int = columns - x if mirror else first
+					draw_rect(Rect2(start + Vector2(u, y) * d, Vector2(x - first, 1) * d), colors[tone])
+
+	func _text(value: String, start: Vector2, font_size: int, color: Color, space: float, centered: bool = false) -> void:
+		var f: Font = get_theme_font("font")
+		var offset: Vector2 = Vector2(0.0, roundf((f.get_ascent(font_size) - f.get_descent(font_size)) * 0.5))
+		var align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
+		draw_string(f, start + offset + Vector2(1, 2), value, align, space, font_size, SHADOW)
+		draw_string(f, start + offset, value, align, space, font_size, color)
+
+	func _keycap(center: Vector2, lit: bool) -> void:
+		var font_size: int = 16 if shortcut_label.length() > 2 else 18
+		var tw: float = get_theme_font("font").get_string_size(shortcut_label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var w: float = maxf(30.0, ceilf((tw + 12.0) * 0.5) * 2.0)
+		var p: Vector2 = (center - Vector2(w * 0.5, 13)).round()
+		var border: Color = MINT if lit else Color("#7183a4")
+		var surface: Color = Color("#205354") if lit else Color("#162238")
+		if coach > 0.0:
+			# Four stepped corners point at the actual key, including a live
+			# shoulder-button glyph if the player picks up a controller.
+			var gold := Color("#ffdf85", coach)
+			border = border.lerp(Color("#fff3bd"), coach)
+			surface = surface.lerp(Color("#81512b"), coach)
+			for side in [-1, 1]:
+				for edge in [-1, 1]:
+					var tip := center + Vector2((w * 0.5 + 5) * side, 18 * edge)
+					draw_rect(Rect2(tip - Vector2(4 * side, 0) - Vector2(5, 1), Vector2(10, 2)), gold)
+					draw_rect(Rect2(tip - Vector2(0, 3 * edge) - Vector2(1, 3), Vector2(2, 6)), gold)
+		draw_rect(Rect2(p + Vector2(2, 3), Vector2(w - 4, 26)), SHADOW)
+		draw_rect(Rect2(p + Vector2(2, 0), Vector2(w - 4, 26)), border)
+		draw_rect(Rect2(p + Vector2(0, 2), Vector2(w, 22)), border)
+		draw_rect(Rect2(p + Vector2(2, 2), Vector2(w - 4, 22)), surface)
+		draw_rect(Rect2(p + Vector2(4, 21), Vector2(w - 8, 2)), Color("#429994") if lit else Color("#394c66"))
+		_text(shortcut_label, p + Vector2(0, 12), font_size, PAPER if lit or coach > 0 else INK, w, true)
+
+	func _draw() -> void:
+		var lit: bool = is_hovered() or button_pressed
+		var y: float = roundf(size.y * 0.5) + (2.0 if button_pressed else 0.0)
+		var ink: Color = MINT if lit else INK
+		if action == "levels":
+			var base: Vector2 = Vector2(18, y)
+			_rows(action, base + Vector2(1, 2), 2, false, {"1": SHADOW})
+			_rows(action, base, 2, false, {"1": PAPER if lit else MINT})
+			_text(number, Vector2(43, y), 24, PAPER if lit else MINT, 42)
+			_text(caption, Vector2(88, y), 24, MINT if lit else PAPER, size.x - 88)
+		elif action in ["Q", "E"]:
+			var left: bool = action == "Q"
+			var x: float = size.x - 32.0 if left else 32.0
+			var warmth := 1.0 if lit else coach
+			_rows("orbit", Vector2(x, y + 2), 2, left, {"1": SHADOW, "b": SHADOW, "c": SHADOW})
+			_rows("orbit", Vector2(x, y), 2, left, {
+				"1": PAPER.lerp(Color("#ffdf85"), warmth), "a": MINT.lerp(Color("#fff5a7"), warmth),
+				"b": Color("#2dbfae").lerp(Color("#ffba5a"), warmth), "c": Color("#4382a1").lerp(Color("#b36d40"), warmth)})
+			_keycap(Vector2(x + (-54.0 if left else 54.0), y), lit)
+		else:
+			_rows(action, Vector2(18, y + 2), 2, false, {"1": SHADOW})
+			_rows(action, Vector2(18, y), 2, false, {"1": ink})
+			_keycap(Vector2(roundf((36.0 + size.x) * 0.5), y), lit)
+
+
+var btn_levels: HudButton
+var btn_undo: HudButton
+var btn_hint: HudButton
+var btn_menu: HudButton
+var flank_left_btn: HudButton
+var flank_right_btn: HudButton
 var lbl_steps: Label
-var lbl_par_stars: Label
-
-var top_right_bar: HBoxContainer
-var flank_left_btn: Button
-var flank_right_btn: Button
-var lbl_moon_status: Label
-var btn_undo: Button
-var btn_reset: Button
-var btn_hint: Button
-var btn_levels: Button
-var btn_menu: Button
-
+var lbl_banner: Label
+var lbl_subtitle: Label
 var pip_frame: PanelContainer
-var pip_title: Label
 var pip_viewport: SubViewport
 var pip_camera: Camera3D
 var pip_board: BoardRenderer3D
-
-var banner_panel: PanelContainer
-var lbl_banner: Label
-var demo_panel: PanelContainer
-var lbl_demo: Label
-var legend_panel: PanelContainer
-var lbl_legend: Label
-
 var _notice_text: String = ""
 var _notice_timer: float = 0.0
-var _cue_text: String = ""
 var _is_demo: bool = false
+var demo_paused := false
+var demo_input := ""
 var _last_state: Dictionary = {}
 var _last_level_idx: int = 0
+var _last_turn: float = 0.0
+var _teach_turn := false
+var _coach_time := 0.0
+var _coach_fade := 0.0
+var _lesson_height := -1
+var _lesson_landed := false
+var _lesson_origin := Vector2.ZERO
+const COUNT_TIME := 0.65
+var _lesson_time := 0.0
 
 
 func _ready() -> void:
@@ -51,154 +208,100 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_build_top_left()
-	_build_top_right()
+	btn_levels = _button("levels")
+	btn_undo = _button("undo")
+	btn_hint = _button("hint")
+	btn_menu = _button("menu")
+	flank_left_btn = _button("Q")
+	flank_right_btn = _button("E")
+	lbl_steps = _label(24, Color("#d2eee9"))
+	lbl_steps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	lbl_banner = _label(24, PAPER)
+	lbl_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_subtitle = _label(18, Color("#b9cede"))
 	_build_pip_viewport()
-	_build_bottom_bars()
 	GameData.language_changed.connect(_on_refresh_labels)
 	InputGlyphs.device_changed.connect(_on_device_changed)
+	resized.connect(_arrange)
+	_arrange()
 
 
-func _build_top_left() -> void:
-	top_left_panel = PanelContainer.new()
-	top_left_panel.position = Vector2(16, 14)
-	top_left_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style("dark", 12.0, 8.0))
-	add_child(top_left_panel)
-
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
-	top_left_panel.add_child(vb)
-
-	var row1: HBoxContainer = HBoxContainer.new()
-	row1.add_theme_constant_override("separation", 10)
-	vb.add_child(row1)
-
-	lbl_stage = Label.new()
-	lbl_stage.add_theme_font_size_override("font_size", 24)
-	row1.add_child(lbl_stage)
-
-	lbl_island = Label.new()
-	lbl_island.add_theme_font_size_override("font_size", 12)
-	lbl_island.add_theme_color_override("font_color", Color("#93f5e0"))
-	lbl_island.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row1.add_child(lbl_island)
-
-	var row2: HBoxContainer = HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 12)
-	vb.add_child(row2)
-
-	lbl_steps = Label.new()
-	lbl_steps.add_theme_font_size_override("font_size", 12)
-	lbl_steps.add_theme_color_override("font_color", Color("#dbe7ff"))
-	row2.add_child(lbl_steps)
-
-	lbl_par_stars = Label.new()
-	lbl_par_stars.add_theme_font_size_override("font_size", 12)
-	lbl_par_stars.add_theme_color_override("font_color", Color("#ffd973"))
-	row2.add_child(lbl_par_stars)
+func _button(action: String) -> HudButton:
+	var btn := HudButton.new(action)
+	btn.name = "Hud" + action.capitalize()
+	btn.pressed.connect(func() -> void: action_requested.emit(action))
+	add_child(btn)
+	return btn
 
 
-func _build_top_right() -> void:
-	var anchor: Control = Control.new()
-	anchor.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	anchor.offset_left = -740
-	anchor.offset_right = -16
-	anchor.offset_top = 14
-	anchor.offset_bottom = 54
-	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(anchor)
-
-	top_right_bar = HBoxContainer.new()
-	top_right_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	top_right_bar.alignment = BoxContainer.ALIGNMENT_END
-	top_right_bar.add_theme_constant_override("separation", 6)
-	anchor.add_child(top_right_bar)
-
-	# Compact Moonlight Compass Pixel Pill
-	var moon_panel: PanelContainer = PanelContainer.new()
-	moon_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style("brass", 10.0, 6.0))
-	top_right_bar.add_child(moon_panel)
-
-	lbl_moon_status = Label.new()
-	lbl_moon_status.add_theme_font_size_override("font_size", 12)
-	lbl_moon_status.add_theme_color_override("font_color", Color("#ffe499"))
-	lbl_moon_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	moon_panel.add_child(lbl_moon_status)
-
-	btn_undo = _make_hud_btn("undo", "undo")
-	btn_reset = _make_hud_btn("reset", "reset")
-	btn_hint = _make_hud_btn("hint", "hint")
-	btn_levels = _make_hud_btn("levels", "levels")
-	btn_menu = _make_hud_btn("menu", "menu")
-	for b in [btn_undo, btn_reset, btn_hint, btn_levels, btn_menu]:
-		top_right_bar.add_child(b)
-
-	# Flanking Island-Side Pixel Orbital Turn Controls (echoing demo.html!)
-	flank_left_btn = Button.new()
-	flank_left_btn.focus_mode = Control.FOCUS_NONE
-	flank_left_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	flank_left_btn.offset_left = 18
-	flank_left_btn.offset_right = 88
-	flank_left_btn.offset_top = -32
-	flank_left_btn.offset_bottom = 32
-	flank_left_btn.add_theme_font_size_override("font_size", 12)
-	flank_left_btn.pressed.connect(func() -> void: action_requested.emit("Q"))
-	add_child(flank_left_btn)
-
-	flank_right_btn = Button.new()
-	flank_right_btn.focus_mode = Control.FOCUS_NONE
-	flank_right_btn.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	flank_right_btn.offset_left = -88
-	flank_right_btn.offset_right = -18
-	flank_right_btn.offset_top = -32
-	flank_right_btn.offset_bottom = 32
-	flank_right_btn.add_theme_font_size_override("font_size", 12)
-	flank_right_btn.pressed.connect(func() -> void: action_requested.emit("E"))
-	add_child(flank_right_btn)
+func _label(font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	add_child(label)
+	return label
 
 
-func _make_hud_btn(label_text: String, action_id: String) -> Button:
-	var b: Button = Button.new()
-	b.text = label_text
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 12)
-	b.pressed.connect(func() -> void: action_requested.emit(action_id))
-	return b
+func _box(control: Control, x: float, cy: float, w: float, h: float) -> void:
+	control.position = Vector2(x, cy - h * 0.5).round()
+	control.size = Vector2(w, h).round()
+
+
+func _arrange() -> void:
+	var right: float = size.x - EDGE + 6.0
+	var menu_width: float = 120.0 if btn_menu.shortcut_label.length() > 4 else 90.0
+	_box(btn_menu, right - menu_width, TOP, menu_width, 48)
+	_box(btn_hint, btn_menu.position.x - 84, TOP, 78, 48)
+	_box(btn_undo, btn_hint.position.x - 84, TOP, 78, 48)
+	_box(lbl_steps, btn_undo.position.x - 182, TOP, 168, 48)
+	var title_width: float = btn_levels.get_theme_font("font").get_string_size(btn_levels.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_box(btn_levels, EDGE - 8, TOP, minf(lbl_steps.position.x - EDGE, title_width + 108), 48)
+	var mid: float = roundf(size.x * 0.5)
+	var cy: float = size.y - clampf(size.y * 0.085, 56.0, 84.0)
+	var reach: float = minf(0.337 * size.x, 346.0)
+	_box(flank_left_btn, mid - reach - 80, cy, 112, 64)
+	_box(flank_right_btn, mid + reach - 32, cy, 112, 64)
+	var width: float = minf(size.x - 96.0, 956.0) if _is_demo else reach * 2.0 - 88.0
+	if _lesson_height >= 0:
+		# Keep the illustration and both lines centred as a group between Q and E.
+		var text_width := 0.0
+		for label: Label in [lbl_banner, lbl_subtitle]:
+			var font := label.get_theme_font("font")
+			var pixels := label.get_theme_font_size("font_size")
+			text_width = maxf(text_width, ceilf(font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x))
+		width = minf(width - 72.0, text_width + 6.0)
+		_lesson_origin = Vector2(mid - width * 0.5 - 36, cy + 20).round()
+		mid += 36.0
+	_box(lbl_banner, mid - width * 0.5, cy - (15.0 if lbl_subtitle.visible else 0.0), width, 76)
+	_box(lbl_subtitle, mid - width * 0.5, cy + 18, width, 32)
+	queue_redraw()
+	# Keep the outer map directly below the level name. A square board
+	# can occupy the central screen-height-wide strip on narrow displays.
+	var side_room := (size.x - size.y) * 0.5
+	var margin := clampf(side_room - 212.0, 14.0, EDGE)
+	var map_width := clampf(side_room - margin - 8.0, 126.0, 240.0)
+	var map_height := map_width * 0.8
+	_box(pip_frame, margin, TOP + 34.0 + map_height * 0.5, map_width, map_height)
 
 
 func _build_pip_viewport() -> void:
 	pip_frame = PanelContainer.new()
-	pip_frame.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	pip_frame.offset_left = 16
-	pip_frame.offset_bottom = -52
-	pip_frame.offset_right = 236
-	pip_frame.offset_top = -256
-	pip_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style("brass", 8.0, 6.0))
+	pip_frame.add_theme_stylebox_override("panel", UITheme.make_panel_style("subtle", 5, 5))
 	pip_frame.visible = false
+	pip_frame.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(pip_frame)
-
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
-	pip_frame.add_child(vb)
-
-	pip_title = Label.new()
-	pip_title.add_theme_font_size_override("font_size", 12)
-	pip_title.add_theme_color_override("font_color", Color("#ffe08a"))
-	pip_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(pip_title)
-
-	var svc: SubViewportContainer = SubViewportContainer.new()
+	var svc := SubViewportContainer.new()
 	svc.stretch = true
-	svc.stretch_shrink = 2
 	svc.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	svc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_child(svc)
-
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pip_frame.add_child(svc)
 	pip_viewport = SubViewport.new()
 	pip_viewport.size = Vector2i(104, 86)
 	pip_viewport.own_world_3d = true
-	pip_viewport.transparent_bg = false
+	pip_viewport.transparent_bg = true
 	pip_viewport.msaa_3d = Viewport.MSAA_DISABLED
 	pip_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	pip_viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
@@ -220,7 +323,7 @@ func _build_pip_viewport() -> void:
 	pip_viewport.add_child(pip_light)
 
 	pip_camera = Camera3D.new()
-	pip_camera.fov = 34.0
+	pip_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	pip_viewport.add_child(pip_camera)
 	pip_camera.look_at_from_position(Vector3(4.5, 11.5, 10.5), Vector3.ZERO, Vector3.UP)
 
@@ -230,124 +333,91 @@ func _build_pip_viewport() -> void:
 	pip_viewport.add_child(pip_board)
 
 
-func _build_bottom_bars() -> void:
-	# Contextual Toast / Mechanic Cue Banner (compact crisp pixel pill!)
-	banner_panel = PanelContainer.new()
-	banner_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	banner_panel.offset_left = -250
-	banner_panel.offset_right = 250
-	banner_panel.offset_top = -94
-	banner_panel.offset_bottom = -52
-	banner_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style("dark", 12.0, 8.0))
-	banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner_panel.visible = false
-	add_child(banner_panel)
-
-	lbl_banner = Label.new()
-	lbl_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_banner.add_theme_font_size_override("font_size", 24)
-	banner_panel.add_child(lbl_banner)
-
-	# Auto-Solution Demo Banner
-	demo_panel = PanelContainer.new()
-	demo_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	demo_panel.offset_left = -240
-	demo_panel.offset_right = 240
-	demo_panel.offset_top = 66
-	demo_panel.offset_bottom = 104
-	demo_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style("brass", 10.0, 6.0))
-	demo_panel.visible = false
-	add_child(demo_panel)
-
-	lbl_demo = Label.new()
-	lbl_demo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_demo.add_theme_font_size_override("font_size", 12)
-	lbl_demo.add_theme_color_override("font_color", Color("#fff4c4"))
-	demo_panel.add_child(lbl_demo)
-
-	# Bottom PC / Gamepad Live Controls Pixel Legend Bar
-	legend_panel = PanelContainer.new()
-	legend_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	legend_panel.offset_left = -460
-	legend_panel.offset_right = 460
-	legend_panel.offset_top = -42
-	legend_panel.offset_bottom = -10
-	legend_panel.add_theme_stylebox_override("panel", UITheme.make_panel_style("subtle", 10.0, 4.0))
-	legend_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(legend_panel)
-
-	lbl_legend = Label.new()
-	lbl_legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl_legend.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl_legend.add_theme_font_size_override("font_size", 12)
-	lbl_legend.add_theme_color_override("font_color", Color("#b8cbe6"))
-	legend_panel.add_child(lbl_legend)
-
-
 func setup_pip_level(state: Dictionary, island_idx: int) -> void:
-	if pip_board != null and (state["worlds"] as Array).size() > 1:
+	if (state["worlds"] as Array).size() > 1:
 		pip_board.rebuild_for_level(state, island_idx)
-		var outer: Dictionary = state["worlds"][0]
-		var span: float = maxf(float(outer["w"]), float(outer["h"]))
-		var d: float = clampf(span * 1.65 + 2.8, 7.5, 16.5)
-		pip_camera.position = Vector3(d * 0.28, d * 0.78, d * 0.72)
-		pip_camera.look_at(Vector3.ZERO, Vector3.UP)
+
+
+func begin_level(level_idx: int, history: Array[Dictionary]) -> void:
+	_teach_turn = level_idx == 2
+	if _teach_turn:
+		for prior: Dictionary in history:
+			if prior.get("_command", "") in ["Q", "E"]:
+				_teach_turn = false
+				break
+	_coach_time = 0.0
+	_coach_fade = 0.0
+	_set_coach(1.0 if _teach_turn else 0.0)
+
+
+func _set_coach(strength: float) -> void:
+	if is_equal_approx(flank_left_btn.coach, strength):
+		return
+	for btn: HudButton in [flank_left_btn, flank_right_btn]:
+		btn.coach = strength
+		btn.queue_redraw()
 
 
 func update_hud(level_idx: int, state: Dictionary, turn_steps: float, is_demo: bool) -> void:
 	_last_level_idx = level_idx
 	_last_state = state
+	_last_turn = turn_steps
 	_is_demo = is_demo
+	for control: Control in [btn_hint, btn_menu, flank_left_btn, flank_right_btn]:
+		control.visible = not is_demo
+	btn_levels.disabled = is_demo
 	if state.is_empty():
 		return
-
-	var island_idx: int = int(level_idx / 8)
+	if _teach_turn and not is_demo and level_idx == 2 and not is_zero_approx(turn_steps):
+		_teach_turn = false
+		_coach_fade = flank_left_btn.coach
+		if GameData.prefs["reduced"]:
+			_set_coach(0.0)
+	if is_demo or level_idx != 2:
+		_set_coach(0.0)
 	var steps: int = int(state["steps"])
-	var par: Vector2i = GameData.par_thresholds(level_idx)
-	var cur_stars: int = GameData.rate_run(steps, level_idx)
-	var has_relief: bool = bool(state.get("has_relief", false))
-
-	lbl_stage.text = "%02d · %s" % [level_idx + 1, GameData.level_name(level_idx)]
-	lbl_island.text = "[%s]" % GameData.island_name(island_idx)
-
-	var star_str: String = "★★★" if cur_stars == 3 else ("★★☆" if cur_stars == 2 else "★☆☆")
-	lbl_steps.text = GameData.loc("步数 %d" % steps, "Moves %d" % steps)
-	lbl_par_stars.text = "%s  (%s ≤ %d)" % [star_str, GameData.loc("三星", "3★"), par.x]
-	lbl_par_stars.add_theme_color_override("font_color", Color("#ffd973") if cur_stars == 3 else (Color("#9ad6ff") if cur_stars == 2 else Color("#b8bfd4")))
-
-	# Moonlight compass indicator
-	var moon_arrows: Array[String] = ["↓", "←", "↑", "→"]
-	var view_i: int = int(state["view"]) % 4
-	var moon_sym: String = moon_arrows[view_i]
-	if has_relief:
-		lbl_moon_status.text = GameData.loc("☾ 转月 %s (+1)" % moon_sym, "☾ Moon %s (+1)" % moon_sym)
-		lbl_moon_status.add_theme_color_override("font_color", Color("#ffe48c"))
-	else:
-		lbl_moon_status.text = GameData.loc("◎ 视角 %s (免费)" % moon_sym, "◎ View %s (Free)" % moon_sym)
-		lbl_moon_status.add_theme_color_override("font_color", Color("#8ff5e0"))
-
-	# Live 3D Courtyard PiP visibility & camera rotation sync!
-	var in_courtyard: bool = int(state["layer"]) == 1
-	pip_frame.visible = in_courtyard
-	if in_courtyard and pip_board != null:
-		pip_title.text = GameData.loc("外部小岛实况", "Outer Island Live")
-		var outer: Dictionary = state["worlds"][0]
-		var span: float = maxf(float(outer["w"]), float(outer["h"]))
-		var dist: float = clampf(span * 1.65 + 2.8, 7.5, 16.5)
-		var yaw: float = -turn_steps * PI * 0.5 + 0.28
-		pip_camera.position = Vector3(sin(yaw) * dist * 0.68, dist * 0.78, cos(yaw) * dist * 0.68)
-		pip_camera.look_at(Vector3.ZERO, Vector3.UP)
-		pip_board.sync_state(state, {}, 1.0, false)
-
-	demo_panel.visible = is_demo
-	lbl_demo.text = GameData.loc("自动解法演示中 · 按 [%s] 或点击返回你的进度" % InputGlyphs.glyph("undo"), "Solution Demo · Press [%s] or click to return" % InputGlyphs.glyph("undo"))
-
-	var lv: Dictionary = GameData.get_level(level_idx)
-	_cue_text = GameData.level_cue(level_idx) if (bool(lv.get("teach", false)) or level_idx == 0) and steps == 0 else ""
-	_refresh_buttons_and_legend()
+	btn_levels.number = "%02d" % (level_idx + 1)
+	btn_levels.caption = GameData.level_name(level_idx)
+	btn_undo.visible = steps > 0 and not is_demo
+	lbl_steps.visible = btn_undo.visible
+	lbl_steps.text = GameData.loc("%d 步" % steps, "%d move" % steps if steps == 1 else "%d moves" % steps)
+	sync_pip(state, turn_steps)
+	_refresh_buttons()
 	_refresh_banner()
+
+
+# Outer-island contacts still play here when the cat is inside a courtyard.
+func sync_pip(state: Dictionary, turn_steps: float, anim_info: Dictionary = {}, anim_t: float = 1.0, reveal: float = 1.0) -> void:
+	pip_frame.visible = int(state["layer"]) == 1 and reveal > 0.0
+	pip_frame.scale = Vector2.ONE * maxf(0.001, reveal)
+	if pip_frame.visible:
+		var outer: Dictionary = state["worlds"][0]
+		var yaw: float = -turn_steps * PI * 0.5 + CameraRig.BASE_AZIMUTH_OFFSET
+		var w: float = float(outer["w"])
+		var h: float = float(outer["h"])
+		var wide: float = absf(cos(yaw)) * w + absf(sin(yaw)) * h
+		var deep: float = absf(sin(yaw)) * w + absf(cos(yaw)) * h
+		var peak: float = float((outer["z"] as Array).max())
+		var target := Vector3(0.0, peak * 0.38 + 0.24, 0.0)
+		pip_camera.size = maxf(wide * 0.81, deep * 0.86 + (peak + 1.2) * 0.67) + 0.72
+		pip_camera.position = target + Vector3(sin(yaw) * 12.0, 19.9, cos(yaw) * 12.0)
+		pip_camera.look_at(target, Vector3.UP)
+		pip_board.sync_state(state, anim_info, anim_t, false)
+
+
+func _bind_cap(btn: HudButton, key: String, help: String) -> void:
+	btn.shortcut_label = InputGlyphs.glyph(key)
+	btn.tooltip_text = "%s   %s" % [help, btn.shortcut_label]
+	btn.queue_redraw()
+
+
+func _refresh_buttons() -> void:
+	_bind_cap(btn_levels, "levels", GameData.loc("选关", "Levels"))
+	_bind_cap(btn_undo, "undo", GameData.loc("撤销", "Undo"))
+	_bind_cap(btn_hint, "hint", GameData.loc("提示", "Hint"))
+	_bind_cap(btn_menu, "menu", GameData.loc("暂停", "Pause"))
+	_bind_cap(flank_left_btn, "turn_l", GameData.loc("向左转", "Turn left"))
+	_bind_cap(flank_right_btn, "turn_r", GameData.loc("向右转", "Turn right"))
 
 
 func show_notice(msg: String, duration: float = 2.6) -> void:
@@ -363,47 +433,141 @@ func clear_notice() -> void:
 
 
 func _refresh_banner() -> void:
+	var opening: bool = int(_last_state.get("steps", 0)) == 0 and not _is_demo and _notice_text.is_empty()
+	var cue: String = ""
+	var old_height := _lesson_height
+	_lesson_height = -1
+	_lesson_landed = false
 	if _is_demo:
-		banner_panel.visible = false
-		return
-	var txt: String = _notice_text if not _notice_text.is_empty() else _cue_text
-	banner_panel.visible = not txt.is_empty()
-	if banner_panel.visible:
-		lbl_banner.text = txt
-		lbl_banner.add_theme_color_override("font_color", Color("#89f5db") if not _notice_text.is_empty() else Color("#f4f8ff"))
+		var play := GameData.loc("继续", "Play") if demo_paused else GameData.loc("暂停", "Pause")
+		var keys := [InputGlyphs.glyph("confirm"), InputGlyphs.glyph("reset"), InputGlyphs.glyph("menu")] if InputGlyphs.using_gamepad else [GameData.loc("空格", "Space"), "R", "Esc"]
+		var step := int(_last_state.get("steps", 0))
+		var total := String(GameData.get_level(_last_level_idx).solution).length()
+		cue = GameData.loc("演示  %d / %d  %s   ·   %s %s   ·   %s 重播   ·   %s 返回", "Replay  %d / %d  %s   ·   %s %s   ·   %s Restart   ·   %s Exit") % [step, total, demo_input, keys[0], play, keys[1], keys[2]]
+	elif not _notice_text.is_empty():
+		cue = _notice_text
+	elif not _last_state.is_empty() and GameData.get_level(_last_level_idx).get("teach_shadow", false) and PuzzleEngine.remaining(_last_state) > 0:
+		cue = _shadow_lesson()
+		if _lesson_height != old_height:
+			reveal_shadow_lesson()
+	elif _teach_turn or (opening and bool(GameData.get_level(_last_level_idx).get("teach", false))):
+		cue = GameData.level_cue(_last_level_idx)
+	elif _last_level_idx == 26 and int(_last_state.get("steps", 0)) == 1:
+		var room: Dictionary = _last_state.worlds[0]
+		if int(room.echo) >= 0 and int(room.pending) >= 0:
+			if PuzzleEngine.echo_step(room) == int(room.echo):
+				cue = GameData.loc("前面没路，水滴会停一拍", "No path ahead. The drop will skip a beat.")
+			else:
+				var dir := PuzzleEngine.as_screen(_last_state, int(room.pending))
+				var word: String = {"U": GameData.loc("上", "up"), "R": GameData.loc("右", "right"),
+					"D": GameData.loc("下", "down"), "L": GameData.loc("左", "left")}[dir]
+				cue = GameData.loc("再走一步，水滴就会向%s走", "Move again. The drop will go %s.") % word
+	lbl_banner.text = cue
+	lbl_banner.visible = not cue.is_empty()
+	var color: Color = MINT if not _notice_text.is_empty() and not _is_demo else PAPER
+	lbl_banner.add_theme_color_override("font_color", color)
+	lbl_banner.add_theme_font_size_override("font_size", 18 if cue.length() > (80 if GameData.is_en() else 44) else 24)
+	lbl_subtitle.visible = _lesson_height >= 0 or (opening and _last_level_idx == 0 and int(_last_state.get("view", 0)) == 0)
+	if lbl_subtitle.visible and _last_level_idx == 0:
+		lbl_subtitle.text = GameData.loc("按 D、→ 或点击水晶", "Press D or →, or click the crystal")
+		if InputGlyphs.using_gamepad:
+			lbl_subtitle.text = GameData.loc("向右推左摇杆，或按十字键 →", "Tilt the left stick right or press D-Pad Right")
+	_arrange()
 
 
-func _refresh_buttons_and_legend() -> void:
-	flank_left_btn.text = "↶\n" + InputGlyphs.glyph("turn_l")
-	flank_right_btn.text = "↷\n" + InputGlyphs.glyph("turn_r")
-	btn_undo.text = "%s [%s]" % [GameData.loc("撤销", "Undo"), InputGlyphs.glyph("undo")]
-	btn_reset.text = "%s [%s]" % [GameData.loc("重开", "Reset"), InputGlyphs.glyph("reset")]
-	btn_hint.text = "%s [%s]" % [GameData.loc("提示", "Hint"), InputGlyphs.glyph("hint")]
-	btn_levels.text = "%s [%s]" % [GameData.loc("群岛", "Atlas"), InputGlyphs.glyph("levels")]
-	btn_menu.text = "%s [%s]" % [GameData.loc("菜单", "Menu"), InputGlyphs.glyph("menu")]
+# Use the same resolved projection as the board, including a missed landing.
+func _shadow_lesson() -> String:
+	var room: Dictionary = _last_state.worlds[0]
+	var crystal := int(room.b)
+	_lesson_height = int(room.z[crystal])
+	for path in PuzzleEngine.projections(_last_state):
+		if int(path.i) == crystal:
+			_lesson_landed = true
+			break
+	var h := _lesson_height
+	if h == 0:
+		lbl_subtitle.text = GameData.loc("水晶仍能直接碰到火块灭火", "Touch a flame with the crystal to put it out.")
+		return GameData.loc("水晶落地，水影消失", "On the ground · No water shadow")
+	if not _lesson_landed:
+		lbl_subtitle.text = GameData.loc("那里没有平地，接不住水影", "The shadow needs level ground to land on.")
+		return GameData.loc("台高 %d 层，第 %d 格落空" % [h, h], "Height %d  ·  No landing on tile %d" % [h, h])
+	if _last_level_idx == 3 and h == 1:
+		lbl_subtitle.text = GameData.loc("矮了一层，水影也近了一格", "One level lower, one tile closer.")
+	else:
+		lbl_subtitle.text = GameData.level_cue(_last_level_idx)
+	return GameData.loc("台高 %d 层，水影落在第 %d 格" % [h, h],
+		"Height %d  ·  Reach %d %s" % [h, h, "tile" if h == 1 else "tiles"])
 
-	var has_relief: bool = bool(_last_state.get("has_relief", false))
-	var turn_lbl: String = GameData.loc("转月", "Turn Moon") if has_relief else GameData.loc("转视角", "Rotate")
-	lbl_legend.text = "%s %s  ·  %s %s  ·  %s %s  ·  %s %s  ·  %s %s" % [
-		InputGlyphs.glyph("move"), GameData.loc("移动", "Move"),
-		InputGlyphs.glyph("turn"), turn_lbl,
-		InputGlyphs.glyph("peek"), GameData.loc("自由观察", "Free Look"),
-		InputGlyphs.glyph("zoom"), GameData.loc("缩放", "Zoom"),
-		InputGlyphs.glyph("undo") + "/" + InputGlyphs.glyph("reset"), GameData.loc("撤销/重开", "Undo/Reset")
-	]
+
+func reveal_shadow_lesson() -> void:
+	if _lesson_landed:
+		_lesson_time = COUNT_TIME if GameData.prefs.reduced else 0.0
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _lesson_height >= 0:
+		_draw_shadow_lesson()
+
+
+# Pixel side view. Each stone under the crystal adds one tile along the floor.
+# The only bright pool is on the last tile. A gap never lights up.
+func _draw_shadow_lesson() -> void:
+	var foot := _lesson_origin + Vector2((2 - _lesson_height) * 9, 0)
+	var light := 1.0 if GameData.prefs.reduced else clampf(_lesson_time / COUNT_TIME, 0.0, 1.0)
+	for i in range(_lesson_height + 1):
+		var base := foot + Vector2(i * 18, 0)
+		var end := i == _lesson_height and i > 0
+		if end and not _lesson_landed:
+			for x in [0, 6, 12]:
+				draw_rect(Rect2(base + Vector2(x, 0), Vector2(4, 2)), Color("#758ca5"))
+			continue
+		var lit := _lesson_landed and i > 0 and light * _lesson_height >= i - 0.5
+		draw_rect(Rect2(base, Vector2(16, 6)), Color("#1c807f") if end else Color("#32445e"))
+		draw_rect(Rect2(base, Vector2(16, 2)), MINT if end or (lit and light < 1.0) else Color("#88a6bf"))
+		if end:
+			draw_rect(Rect2(base + Vector2(2, -2), Vector2(12, 2)), MINT)
+			draw_rect(Rect2(base + Vector2(5, -4), Vector2(6, 2)), PAPER if lit else MINT)
+	for i in _lesson_height:
+		var stone := foot - Vector2(0, (i + 1) * 18)
+		draw_rect(Rect2(stone, Vector2(16, 16)), Color("#455f80"))
+		draw_rect(Rect2(stone, Vector2(14, 14)), Color("#7498b4"))
+		var counting := _lesson_landed and light < 1.0 and int(light * _lesson_height) == i
+		draw_rect(Rect2(stone, Vector2(16, 2)), MINT if counting else Color("#c2dfef"))
+	var top := foot - Vector2(0, (_lesson_height + 1) * 18)
+	draw_rect(Rect2(top + Vector2(0, 2), Vector2(16, 14)), Color("#0a899b"))
+	draw_rect(Rect2(top + Vector2(0, 2), Vector2(14, 12)), Color("#19d4ce"))
+	draw_rect(Rect2(top + Vector2(2, 0), Vector2(12, 2)), MINT)
+	draw_rect(Rect2(top + Vector2(6, 4), Vector2(2, 8)), PAPER)
+	draw_rect(Rect2(top + Vector2(4, 8), Vector2(6, 4)), PAPER)
+	draw_rect(Rect2(top + Vector2(8, 6), Vector2(2, 2)), PAPER)
 
 
 func _on_refresh_labels(_lang: String) -> void:
-	update_hud(_last_level_idx, _last_state, 0.0, _is_demo)
+	_notice_text = ""
+	update_hud(_last_level_idx, _last_state, _last_turn, _is_demo)
 
 
 func _on_device_changed(_is_gp: bool, _style: String) -> void:
-	_refresh_buttons_and_legend()
+	_refresh_buttons()
+	_refresh_banner()
 
 
 func _process(delta: float) -> void:
+	if _lesson_landed and _lesson_time < COUNT_TIME and is_visible_in_tree():
+		var rate := _lesson_height * 2.0 / COUNT_TIME
+		var count := int(_lesson_time * rate)
+		_lesson_time = COUNT_TIME if GameData.prefs.reduced else _lesson_time + delta
+		if count != int(_lesson_time * rate):
+			queue_redraw()
+	if _last_level_idx == 2 and not _is_demo and is_visible_in_tree():
+		if _teach_turn:
+			_coach_time = fposmod(_coach_time + delta, 1.9)
+			_set_coach(1.0 if GameData.prefs["reduced"] else 0.72 + 0.28 * cos(TAU * _coach_time / 1.9))
+		elif _coach_fade > 0.0:
+			_coach_fade = move_toward(_coach_fade, 0.0, 1.0 if GameData.prefs["reduced"] else delta / 0.28)
+			_set_coach(_coach_fade)
 	if _notice_timer > 0.0:
 		_notice_timer -= delta
 		if _notice_timer <= 0.0:
-			_notice_text = ""
-			_refresh_banner()
+			clear_notice()

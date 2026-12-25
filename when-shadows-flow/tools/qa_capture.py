@@ -2,9 +2,9 @@
 """
 Automated QA Suite for Shadow Flows (影子会流) Godot 4.8 PC Edition:
 1. Headless full resource & scene compile check (zero SCRIPT ERROR / zero leaks)
-2. Headless 80-level solution replay + 80-level routes.json optimal hint verification
-3. Real macOS Metal --write-movie visual capture (1600x900) across 10 key states
-4. Extracts 10 labeled keyframe PNGs and cleans up raw burst frames to save disk space.
+2. Headless 50-level solution replay + 50-level routes.json optimal hint verification
+3. Real macOS Metal --write-movie visual capture (1280x720) across 18 key states
+4. Extracts 18 labeled keyframe PNGs and cleans up raw burst frames to save disk space.
 """
 import glob
 import os
@@ -19,15 +19,23 @@ RAW_DIR = os.path.join(SHOTS_DIR, "raw_capture")
 
 KEYFRAMES = {
     14: "01_sunwake_level1_hud.png",
-    114: "02_victory_3star_modal.png",
-    136: "03_moonlight_shadows_l3.png",
-    192: "04_portals_eddybay_l17.png",
-    220: "05_courtyard_pip_l33.png",
-    248: "06_mirror_ghost_l41.png",
-    278: "07_bomb_rocks_l65.png",
-    308: "08_ice_aurora_gamepad_l73.png",
-    338: "09_archipelago_atlas.png",
-    368: "10_pc_settings_modal.png",
+    111: "02_clear.png",
+    135: "03_kitten_on_trail.png",
+    152: "04_destination_l2.png",
+    183: "05_title_l2.png",
+    214: "06_new_board_l2.png",
+    236: "07_moonlight_shadows_l3.png",
+    292: "08_portals_eddybay_l11.png",
+    320: "09_courtyard_pip_l21.png",
+    348: "10_mirror_ghost_l26.png",
+    378: "11_bomb_terrain_l41.png",
+    408: "12_ice_aurora_gamepad_l46.png",
+    438: "13_archipelago_atlas.png",
+    468: "14_pc_settings_modal.png",
+    490: "15_threshold_l16.png",
+    503: "16_stepping_in_l16.png",
+    516: "17_inner_court_l16.png",
+    527: "18_stepping_out_l16.png",
 }
 
 
@@ -63,8 +71,8 @@ def main():
         GODOT, "--path", PROJECT, "--headless", "--script", "res://tests/test_compile_all.gd"
     ])
 
-    # 2. 80-Level Solution & Hint Verification
-    run_step("80-Level PuzzleEngine Check", [
+    # 2. 50-Level Solution & Hint Verification
+    run_step("50-Level PuzzleEngine Check", [
         GODOT, "--path", PROJECT, "--headless", "--script", "res://tests/test_puzzle_engine.gd"
     ])
 

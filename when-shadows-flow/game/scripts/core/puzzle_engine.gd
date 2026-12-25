@@ -1,9 +1,8 @@
 class_name PuzzleEngine
 extends RefCounted
 
-## 100% deterministic puzzle engine faithfully porting every mechanic from demo.html
-## (影子会流 / When Shadows Flow), with PC quality fix: rotating camera on flat rooms
-## (has_relief == false) costs 0 steps while preserving full 80-level solution & hint compatibility.
+## Deterministic rules shared by the game, hints and solution replays.
+## One accepted movement or quarter-turn costs one step, including any cascade.
 
 const DIRS: String = "URDL"
 const DX: Array[int] = [0, 1, 0, -1]
@@ -49,8 +48,6 @@ static func parse_room(rows: Array, rings_override: Variant = null) -> Dictionar
 			mirror_idx = i
 		if ch == "#":
 			c[i] = -2
-		elif ch == "X":
-			c[i] = -3
 		elif ch == "~" or ch == "&":
 			c[i] = -1
 		elif ch == "1":
@@ -75,11 +72,14 @@ static func parse_room(rows: Array, rings_override: Variant = null) -> Dictionar
 		"bomb": bomb_idx,
 		"gold": gold_idx,
 		"mirror": mirror_idx,
+		"echo": s.find("T"),
+		"pending": -1,
 		"face": 1,
 		"c": c,
 		"dye": dye,
 		"portals": portals,
 		"ice": [],
+		"breached": false,
 		"z": []
 	}
 
@@ -151,7 +151,9 @@ static func initial(level: Dictionary) -> Dictionary:
 	var raw_state: Dictionary = {
 		"view": 0,
 		"layer": 0,
-		"drive": bool(level.get("drive", false)),
+		# Every courtyard has the same solid-wall controls. Legacy level
+		# flags survive only as part of the save layout fingerprint.
+		"drive": has_inside,
 		"has_relief": has_relief,
 		"worlds": worlds,
 		"doors": doors,
@@ -167,7 +169,7 @@ static func initial(level: Dictionary) -> Dictionary:
 
 
 static func copy_room(m: Dictionary) -> Dictionary:
-	return {
+	var room := {
 		"w": int(m["w"]),
 		"h": int(m["h"]),
 		"p": int(m["p"]),
@@ -175,13 +177,20 @@ static func copy_room(m: Dictionary) -> Dictionary:
 		"bomb": int(m["bomb"]),
 		"gold": int(m["gold"]),
 		"mirror": int(m["mirror"]),
+		"echo": int(m.get("echo", -1)),
+		"pending": int(m.get("pending", -1)),
 		"face": int(m["face"]),
 		"c": (m["c"] as Array).duplicate(),
 		"dye": (m["dye"] as Array).duplicate(),
 		"portals": m["portals"],
 		"ice": m["ice"],
+		"breached": bool(m.get("breached", false)),
 		"z": m["z"]
 	}
+	# A portal may move the cat between the push and the contact.
+	if m.get("fire_on_water", false):
+		room["fire_on_water"] = true
+	return room
 
 
 static func copy_state(g: Dictionary) -> Dictionary:
@@ -234,26 +243,43 @@ static func blast_area(m: Dictionary, target: int) -> Array[int]:
 	var x: int = target % w
 	@warning_ignore("integer_division")
 	var y: int = target / w
-	var cells: Array[int] = [target]
+	var cells: Array[int] = []
+	var height := int(m["z"][target])
 	for v in range(-1, 2):
 		for u in range(-1, 2):
 			if u == 0 and v == 0:
 				continue
 			if x + u < 0 or x + u >= w or y + v < 0 or y + v >= h:
 				continue
-			cells.append(target + u + v * w)
+			var cell := target + u + v * w
+			if int(m["c"][cell]) != -2 and int(m["z"][cell]) >= height:
+				cells.append(cell)
 	return cells
 
 
-static func rock_cluster(m: Dictionary, target: int) -> Array[int]:
-	var c: Array = m["c"]
-	if target < 0 or target >= c.size() or int(c[target]) != -3:
-		return []
-	var out: Array[int] = []
-	for cell in blast_area(m, target):
-		if int(c[cell]) == -3:
-			out.append(cell)
-	return out
+# The charge stops just before the obstacle, including after an ice slide.
+# A column with top z contains unit cubes at 0..z-1. Remove only the cube
+# at the fuse's height. Cargo falls with the remaining column after the hit.
+static func detonate(room: Dictionary, fuse: Dictionary) -> Dictionary:
+	var target := int(fuse.get("ignition", fuse["from"]))
+	var height := int(room["z"][target])
+	var affected := blast_area(room, target)
+	var fires: Array[int] = []
+	var lowered: Array[int] = []
+	var heights: Array = room["z"].duplicate()
+	for cell in affected:
+		if int(heights[cell]) == height and int(room["c"][cell]) > 0:
+			fires.append(cell)
+			room["c"][cell] = -1 if room["dye"][cell] else 0
+		elif int(heights[cell]) > height:
+			lowered.append(cell)
+			heights[cell] -= 1
+	room["z"] = heights
+	room["breached"] = true
+	room["bomb"] = -1
+	return {"layer": int(fuse["tl"]), "from": target, "target": target,
+			"impact": int(fuse["to"]), "height": height,
+			"fires": fires, "lowered": lowered, "area": affected}
 
 
 static func is_free(m: Dictionary, i: int) -> bool:
@@ -276,7 +302,8 @@ static func portal_exit(m: Dictionary, i: int) -> int:
 
 
 static func portal_dormant(m: Dictionary, i: int) -> bool:
-	return not is_free(m, portal_exit(m, i))
+	var out := portal_exit(m, i)
+	return not is_free(m, out) or int(m["p"]) == out
 
 
 static func mouth(g: Dictionary, d: int = -999) -> int:
@@ -286,6 +313,15 @@ static func mouth(g: Dictionary, d: int = -999) -> int:
 	if gold < 0 or dir_use < 0:
 		return -1
 	return neighbor(outer, gold, dir_use)
+
+
+# Only the cat needs a flush threshold. Cargo may still drop out of
+# a gate and land on a lower flame or water crystal.
+static func level_threshold(g: Dictionary, d: int) -> bool:
+	var outer: Dictionary = g.worlds[0]
+	var landing := mouth(g, d)
+	return g.gates.has(d) and landing >= 0 and int(outer.c[landing]) != -2 \
+		and int(outer.z[landing]) == int(outer.z[outer.gold])
 
 
 static func is_door(g: Dictionary, d: int) -> bool:
@@ -397,6 +433,11 @@ static func pulse(g: Dictionary) -> Dictionary:
 
 	for l in range((state["worlds"] as Array).size()):
 		var m: Dictionary = state["worlds"][l]
+		var echo := int(m.echo)
+		# A drop quenches only the square it lands on. Afterwards that
+		# fire joins the regular wave and can carry water to its neighbours.
+		if echo >= 0 and int(m.c[echo]) > 0:
+			fringe.append([l, echo, true])
 		if int(m["b"]) >= 0:
 			fringe.append([l, int(m["b"])])
 
@@ -430,6 +471,7 @@ static func pulse(g: Dictionary) -> Dictionary:
 				"d": d_idx,
 				"shadow": shadow,
 				"stack": stack,
+				"fire_on_water": stack and bool(g["worlds"][layer_idx].get("fire_on_water", false)),
 				"mirror": mirror,
 				"via": via,
 				"meet": meet
@@ -443,6 +485,8 @@ static func pulse(g: Dictionary) -> Dictionary:
 				"stack": stack
 			})
 			rc[to_j] = -1
+			if stack:
+				room.erase("fire_on_water")
 			(room["dye"] as Array)[to_j] = true
 			next_fringe.append([layer_idx, to_j])
 			count_ref[0] += 1
@@ -455,6 +499,10 @@ static func pulse(g: Dictionary) -> Dictionary:
 			var mc: Array = m["c"]
 			var mz: Array = m["z"]
 
+			if item.size() == 3:
+				if try_contact.call(l, i, i, 0):
+					batch[l].waves.back()["echo"] = true
+				continue
 			if i == int(m["b"]) and int(mc[i]) > 0:
 				try_contact.call(l, i, i, 0, false, true, false, null, null)
 				continue
@@ -643,42 +691,46 @@ static func shift_row(g: Dictionary, moves: Array) -> Array[Dictionary]:
 	return worlds
 
 
+static func is_solid_wall(g: Dictionary, cell: int, d: int) -> bool:
+	# A gate cuts out a single segment. Corners can push in either outward
+	# direction, but a hole within the floor is never an exterior wall.
+	if g.worlds.size() < 2 or d < 0 or d >= 4:
+		return false
+	var room: Dictionary = g.worlds[1]
+	return cell >= 0 and cell < room.c.size() and int(room.c[cell]) != -2 \
+		and neighbor(room, cell, d) < 0 and int(g.gates.get(d, -1)) != cell
+
+
 static func drive_target(g: Dictionary, d: int) -> Dictionary:
-	var worlds: Array = g["worlds"]
-	if worlds.size() < 2:
-		return {"error": "请从实墙中间向外推"}
-	var outer: Dictionary = worlds[0]
-	var room: Dictionary = worlds[1]
-	if (g["gates"] as Dictionary).has(d) or int(room["c"][rim_cell(room, d)]) == -2:
-		return {"error": "请从实墙中间向外推"}
+	# Used for wall previews even when the cat is elsewhere.
+	if g.worlds.size() < 2:
+		return {"error": "先进入小院，再推墙"}
+	var outer: Dictionary = g.worlds[0]
+	var room: Dictionary = g.worlds[1]
+	var has_wall := false
+	for cell in room.c.size():
+		if is_solid_wall(g, cell, d):
+			has_wall = true
+			break
+	if not has_wall:
+		return {"error": "贴着实墙向外推"}
 	var to: int = neighbor(outer, int(outer["gold"]), d)
 	if to < 0 or int(outer["c"][to]) == -2:
 		return {"error": "墙外没有落脚点"}
 	if not is_free(outer, to):
 		return {"error": "有方块挡住了小院"}
-	if (outer["portals"] as Array).has(to):
-		var exit_cell: int = portal_exit(outer, to)
-		if exit_cell != int(outer["gold"]) and (not is_free(outer, exit_cell) or int(outer["p"]) == exit_cell):
-			return {"error": "先清空传送门出口"}
 	if int(outer["z"][to]) > int(outer["z"][int(outer["gold"])]):
 		return {"error": "小院无法爬上高台"}
 	return {"d": d, "to": to}
 
 
 static func drive_box(g: Dictionary, side: int) -> Dictionary:
-	if not bool(g["drive"]):
-		return {"error": "这座小院不能从内部推动"}
 	if int(g["layer"]) != 1:
 		return {"error": "先进入小院，再推墙"}
 	var room: Dictionary = g["worlds"][1]
-	var found_d: int = -1
-	for v in range(4):
-		if rim_cell(room, v) == int(room["p"]) and not (g["gates"] as Dictionary).has(v):
-			found_d = v
-			break
-	if found_d < 0 or found_d != side:
-		return {"error": "站在实墙中间，向外推"}
-	var target: Dictionary = drive_target(g, found_d)
+	if not is_solid_wall(g, int(room.p), side):
+		return {"error": "贴着实墙向外推"}
+	var target: Dictionary = drive_target(g, side)
 	if target.has("error"):
 		return target
 	var outer: Dictionary = g["worlds"][0]
@@ -691,13 +743,20 @@ static func drive_box(g: Dictionary, side: int) -> Dictionary:
 	next_state["worlds"][0]["gold"] = to_cell
 	return {
 		"type": "drive",
-		"d": found_d,
+		"d": side,
 		"gold": true,
 		"from": from_cell,
 		"to": to_cell,
 		"moves": moves,
 		"state": next_state
 	}
+
+
+# Contact across a drop consumes the fire, not the lower piece's next
+# square. The lower piece stays put even at an edge, on ice or on a portal.
+static func _lands_on_opposite(kind: String, room: Dictionary, i: int, drop: int) -> bool:
+	return drop > 0 and ((kind == "red" and int(room["b"]) == i) or
+			(kind == "blue" and int(room["c"][i]) > 0))
 
 
 static func coast_row(worlds: Array[Dictionary], moves: Array, d: int) -> void:
@@ -711,11 +770,17 @@ static func coast_row(worlds: Array[Dictionary], moves: Array, d: int) -> void:
 			continue
 		var i: int = start_cell
 		var kind: String = String(v["kind"])
-		while bool(ice_arr[i]):
+		while bool(ice_arr[i]) and not m["portals"].has(i) and not v.get("impact", false) and not v.get("stack", false):
 			var j: int = neighbor(m, i, d)
-			if j < 0 or j == int(m["p"]) or int(m["z"][j]) > int(m["z"][i]):
+			if j < 0 or j == int(m["p"]) or int(m["c"][j]) == -2:
 				break
-			if not is_free(m, j) and not (kind == "bomb" and int(m["c"][j]) == -3):
+			var drop := int(m["z"][i]) - int(m["z"][j])
+			if kind == "bomb" and (drop < 0 or (drop == 0 and int(m["c"][j]) > 0)):
+				v["ignition"] = i
+				v["impact"] = true
+			elif _lands_on_opposite(kind, m, j, drop):
+				v["stack"] = true
+			elif drop < 0 or not is_free(m, j):
 				break
 			i = j
 			v["glide"] = int(v.get("glide", 0)) + 1
@@ -731,6 +796,11 @@ static func coast_row(worlds: Array[Dictionary], moves: Array, d: int) -> void:
 		v["to"] = i
 
 
+static func movement_cost(sequence: String) -> int:
+	# Routes use world directions regardless of keyboard, pointer or gamepad.
+	return sequence.length()
+
+
 static func move_piece(g: Dictionary, key: String) -> Dictionary:
 	var l: int = int(g["layer"])
 	var m: Dictionary = g["worlds"][l]
@@ -740,13 +810,11 @@ static func move_piece(g: Dictionary, key: String) -> Dictionary:
 		var spin: int = -1 if key == "Q" else 1
 		var next_state: Dictionary = copy_state(g)
 		next_state["view"] = (int(g["view"]) + spin + 4) % 4
-		# PC improvement: rotating view on completely flat rooms (no heights/shadows) costs 0 steps!
-		var step_cost: int = 1 if bool(g.get("has_relief", false)) else 0
-		next_state["steps"] = int(g["steps"]) + step_cost
+		next_state["steps"] = int(g["steps"]) + 1
 		return {
 			"type": "orbit",
 			"spin": spin,
-			"free_turn": step_cost == 0,
+			"free_turn": false,
 			"moves": [],
 			"state": next_state
 		}
@@ -755,13 +823,17 @@ static func move_piece(g: Dictionary, key: String) -> Dictionary:
 	if d < 0 or key.length() != 1:
 		return {"error": "请换个方向"}
 
-	if l == 1 and bool(g["drive"]) and int(m["p"]) == rim_cell(m, d) and not (g["gates"] as Dictionary).has(d):
+	if l == 1 and is_solid_wall(g, int(m["p"]), d):
 		return drive_box(g, d)
 
 	var adv: Array[int] = advance(g, l, int(m["p"]), d)
 	var layer: int = adv[0]
 	var p: int = adv[1]
 	var cross: bool = (layer != l)
+	if cross and p >= 0 and int(g.worlds[layer].c[p]) != -2:
+		var gate_side := d if l == 1 else (d + 2) % 4
+		if not level_threshold(g, gate_side):
+			return {"error": "和门槛同高才能进出"}
 	var here: int = layer
 	var i: int = p
 	var moves: Array = []
@@ -777,22 +849,26 @@ static func move_piece(g: Dictionary, key: String) -> Dictionary:
 				break
 		if i < 0:
 			if not moves.is_empty():
-				return {"error": "把方块对准金门" if here == 1 else "前方没有空格，换个方向"}
+				return {"error": "把方块对准青色踏板" if here == 1 else "前方没有空格，换个方向"}
 			if cross:
 				return {"error": "门外没有空格"}
-			return {"error": "从金色开口离开" if l == 1 else "到边缘了，换个方向"}
+			return {"error": "从青色踏板走出去" if l == 1 else "到边缘了，换个方向"}
 		if int(w["c"][i]) == -2:
 			return {"error": "前面有墙，换个方向推" if not moves.is_empty() else "前面没有路"}
+		var has_lead: bool = not moves.is_empty()
+		var lead: Dictionary = moves.back() if has_lead else {}
+		if has_lead and lead["kind"] == "bomb":
+			var rise := tile_height(g, here, i) - tile_height(g, int(lead["l"]), int(lead["from"]))
+			if rise > 0 or (rise == 0 and int(w["c"][i]) > 0):
+				lead["impact"] = true
+				break
 		if is_free(w, i):
 			break
-		var has_lead: bool = not moves.is_empty()
-		var lead: Dictionary = moves[moves.size() - 1] if has_lead else {}
-		if int(w["c"][i]) == -3:
-			if has_lead and String(lead["kind"]) == "bomb":
+		if has_lead:
+			var drop := tile_height(g, int(lead["l"]), int(lead["from"])) - tile_height(g, here, i)
+			if _lands_on_opposite(String(lead["kind"]), w, i, drop):
+				lead["stack"] = true
 				break
-			return {"error": "裂岩需要炸弹才能炸开"}
-		if has_lead and String(lead["kind"]) == "blue" and int(w["c"][i]) > 0 and tile_height(g, int(lead["l"]), int(lead["from"])) == tile_height(g, here, i) + 1:
-			break
 		if moves.is_empty() and tile_height(g, here, i) != tile_height(g, l, int(m["p"])):
 			return {"error": "站到和方块一样高的地方再推"}
 		var kind: String = "red" if int(w["c"][i]) > 0 else ("blue" if i == int(w["b"]) else ("bomb" if i == int(w["bomb"]) else "gold"))
@@ -812,7 +888,7 @@ static func move_piece(g: Dictionary, key: String) -> Dictionary:
 	if not moves.is_empty() and not is_aligned.call(moves):
 		var alternate: Variant = null if scoop else scoop_row(g, moves, d)
 		if alternate == null or not is_aligned.call(alternate):
-			return {"error": "站到和方块一样高的地方再推"}
+			return {"error": "前后的方块不在同一高度"}
 		moves = alternate
 		scoop = true
 
@@ -828,6 +904,8 @@ static func move_piece(g: Dictionary, key: String) -> Dictionary:
 				break
 		for mv_v in row_arr:
 			var mv: Dictionary = mv_v
+			if mv.get("impact", false):
+				continue
 			if tile_height(g, int(mv["tl"]), int(mv["to"]), gold_pos) > tile_height(g, int(mv["l"]), int(mv["from"]), gold_pos):
 				return true
 		return false
@@ -846,6 +924,10 @@ static func move_piece(g: Dictionary, key: String) -> Dictionary:
 	var has_first: bool = not moves.is_empty()
 	if not (m["ice"] as Array).is_empty() and has_first:
 		coast_row(worlds, moves, d)
+	for mv: Dictionary in moves:
+		if mv.get("stack", false) and mv.kind == "red":
+			# Transient rendering order. The first pulse removes this flag.
+			worlds[int(mv.tl)]["fire_on_water"] = true
 
 	var next_state: Dictionary = {
 		"view": int(g["view"]),
@@ -867,19 +949,11 @@ static func move_piece(g: Dictionary, key: String) -> Dictionary:
 	if has_first:
 		var fuse: Dictionary = moves[moves.size() - 1]
 		var first: Dictionary = moves[0]
-		if String(fuse["kind"]) == "bomb" and int(worlds[int(fuse["tl"])]["c"][int(fuse["to"])]) == -3:
+		if String(fuse["kind"]) == "bomb" and fuse.get("impact", false):
 			var room: Dictionary = worlds[int(fuse["tl"])]
-			var rocks: Array[int] = rock_cluster(room, int(fuse["to"]))
-			for r_idx in rocks:
-				room["c"][r_idx] = -1 if bool(room["dye"][r_idx]) else 0
-			room["bomb"] = -1
 			op["type"] = "blast"
-			op["blast"] = {
-				"layer": int(fuse["tl"]),
-				"from": int(fuse["from"]),
-				"target": int(fuse["to"]),
-				"rocks": rocks
-			}
+			op["blast"] = detonate(room, fuse)
+			next_state["has_relief"] = (room["z"] as Array).max() > 0
 			op["from"] = int(first["from"])
 			op["to"] = int(first["to"])
 			return op
@@ -912,11 +986,52 @@ static func move_piece(g: Dictionary, key: String) -> Dictionary:
 	return op
 
 
+# The recorded direction is in world space. A turn only changes the camera
+# and the light. Use the same edge check for the arrow and the next step.
+static func echo_step(m: Dictionary) -> int:
+	var at := int(m.echo)
+	var d := int(m.pending)
+	if at < 0 or d < 0:
+		return at
+	var ahead := neighbor(m, at, d)
+	if ahead < 0 or int(m.c[ahead]) == -2 or int(m.z[ahead]) > int(m.z[at]):
+		return at
+	return ahead
+
+
+static func _advance_echo(op: Dictionary, key: String) -> void:
+	# Resolve the cat and solid objects first. A door that is now occupied
+	# can't carry the echo. Don't activate a ring just by waiting on it.
+	var room: Dictionary = op.state.worlds[0]
+	var start := int(room.echo)
+	var via := echo_step(room)
+	var end := via
+	if via != start and room.portals.has(via) and is_free(room, via) and via != room.p and not portal_dormant(room, via):
+		end = portal_exit(room, via)
+	op["echo"] = {"from": start, "via": via, "to": end, "d": int(room.pending)}
+	room.echo = end
+	room.pending = DIRS.find(key)
+	if op.has("warp"):
+		# The echo moves during the walk, before the cat's teleport animation.
+		var transit: Dictionary = op.warp.transit.worlds[0]
+		transit.echo = end
+		transit.pending = room.pending
+
+
+# Only the echo is intangible. Check the board after a row moves and
+# before a water pulse could hide an illegal landing by removing the fire.
+static func player_has_ground(g: Dictionary) -> bool:
+	var room: Dictionary = g.worlds[int(g.layer)]
+	return is_free(room, int(room.p))
+
+
 static func command_for(g: Dictionary, key: String) -> Dictionary:
 	var op: Dictionary = move_piece(g, key)
 	if op.has("error"):
 		return op
 	var transit: Dictionary = op["state"]
+	if not player_has_ground(transit):
+		return {"error": "落脚点被方块占住了"}
 	var outer: Dictionary = transit["worlds"][0]
 	var rings: Array = outer["portals"]
 
@@ -924,16 +1039,16 @@ static func command_for(g: Dictionary, key: String) -> Dictionary:
 		var crate_mv: Variant = null
 		for mv_v in op["moves"]:
 			var mv: Dictionary = mv_v
-			if int(mv["tl"]) == 0 and rings.has(int(mv["to"])):
+			if not mv.get("impact", false) and not mv.get("stack", false) and int(mv["tl"]) == 0 and rings.has(int(mv["to"])):
 				crate_mv = mv
 				break
 		var actor_arrived: bool = int(outer["p"]) != int(g["worlds"][0]["p"]) and rings.has(int(outer["p"]))
-		if crate_mv != null or (actor_arrived and not portal_dormant(outer, int(outer["p"]))):
-			var entrance: int = int((crate_mv as Dictionary)["to"]) if crate_mv != null else int(outer["p"])
+		# Resolve occupancy after pushing the whole row. Blocked portals
+		# behave like ordinary floor for both the player and every cargo.
+		var entrance := int(crate_mv["to"]) if crate_mv != null else int(outer["p"])
+		if (crate_mv != null or actor_arrived) and not portal_dormant(outer, entrance):
 			var kind: String = String((crate_mv as Dictionary)["kind"]) if crate_mv != null else "player"
 			var exit_cell: int = portal_exit(outer, entrance)
-			if not is_free(outer, exit_cell) or int(outer["p"]) == exit_cell:
-				return {"error": "先清空传送门出口"}
 			var warped_state: Dictionary = copy_state(transit)
 			var dest: Dictionary = warped_state["worlds"][0]
 			if kind == "red":
@@ -947,6 +1062,8 @@ static func command_for(g: Dictionary, key: String) -> Dictionary:
 				dest["bomb"] = exit_cell
 			else:
 				dest["p"] = exit_cell
+			if not player_has_ground(warped_state):
+				return {"error": "落脚点被方块占住了"}
 			op["warp"] = {
 				"kind": kind,
 				"entrance": entrance,
@@ -955,7 +1072,9 @@ static func command_for(g: Dictionary, key: String) -> Dictionary:
 			}
 			op["state"] = warped_state
 
-	if String(op["type"]) == "walk" and not rings.has(int(g["worlds"][0]["p"])):
+	if int(outer.echo) >= 0 and key in DIRS:
+		_advance_echo(op, key)
+	elif String(op["type"]) == "walk" and not rings.has(int(g["worlds"][0]["p"])):
 		return op
 
 	var auto: Dictionary = pulse(op["state"])
@@ -984,7 +1103,8 @@ static func walkable(m: Dictionary) -> Dictionary:
 				continue
 			if not z_arr.is_empty() and absi(int(z_arr[v]) - int(z_arr[j])) > 1:
 				continue
-			if not portals.has(v) or portal_dormant(m, v):
+			# The cat leaves its original position before reaching this cell.
+			if not portals.has(v) or not is_free(m, portal_exit(m, v)):
 				q.append(v)
 			paths[v] = String(paths[j]) + DIRS.substr(d, 1)
 			min_cell = mini(min_cell, v)
@@ -1007,16 +1127,6 @@ static func screen_to_world_key(g: Dictionary, screen_key: String) -> String:
 	return DIRS.substr((idx + int(g["view"])) % 4, 1)
 
 
-static func wall_push_key(g: Dictionary) -> String:
-	if not bool(g["drive"]) or int(g["layer"]) != 1:
-		return ""
-	var m: Dictionary = g["worlds"][1]
-	for d in range(4):
-		if int(m["p"]) == rim_cell(m, d) and not drive_target(g, d).has("error"):
-			return as_screen(g, d)
-	return ""
-
-
 static func layout_key(g: Dictionary) -> String:
 	var k: String = "."
 	for m in g["worlds"]:
@@ -1026,16 +1136,14 @@ static func layout_key(g: Dictionary) -> String:
 				k += ALPHABET64.substr(i, 1)
 		if int(m["bomb"]) >= 0:
 			k += "!" + ALPHABET64.substr(int(m["bomb"]), 1)
-		var has_rock: bool = false
-		for v in mc:
-			if int(v) == -3:
-				has_rock = true
-				break
-		if has_rock:
+		if int(m.echo) >= 0:
+			# Equal boards with a different recorded input have different futures.
+			k += "@" + ALPHABET64.substr(int(m.echo), 1) + str(int(m.pending) + 1)
+		if m.get("breached", false):
+			# Equal block positions on different reliefs are distinct puzzles.
 			k += "~"
-			for i in range(mc.size()):
-				if int(mc[i]) == -3:
-					k += ALPHABET64.substr(i, 1)
+			for height in m["z"]:
+				k += str(height)
 		k += ":"
 	return k
 

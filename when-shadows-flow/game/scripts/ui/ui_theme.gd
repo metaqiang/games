@@ -5,6 +5,8 @@ extends RefCounted
 ## - True Chinese+English Ark Pixel 12px Font (FONT_ANTIALIASING_NONE, zero blurry system fonts!)
 ## - Stepped-corner 9-slice Pixel-Art StyleBoxTexture sprites (TEXTURE_FILTER_NEAREST, zero vector mixels!)
 
+const MINT := Color("#8df6db")
+
 const FONT_PATH: String = "res://assets/fonts/ark_pixel_12px_zh_cn.ttf"
 
 const TEX_PANEL_DARK: Texture2D = preload("res://assets/ui/panel_dark.png")
@@ -31,6 +33,8 @@ static func get_font(_bold: bool = false) -> Font:
 		f.hinting = TextServer.HINTING_NONE
 		f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 		f.generate_mipmaps = false
+		if f.fallbacks.is_empty():
+			f.fallbacks = [preload("res://scripts/ui/pixel_fallback.gd").build()]
 		return f
 	return ThemeDB.fallback_font
 

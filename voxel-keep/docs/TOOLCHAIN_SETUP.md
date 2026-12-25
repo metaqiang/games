@@ -49,7 +49,7 @@
 - **`blender-mcp`**：打开 Blender 5.3.1，在 3D 视口按 `N` -> **MCP for Blender** 面板即可确认监听 `localhost:9876`（插件已自动启用），供 Antigravity 实时建模与材质调节；无界面批处理时也可直接运行 `blender --background --python <script.py>`。
 
 ### 3.2 Antigravity 工作区持久化指令与 Skills
-- 持久化规则：[AGENTS.md](../AGENTS.md)、[GEMINI.md](../GEMINI.md)
+- 持久化规则见 [AGENTS.md](../../AGENTS.md) 和 [GEMINI.md](../../GEMINI.md)。
 - 已安装 Skills（共 21 个，全部实体复制至 `.agents/skills/`）：
   - 核心流水线：`pixel3d-studio-pipeline`、`engine-guide`
   - Godot 工程：`godot-3d-essentials`、`godot-gdscript`、`godot-nodes-scenes`、`godot-physics`、`godot-shaders`、`godot-audio`、`godot-ui-control`、`godot-gdscript-headless-testing`

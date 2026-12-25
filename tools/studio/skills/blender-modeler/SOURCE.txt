@@ -1,0 +1,3 @@
+arjun988/blender-skills
+.claude/skills/blender-modeler/
+Source references/scene-organization.md blob 5e8f5221318a9f466fff418c3bf643864268a0a1

@@ -4,11 +4,13 @@
 .Spotlight-V100
 .Trashes
 
-# Godot 4 generated caches & local export settings
+# Godot 4 cache and local overrides. Track *.import, *.uid and export_presets.cfg.
 **/.godot/
 .import/
 export.cfg
 export_credentials.cfg
+/*/game/override.cfg
+steam_appid.txt
 *.translation
 .mono/
 data_*/
@@ -26,6 +28,20 @@ __pycache__/
 venv/
 .pytest_cache/
 
+# Local dependencies, signing keys and per-machine configuration
+node_modules/
+/.codex/
+/.aws/
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.p12
+*.pfx
+*.mobileprovision
+*.key
+*.keystore
+
 # Blender backups
 *.blend1
 *.blend2
@@ -36,3 +52,25 @@ venv/
 *~
 .vscode/
 .idea/
+
+# Local Codex profile, QA captures and runtime scratch
+/.studio-local/
+
+# Optional local copy of the Godot AI editor plugin from voxel-keep.
+/when-shadows-flow/game/addons/godot_ai/
+
+# Native exports and the retired HTML character atlas
+/when-shadows-flow/build/
+/when-shadows-flow/game/assets/sprout/sprout.png
+/when-shadows-flow/game/assets/sprout/sprout.png.import
+
+# Local review drafts. Keep images and videos linked from the design docs.
+/when-shadows-flow/docs/island-walk.mp4
+/when-shadows-flow/docs/lantern-sea.mp4
+/when-shadows-flow/docs/level-flow.mp4
+/when-shadows-flow/docs/markers.png
+/when-shadows-flow/docs/material-draft.png
+/when-shadows-flow/docs/menus.png
+/when-shadows-flow/docs/panorama.png
+/when-shadows-flow/docs/preview-cpu.png
+/when-shadows-flow/docs/shadow-flow.png

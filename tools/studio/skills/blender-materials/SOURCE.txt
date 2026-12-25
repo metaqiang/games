@@ -1,0 +1,4 @@
+arjun988/blender-skills
+.claude/skills/materials/
+Source references/procedural-patterns.md blob 4b836734dffb3441d915b31915ee931ccae177fd
+Local name adjusted to avoid skill conflicts.

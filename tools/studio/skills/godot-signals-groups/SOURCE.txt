@@ -1,0 +1,3 @@
+gamedev-skills/awesome-gamedev-agent-skills
+skills/godot/godot-signals-groups/
+Source references/signal-patterns.md blob 51015f50be96b8f169313ea36cd7dfbcf26ad155

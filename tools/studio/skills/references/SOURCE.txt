@@ -1,0 +1,3 @@
+arjun988/blender-skills
+.claude/skills/references/
+Source asset-pipeline.md blob 668fcd978c30984067edc27b4cb6809f7f754cbe

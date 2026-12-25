@@ -1,0 +1,4 @@
+gamedev-skills/awesome-gamedev-agent-skills
+skills/godot/godot-export/
+Source references/presets-and-cli.md blob eddbdb2617e38e5d304cf25886f0674e4a601958
+Local name adjusted to avoid skill conflicts.

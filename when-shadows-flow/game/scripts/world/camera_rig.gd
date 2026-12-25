@@ -8,12 +8,16 @@ extends Node3D
 ## - Cinematic zoom-dive when entering/leaving the Golden Courtyard.
 ## - Trauma-based subtle hit-shake on water combos & bomb blasts.
 
-const BASE_AZIMUTH_OFFSET: float = 0.29
-const BASE_PITCH_DEG: float = 47.0
+const BASE_AZIMUTH_OFFSET: float = 0.305
+const BASE_PITCH_DEG: float = 58.9
 
 var camera: Camera3D
 var pivot: Node3D
 
+signal view_changed(logical_turn: float, visual_turn: float)
+const ROTATE_SECONDS := 0.32
+var _spin_from := 0.0
+var _spin_t := 1.0
 var target_turn: float = 0.0
 var current_turn: float = 0.0
 var peek_yaw: float = 0.0
@@ -22,13 +26,20 @@ var _peek_target_yaw: float = 0.0
 var _peek_target_pitch: float = 0.0
 var _is_peeking_mouse: bool = false
 
-var base_distance: float = 13.5
+var _room := PackedVector3Array()
+var _inner: bool = false
+var _courtyard_room := PackedVector3Array()
+var courtyard_origin := Vector3.ZERO
+var courtyard_scale := 1.0
+var approach_start := Vector3.ZERO
+var approach_end := Vector3.ZERO
+var approach_foot := Vector3.ZERO
 var zoom_factor: float = 1.0
 var target_zoom: float = 1.0
-var focus_offset: Vector3 = Vector3.ZERO
-var target_focus: Vector3 = Vector3.ZERO
 
 var dive_amount: float = 0.0
+var menu_open := false
+var _recede := 0.0
 var _shake_trauma: float = 0.0
 var _shake_clock: float = 0.0
 
@@ -40,7 +51,8 @@ func _ready() -> void:
 
 	camera = Camera3D.new()
 	camera.name = "MainCamera"
-	camera.fov = 33.0
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera.near = 0.2
 	camera.far = 160.0
 	camera.current = true
@@ -48,28 +60,77 @@ func _ready() -> void:
 	_apply_transform()
 
 
-func snap_to_board(w: int, h: int, max_z: int, turn_steps: float) -> void:
-	var span: float = maxf(float(w), float(h) * 1.08) + float(max_z) * 0.45
-	base_distance = clampf(span * 1.92 + 3.4, 8.8, 22.5)
+func _points(m: Dictionary, inner: bool) -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	var w := int(m["w"])
+	var h := int(m["h"])
+	for i in range(w * h):
+		if not inner and m["c"][i] == -2:
+			continue
+		pts.append(Vector3(i % w - (w - 1) * 0.5, m["z"][i] * BoardRenderer3D.ELEV_STEP,
+			floorf(float(i) / w) - (h - 1) * 0.5))
+	if inner:
+		# Include the four thresholds and the corners of the brass frame.
+		for x in [-1, 1]:
+			for z in [-1, 1]:
+				pts.append(Vector3(x * (w * 0.5 - 0.22), 0.0, z * (h * 0.5 - 0.22)))
+			pts.append(Vector3(x * (w * 0.5 + 0.52), 0.0, 0.0))
+			pts.append(Vector3(0.0, 0.0, x * (h * 0.5 + 0.52)))
+	return pts
+
+
+func set_room(m: Dictionary, inner: bool) -> void:
+	_inner = inner
+	_room = _points(m, inner)
+
+
+func set_courtyard(m: Dictionary) -> void:
+	_courtyard_room = _points(m, true)
+
+
+func snap_to_board(turn_steps: float) -> void:
 	target_turn = turn_steps
+	_spin_t = 1.0
 	current_turn = turn_steps
 	target_zoom = 1.0
 	zoom_factor = 1.0
-	target_focus = Vector3(0.0, float(max_z) * 0.26, 0.0)
-	focus_offset = target_focus
+	dive_amount = 0.0
 	reset_peek()
 	_apply_transform()
 
 
-func frame_board_smooth(w: int, h: int, max_z: int) -> void:
-	var span: float = maxf(float(w), float(h) * 1.08) + float(max_z) * 0.45
-	base_distance = clampf(span * 1.92 + 3.4, 8.8, 22.5)
-	target_focus = Vector3(0.0, float(max_z) * 0.26, 0.0)
+# Project occupied cell corners including
+# their heights. Vector3 stores the two centre coordinates and vertical span.
+func _frame(points: PackedVector3Array, inner: bool, yaw: float, pitch: float, aspect: float) -> Vector3:
+	if points.is_empty():
+		return Vector3(0, 0, 9)
+	var c := cos(yaw)
+	var s := sin(yaw)
+	var rise := sin(pitch)
+	var up := cos(pitch)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for v in points:
+		var x := c * v.x - s * v.z
+		var depth := (c * v.z + s * v.x) * rise
+		lo = lo.min(Vector2(x, depth - (v.y + 1.0) * up))
+		hi = hi.max(Vector2(x, depth + 0.53 * up))
+	var extent := (absf(c) + absf(s)) * Vector2(1.0, rise)
+	var bounds := hi - lo + extent + Vector2(0.53, 0.61)
+	var usable_height := 0.753 * (708.0 / 720.0)
+	var usable_width := minf(aspect * 0.975, usable_height * 1.35)
+	var size_y := maxf(bounds.x / usable_width, bounds.y / usable_height)
+	size_y = maxf(size_y, 720.0 / (183.0 if inner else 168.0))
+	var mid := (lo + hi) * 0.5
+	return Vector3(mid.x, mid.y, size_y)
 
 
 func set_logical_turn(turn_steps: float, instant: bool = false) -> void:
+	_spin_from = current_turn
+	_spin_t = 0.0
 	target_turn = turn_steps
 	if instant or bool(GameData.prefs["reduced"]):
+		_spin_t = 1.0
 		current_turn = turn_steps
 		_apply_transform()
 
@@ -123,10 +184,11 @@ func get_logical_yaw() -> float:
 
 func _process(delta: float) -> void:
 	var reduced: bool = bool(GameData.prefs["reduced"])
-	var turn_rate: float = 14.0 if not reduced else 40.0
-	current_turn = lerpf(current_turn, target_turn, clampf(delta * turn_rate, 0.0, 1.0))
+	_recede = move_toward(_recede, 1.0 if menu_open and not reduced else 0.0, 1.0 if reduced else delta * 5.0)
+	if _spin_t < 1.0:
+		_spin_t = 1.0 if reduced else minf(1.0, _spin_t + delta * float(GameData.prefs["anim_speed"]) / ROTATE_SECONDS)
+		current_turn = lerpf(_spin_from, target_turn, smoothstep(0.0, 1.0, _spin_t))
 	zoom_factor = lerpf(zoom_factor, target_zoom, clampf(delta * 10.0, 0.0, 1.0))
-	focus_offset = focus_offset.lerp(target_focus, clampf(delta * 8.5, 0.0, 1.0))
 
 	var peek_speed: float = 11.0 if _is_peeking_mouse else 6.5
 	peek_yaw = lerpf(peek_yaw, _peek_target_yaw, clampf(delta * peek_speed, 0.0, 1.0))
@@ -143,18 +205,38 @@ func _apply_transform() -> void:
 	if camera == null or pivot == null:
 		return
 	var yaw: float = get_visual_yaw()
-	var pitch_rad: float = deg_to_rad(BASE_PITCH_DEG) + peek_pitch - dive_amount * 0.30
-	pitch_rad = clampf(pitch_rad, deg_to_rad(24.0), deg_to_rad(68.0))
-	var dist: float = base_distance * zoom_factor * (1.0 - dive_amount * 0.42)
+	var pitch_rad := clampf(deg_to_rad(BASE_PITCH_DEG) + peek_pitch, 0.48, 1.34)
+	var vp := get_viewport().get_visible_rect().size
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	var frame := _frame(_room, _inner, yaw, pitch_rad, aspect)
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var down := Vector3(sin(yaw) * sin(pitch_rad), -cos(pitch_rad), cos(yaw) * sin(pitch_rad))
+	var centre := right * frame.x + down * frame.y
+	if dive_amount > 0.0 and not _inner:
+		# Work in world units all the way to the actual nested board. Its
+		# projection at the hand-off is identical at either coordinate scale.
+		var dest := _frame(_courtyard_room, true, yaw, pitch_rad, aspect)
+		var endpoint := courtyard_origin + (right * dest.x + down * dest.y) * courtyard_scale
+		var final_size := dest.z * courtyard_scale
+		var span := exp(lerpf(log(frame.z), log(final_size), dive_amount))
+		# Interpolate the cat's place on the screen, not two world-space
+		# camera positions. Even a door near a corner stays on screen.
+		var on_shore := (approach_start - centre) / frame.z
+		var inside := (approach_end - endpoint) / final_size
+		centre = approach_foot - on_shore.lerp(inside, dive_amount) * span
+		frame.z = span
+	camera.size = frame.z * zoom_factor * (1.0 + 0.105 * smoothstep(0.0, 1.0, _recede))
+	var dist := 26.0
 
 	var shake_off: Vector3 = Vector3.ZERO
 	if _shake_trauma > 0.001:
 		var p: float = _shake_trauma * _shake_trauma * 0.24
 		shake_off = Vector3(sin(_shake_clock * 1.1) * p, cos(_shake_clock * 1.45) * p * 0.7, sin(_shake_clock * 0.87) * p)
 
-	pivot.position = focus_offset + shake_off
+	pivot.position = centre + down * (camera.size * 0.030) + shake_off
 	var horiz: float = cos(pitch_rad) * dist
 	var vert: float = sin(pitch_rad) * dist
 	var cam_local: Vector3 = Vector3(sin(yaw) * horiz, vert, cos(yaw) * horiz)
 	camera.position = cam_local
 	camera.look_at(pivot.position, Vector3.UP)
+	view_changed.emit(current_turn, current_turn - peek_yaw * 2.0 / PI)

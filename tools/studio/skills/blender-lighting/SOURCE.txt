@@ -1,0 +1,4 @@
+arjun988/blender-skills
+.claude/skills/lighting/
+Source references/cinematic-light-rigs.md blob ede2eea0a60f7ece070da098f6f21f6d71b8f700
+Local name adjusted to avoid skill conflicts.

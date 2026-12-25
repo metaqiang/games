@@ -1,32 +1,26 @@
 class_name BoardRenderer3D
 extends Node3D
 
-## High-craft 3D Stylized Diorama Renderer for any puzzle layer (0 = Outer Island, 1 = Golden Courtyard).
-## Reused for BOTH the full-resolution Main 3D Stage AND the live 3D Picture-in-Picture Outer Map!
+## The outer island and the courtyard share the same board renderer.
+## Also used for the live miniature and the corner map.
 ## Supports:
 ## - Beveled terraced basalt tiles (z=0/1/2), mineral trim, teal water-dyed ripples, reflective ice slabs
-## - Blender 5.3 GLB entities (SpringBud, WaterCrystal, FireCube, BasaltRock, BrassBomb, MirrorGem, PortalRing)
-## - Custom shaders (water refraction, ember glow, ice reflections, portal vortex, shadow rune sockets)
+## - Voxel cat, cut crystal, enamel cubes, bombs, mirror and portals
+## - Custom shaders (pixel sigils, ice reflections, portal vortex, diffuse cast shadows)
 ## - Real-time smooth animation poses (walk/hop, push, downhill drop, ice glide + skate wake, portal warp,
-##   water wave splashes, shadow beams & portal-shadow relay arcs, mirror reflection ghost + dashed beam,
-##   3x3 bomb blast shockwave & rock shatter, Golden Courtyard walls/gates/mini-outside-preview/drive arrows)
-## - Crisp 3D Hover reticle, Ice glide landing preview, and Bomb 3x3 blast radius highlight!
+##   water wave splashes, shadow beams & portal-shadow relay arcs, mirror ghost and two local light blooms,
+##   eight-way blast & terrain collapse, Golden Courtyard walls/gates/contact inlays/drive arrows)
+## - 3D hover reticle, ice landing preview and layer-specific blast markers.
 
-const ELEV_STEP: float = 0.72
+const ELEV_STEP: float = 1.0
 
 var layer_index: int = 0
 var is_miniature: bool = false
 
 # Loaded Blender GLB packed scenes & shaders (const preloads — zero exit leaks)
-const _scn_bud: PackedScene = preload("res://assets/models/spring_bud.glb")
-const _scn_water: PackedScene = preload("res://assets/models/water_crystal.glb")
-const _scn_fire: PackedScene = preload("res://assets/models/fire_cube.glb")
-const _scn_rock: PackedScene = preload("res://assets/models/basalt_rock.glb")
 const _scn_bomb: PackedScene = preload("res://assets/models/brass_bomb.glb")
 const _scn_mirror: PackedScene = preload("res://assets/models/mirror_gem.glb")
 const _scn_portal: PackedScene = preload("res://assets/models/portal_ring.glb")
-const _sh_water: Shader = preload("res://shaders/water_crystal.gdshader")
-const _sh_fire: Shader = preload("res://shaders/fire_ember.gdshader")
 const _sh_ice: Shader = preload("res://shaders/ice_tile.gdshader")
 const _sh_portal: Shader = preload("res://shaders/portal_vortex.gdshader")
 const _sh_shadow: Shader = preload("res://shaders/shadow_socket.gdshader")
@@ -41,18 +35,21 @@ var overlay_root: Node3D
 
 var _state: Dictionary = {}
 var _island_idx: int = 0
+var teach_shadow := false
 var _tile_nodes: Dictionary = {}        # cell_i -> {top_mat, dye_ring, ice_mat, pos}
 var _portal_mats: Dictionary = {}       # cell_i -> ShaderMaterial
 var _portal_nodes: Dictionary = {}      # cell_i -> Node3D
 var _piece_nodes: Dictionary = {}       # key -> Node3D
-var _bud_node: Node3D
-var _bud_leaf_l: Node3D
-var _bud_leaf_r: Node3D
+var _bud_node: SproutActor
+var _bud_shadow: MeshInstance3D
 var _water_node: Node3D
-var _water_mat: ShaderMaterial
+var _echo_drop: EchoDrop
 var _gold_node: Node3D
-var _gold_inner_fire_dot: MeshInstance3D
-var _gold_inner_water_dot: MeshInstance3D
+var nested_board: BoardRenderer3D
+const ENAMEL := preload("res://shaders/enamel.gdshader")
+const WATER_RUNE := ["....1....","....1....","...111...","...111...","..11111..",".1111111.",".1111111.","112111111","112111111",".1121111.","..11111.."]
+const FIRE_RUNE := ["....1.....","....11....","...111....","...1111.1.","..1111111.","1.1111111.","1111111111","1111211111",".11222111.",".11222211.","...2222..."]
+static var _sigils := {}
 var _bomb_node: Node3D
 var _mirror_node: Node3D
 var _mirror_ghost: Node3D
@@ -60,22 +57,22 @@ var _mirror_beam_a: MeshInstance3D
 var _mirror_beam_b: MeshInstance3D
 var _hover_mesh: MeshInstance3D
 var _fire_nodes: Dictionary = {}        # cell_i -> {node, mat}
-var _rock_nodes: Dictionary = {}        # cell_i -> Node3D
+var _burst: BlastBurst
+var _shadow_flow: ShadowFlow
 var _shadow_pool: Array[MeshInstance3D] = []
 var _beam_pool: Array[MeshInstance3D] = []
 var _wave_pool: Array[MeshInstance3D] = []
 var _preview_markers: Array[Node3D] = []
-var _courtyard_sill_markers: Array[Node3D] = []
+var _sill_edges: Dictionary[int, MeshInstance3D] = {}
 var _drive_arrows: Dictionary = {}      # dir_d -> Node3D
-var _courtyard_walls: Dictionary = {}   # dir_d -> Node3D
+var _portal_tile := -1
 
 var _hover_cell: int = -999
 var _clock: float = 0.0
 var _anim_info: Dictionary = {}
 var _anim_t: float = 1.0
 var _is_win: bool = false
-var _last_facing_yaw: float = 0.0
-var _current_facing_yaw: float = 0.0
+var _quench_tails: Dictionary = {}
 
 
 func _ready() -> void:
@@ -111,6 +108,35 @@ func cell_to_local(m: Dictionary, cell_i: int, elev_override: float = -999.0) ->
 	return Vector3(gx, z_val * ELEV_STEP, gz)
 
 
+# A tap on the water or flame icon should select its box. A ground-only
+# test projects that tap behind the piece at this camera pitch.
+func pick_piece_top(origin: Vector3, direction: Vector3, ground: int) -> int:
+	if _state.is_empty() or direction.y >= -0.001:
+		return -999
+	var room: Dictionary = _state["worlds"][layer_index]
+	# Cap the ray at the first floor hit. A lower block cannot be
+	# selected through the top of the next terrace.
+	var nearest := INF
+	if ground >= 0:
+		nearest = (cell_to_local(room, ground).y - origin.y) / direction.y
+	# Inset the top target to leave the floor centre behind the lip clickable.
+	var cell := -999
+	for i in range(room["c"].size()):
+		var water: bool = i == room["b"]
+		var fire: bool = room["c"][i] > 0
+		var gold: bool = i == room["gold"]
+		if not water and not fire and not gold and i != room["bomb"]:
+			continue
+		var top := cell_to_local(room, i)
+		top.y += 0.27 if gold else (1.94 if water and fire else 0.97)
+		var distance := (top.y - origin.y) / direction.y
+		var delta := origin + direction * distance - top
+		if distance > 0.0 and distance < nearest and maxf(absf(delta.x), absf(delta.z)) < 0.41:
+			nearest = distance
+			cell = i
+	return cell
+
+
 func pick_cell_from_ray(ray_origin: Vector3, ray_dir: Vector3) -> int:
 	if _state.is_empty():
 		return -999
@@ -121,6 +147,30 @@ func pick_cell_from_ray(ray_origin: Vector3, ray_dir: Vector3) -> int:
 	var w: int = int(m["w"])
 	var h: int = int(m["h"])
 	var c: Array = m["c"]
+
+	# Test the brass rail at its actual height before the floor. At an
+	# oblique angle the near rail projects over a walkable tile. Each
+	# wall segment belongs to its own cell, including the two beside a gate.
+	if layer_index == 1 and _state.drive and ray_dir.y < -0.0001:
+		var rail_t := (0.417 - ray_origin.y) / ray_dir.y
+		var rail := to_local(ray_origin + ray_dir * rail_t)
+		var x := clampi(floori(rail.x + w * 0.5), 0, w - 1)
+		var y := clampi(floori(rail.z + h * 0.5), 0, h - 1)
+		var cell := y * w + x
+		var offset := rail - cell_to_local(m, cell)
+		for d in 4:
+			if not PuzzleEngine.is_solid_wall(_state, cell, d):
+				continue
+			var normal := Vector3(PuzzleEngine.DX[d], 0, PuzzleEngine.DY[d])
+			var across := absf(offset.dot(Vector3(normal.z, 0, -normal.x)))
+			var along := offset.dot(normal)
+			if across <= 0.5 and along >= 0.5 and along <= 0.5 + CourtyardFrame.WALL:
+				return wall_hit(cell, d)
+			var arrow: Node3D = _drive_arrows.get(d)
+			if arrow and arrow.visible and cell == m.p:
+				var t_arrow := (arrow.position.y - ray_origin.y) / ray_dir.y
+				if to_local(ray_origin + ray_dir * t_arrow).distance_to(arrow.position) <= 0.34:
+					return wall_hit(cell, d)
 
 	# Check elevated planes from highest (2) down to lowest (0) so taller ledges occlude lower ones accurately
 	var best_cell: int = -999
@@ -144,7 +194,7 @@ func pick_cell_from_ray(ray_origin: Vector3, ray_dir: Vector3) -> int:
 	if best_cell != -999:
 		return best_cell
 
-	# Check Golden Courtyard door sills & drive arrows on layer 1
+	# The teal sill stays at floor height.
 	if layer_index == 1 and absf(ray_dir.y) > 0.0001:
 		var t0: float = (0.05 - ray_origin.y) / ray_dir.y
 		if t0 > 0.0:
@@ -154,13 +204,20 @@ func pick_cell_from_ray(ray_origin: Vector3, ray_dir: Vector3) -> int:
 				var sill_pos: Vector3 = Vector3(float(PuzzleEngine.DX[d]) * (float(w) * 0.5 + 0.45), 0.05, float(PuzzleEngine.DY[d]) * (float(h) * 0.5 + 0.45))
 				if local_h.distance_to(sill_pos) < 0.55:
 					return -1 - d_idx
-			if bool(_state["drive"]):
-				for d in range(4):
-					if not (_state["gates"] as Dictionary).has(d):
-						var arr_pos: Vector3 = Vector3(float(PuzzleEngine.DX[d]) * (float(w) * 0.5 + 0.55), 0.05, float(PuzzleEngine.DY[d]) * (float(h) * 0.5 + 0.55))
-						if local_h.distance_to(arr_pos) < 0.52:
-							return -10 - d
 	return -999
+
+
+# -1 ... -4 identify gates. Wall hits also carry the tile to approach.
+const WALL_HIT := -10
+
+
+static func wall_hit(cell: int, direction: int) -> int:
+	return WALL_HIT - 4 * cell - direction
+
+
+func react(event: String) -> void:
+	if _bud_node != null and _bud_node.visible:
+		_bud_node.react(event)
 
 
 func set_hover_cell(cell_i: int) -> void:
@@ -169,6 +226,7 @@ func set_hover_cell(cell_i: int) -> void:
 
 
 func rebuild_for_level(state: Dictionary, island_idx: int) -> void:
+	reset_passage()
 	_state = state
 	_island_idx = island_idx
 	_anim_info = {}
@@ -185,18 +243,21 @@ func rebuild_for_level(state: Dictionary, island_idx: int) -> void:
 	_tile_nodes.clear()
 	_portal_mats.clear()
 	_portal_nodes.clear()
+	_quench_tails.clear()
 	_fire_nodes.clear()
-	_rock_nodes.clear()
+	_burst = null
+	_shadow_flow = null
 	_shadow_pool.clear()
 	_beam_pool.clear()
 	_wave_pool.clear()
 	_preview_markers.clear()
-	_courtyard_sill_markers.clear()
+	_sill_edges.clear()
 	_drive_arrows.clear()
-	_courtyard_walls.clear()
 	_bud_node = null
 	_water_node = null
+	_echo_drop = null
 	_gold_node = null
+	nested_board = null
 	_bomb_node = null
 	_mirror_node = null
 	_mirror_ghost = null
@@ -213,6 +274,9 @@ func rebuild_for_level(state: Dictionary, island_idx: int) -> void:
 		_build_courtyard_frame(m, state)
 	_build_persistent_pieces(m, state)
 	_build_fx_pools()
+	if layer_index == 0:
+		_shadow_flow = ShadowFlow.new()
+		fx_root.add_child(_shadow_flow)
 	sync_state(state, {}, 1.0, false)
 
 
@@ -224,7 +288,7 @@ func _build_terrain(m: Dictionary) -> void:
 	var c_min3: Color = Color(String(grotto[3]))
 
 	var shelf_cols: Array[Color] = [
-		Color("#353d63").lerp(c_min2, 0.24),
+		Color("#3b4367").lerp(c_min2, 0.20),
 		Color("#65799b").lerp(c_min2, 0.22),
 		Color("#adbed9").lerp(c_min3, 0.20)
 	]
@@ -232,11 +296,17 @@ func _build_terrain(m: Dictionary) -> void:
 	cliff_mat.albedo_color = Color("#242b52").lerp(c_min1, 0.35)
 	cliff_mat.roughness = 0.78
 
-	var trim_mat: StandardMaterial3D = StandardMaterial3D.new()
-	trim_mat.albedo_color = c_min2.lerp(c_min3, 0.35)
-	trim_mat.roughness = 0.45
+	var basalt_mat := StandardMaterial3D.new()
+	basalt_mat.albedo_color = Color("#596991").lerp(c_min2, 0.28)
+	basalt_mat.vertex_color_use_as_albedo = true
+	basalt_mat.vertex_color_is_srgb = true
+	basalt_mat.roughness = 0.73
 
-	var inner_floor_col: Color = Color("#cfa761")
+	var trim_mat: StandardMaterial3D = StandardMaterial3D.new()
+	trim_mat.albedo_color = c_min2.lerp(Color("#33426c"), 0.65)
+	trim_mat.roughness = 0.65
+
+	var inner_floor_col: Color = Color("#eed3a0")
 	var inner_block_mat: StandardMaterial3D = StandardMaterial3D.new()
 	inner_block_mat.albedo_color = Color("#704229")
 	inner_block_mat.roughness = 0.55
@@ -247,8 +317,15 @@ func _build_terrain(m: Dictionary) -> void:
 	var ice_arr: Array = m["ice"]
 	var portals: Array = m["portals"]
 
-	var top_box: BoxMesh = BoxMesh.new()
-	top_box.size = Vector3(0.96, 0.14, 0.96)
+	# Dimpled rear lip, clean centre, darker contact edge. No noise on the glyphs.
+	var glaze := GradientTexture2D.new()
+	glaze.width = 32
+	glaze.height = 32
+	glaze.fill_to = Vector2(0, 1)
+	glaze.gradient = Gradient.new()
+	glaze.gradient.offsets = PackedFloat32Array([0, 0.05, 0.22, 0.78, 1])
+	glaze.gradient.colors = PackedColorArray([Color.WHITE, Color("#ffffff"), Color("#e6edfc"), Color("#e0e7fa"), Color("#b9c6e0")])
+	var top_box := TabletopMesh.slate()
 	var ripple_mesh: TorusMesh = TorusMesh.new()
 	ripple_mesh.inner_radius = 0.22
 	ripple_mesh.outer_radius = 0.265
@@ -262,9 +339,9 @@ func _build_terrain(m: Dictionary) -> void:
 				var wall_pos: Vector3 = cell_to_local(m, i, 0.0)
 				var wall_blk: MeshInstance3D = MeshInstance3D.new()
 				var wb: BoxMesh = BoxMesh.new()
-				wb.size = Vector3(0.95, 0.52, 0.95)
+				wb.size = Vector3(0.99, 0.25, 0.99)
 				wall_blk.mesh = wb
-				wall_blk.position = Vector3(wall_pos.x, 0.18, wall_pos.z)
+				wall_blk.position = Vector3(wall_pos.x, -0.21, wall_pos.z)
 				wall_blk.material_override = inner_block_mat
 				terrain_root.add_child(wall_blk)
 			continue
@@ -272,30 +349,35 @@ func _build_terrain(m: Dictionary) -> void:
 		var pos: Vector3 = cell_to_local(m, i)
 		var is_ice: bool = not ice_arr.is_empty() and bool(ice_arr[i])
 
-		# Solid basalt plinth column extending below the island
-		var col_h: float = 0.65 + float(elev) * ELEV_STEP
+		# Keep the shallow foot at water level. Each rise is its own cube.
 		var plinth: MeshInstance3D = MeshInstance3D.new()
-		var p_box: BoxMesh = BoxMesh.new()
-		p_box.size = Vector3(0.955, col_h, 0.955)
-		plinth.mesh = p_box
-		plinth.position = Vector3(pos.x, pos.y - col_h * 0.5 - 0.08, pos.z)
+		plinth.mesh = TabletopMesh.plinth(0.42 if layer_index == 1 else 0.57)
+		plinth.position = Vector3(pos.x, 0.0, pos.z)
 		plinth.material_override = cliff_mat
 		terrain_root.add_child(plinth)
+		var blocks: Array[MeshInstance3D] = []
+		for level in elev:
+			var block := MeshInstance3D.new()
+			block.mesh = TabletopMesh.basalt()
+			block.material_override = basalt_mat
+			block.position.y = (level + 0.5) * ELEV_STEP
+			plinth.add_child(block)
+			blocks.append(block)
 
 		# Mineral strata collar rim right below the tile top
+		var collar: MeshInstance3D
 		if layer_index == 0:
-			var collar: MeshInstance3D = MeshInstance3D.new()
-			var c_box: BoxMesh = BoxMesh.new()
-			c_box.size = Vector3(0.975, 0.065, 0.975)
-			collar.mesh = c_box
-			collar.position = Vector3(pos.x, pos.y - 0.10, pos.z)
+			collar = MeshInstance3D.new()
+			collar.mesh = top_box
+			collar.scale = Vector3(1.002, 0.295, 1.002)
+			collar.position = Vector3(pos.x, pos.y - 0.132, pos.z)
 			collar.material_override = trim_mat
 			terrain_root.add_child(collar)
 
 		# Tile surface slab
 		var slab: MeshInstance3D = MeshInstance3D.new()
 		slab.mesh = top_box
-		slab.position = Vector3(pos.x, pos.y - 0.07, pos.z)
+		slab.position = pos
 
 		var top_mat: StandardMaterial3D = null
 		var ice_mat: ShaderMaterial = null
@@ -306,7 +388,8 @@ func _build_terrain(m: Dictionary) -> void:
 		else:
 			top_mat = StandardMaterial3D.new()
 			top_mat.albedo_color = inner_floor_col if layer_index == 1 else shelf_cols[clampi(elev, 0, 2)]
-			top_mat.roughness = 0.52 if layer_index == 0 else 0.44
+			top_mat.roughness = 0.76 if layer_index == 0 else 0.53
+			top_mat.albedo_texture = glaze
 			slab.material_override = top_mat
 		terrain_root.add_child(slab)
 
@@ -320,12 +403,14 @@ func _build_terrain(m: Dictionary) -> void:
 		r_mat.albedo_color = Color(0.82, 1.0, 0.96, 0.52)
 		r_mat.emission_enabled = true
 		r_mat.emission = Color("#6ce8d6")
-		r_mat.emission_energy_multiplier = 0.28
+		r_mat.emission_energy_multiplier = 0.18
 		dye_ring.material_override = r_mat
 		dye_ring.visible = false
 		terrain_root.add_child(dye_ring)
 
 		_tile_nodes[i] = {
+			"platform": slab, "column": plinth, "collar": collar,
+			"blocks": blocks, "shelf_cols": shelf_cols,
 			"top_mat": top_mat,
 			"ice_mat": ice_mat,
 			"base_col": inner_floor_col if layer_index == 1 else shelf_cols[clampi(elev, 0, 2)],
@@ -354,79 +439,18 @@ func _build_terrain(m: Dictionary) -> void:
 
 
 func _build_courtyard_frame(m: Dictionary, state: Dictionary) -> void:
-	# Ornate brass perimeter frame around layer 1 courtyard with open golden door sills & drive arrows
-	var w: float = float(m["w"])
-	var h: float = float(m["h"])
-	var brass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	brass_mat.albedo_color = Color("#b87b2d")
-	brass_mat.metallic = 0.58
-	brass_mat.roughness = 0.38
-	brass_mat.emission_enabled = true
-	brass_mat.emission = Color("#6e3d12")
-	brass_mat.emission_energy_multiplier = 0.08
-
-	var sill_mat: StandardMaterial3D = StandardMaterial3D.new()
-	sill_mat.albedo_color = Color("#dfb665")
-	sill_mat.roughness = 0.44
-	sill_mat.emission_enabled = true
-	sill_mat.emission = Color("#b88232")
-	sill_mat.emission_energy_multiplier = 0.12
-
-	var gates: Dictionary = state["gates"]
-	var wall_t: float = 0.24
-	var wall_h: float = 0.56
-
-	for d in range(4):
-		var wall_group: Node3D = Node3D.new()
-		courtyard_root.add_child(wall_group)
-		_courtyard_walls[d] = wall_group
-		var is_horiz: bool = (d == 0 or d == 2)
-		var span: float = w if is_horiz else h
-		var dist: float = (h * 0.5 if is_horiz else w * 0.5) + wall_t * 0.5
-		var open_door: bool = gates.has(d)
-
-		if not open_door:
-			var mi: MeshInstance3D = MeshInstance3D.new()
-			var bx: BoxMesh = BoxMesh.new()
-			bx.size = Vector3(span + wall_t * 2.0, wall_h, wall_t) if is_horiz else Vector3(wall_t, wall_h, span + wall_t * 2.0)
-			mi.mesh = bx
-			mi.position = Vector3(float(PuzzleEngine.DX[d]) * dist, wall_h * 0.5 - 0.08, float(PuzzleEngine.DY[d]) * dist)
-			mi.material_override = brass_mat
-			wall_group.add_child(mi)
-		else:
-			# Split wall with centered 1.0m golden gate doorway + apron sill!
-			var seg_len: float = maxf(0.15, (span - 0.92) * 0.5 + wall_t)
-			for sgn in [-1.0, 1.0]:
-				var mi: MeshInstance3D = MeshInstance3D.new()
-				var bx: BoxMesh = BoxMesh.new()
-				bx.size = Vector3(seg_len, wall_h, wall_t) if is_horiz else Vector3(wall_t, wall_h, seg_len)
-				mi.mesh = bx
-				var off_along: float = sgn * (0.46 + seg_len * 0.5)
-				mi.position = Vector3(off_along, wall_h * 0.5 - 0.08, float(PuzzleEngine.DY[d]) * dist) if is_horiz else Vector3(float(PuzzleEngine.DX[d]) * dist, wall_h * 0.5 - 0.08, off_along)
-				mi.material_override = brass_mat
-				wall_group.add_child(mi)
-
-			# Golden gate apron sill sticking outward
-			var sill: MeshInstance3D = MeshInstance3D.new()
-			var sb: BoxMesh = BoxMesh.new()
-			sb.size = Vector3(0.90, 0.12, 0.74) if is_horiz else Vector3(0.74, 0.12, 0.90)
-			sill.mesh = sb
-			sill.position = Vector3(float(PuzzleEngine.DX[d]) * (dist + 0.25), -0.06, float(PuzzleEngine.DY[d]) * (dist + 0.25))
-			sill.material_override = sill_mat
-			courtyard_root.add_child(sill)
-
-			# Dynamic outside-neighbor miniature preview marker
-			var marker_root: Node3D = Node3D.new()
-			marker_root.name = "DoorPreview_%d" % d
-			marker_root.set_meta("dir", d)
-			marker_root.position = Vector3(float(PuzzleEngine.DX[d]) * (dist + 0.42), 0.04, float(PuzzleEngine.DY[d]) * (dist + 0.42))
-			courtyard_root.add_child(marker_root)
-			_courtyard_sill_markers.append(marker_root)
-
+	courtyard_root.add_child(CourtyardFrame.new().build(m, state.gates))
+	for d in 4:
+		var edge := float(m.h if d % 2 == 0 else m.w) * 0.5
+		var open_door := (state.gates as Dictionary).has(d)
+		if open_door:
+			var lip := CourtyardFrame.sill_edge(d, edge)
+			courtyard_root.add_child(lip)
+			_sill_edges[d] = lip
 		# Drivable golden courtyard arrow handles on solid walls
-		if bool(state["drive"]) and not open_door:
+		if bool(state["drive"]) and not is_miniature:
 			var arr_root: Node3D = Node3D.new()
-			arr_root.position = Vector3(float(PuzzleEngine.DX[d]) * (dist + 0.42), 0.52, float(PuzzleEngine.DY[d]) * (dist + 0.42))
+			arr_root.visible = false
 			var chevron: MeshInstance3D = MeshInstance3D.new()
 			var pr: PrismMesh = PrismMesh.new()
 			pr.size = Vector3(0.50, 0.46, 0.14)
@@ -481,31 +505,53 @@ func _apply_storybook_outline(root_node: Node, width: float = 0.017) -> void:
 					mi.set_surface_override_material(s_i, dup_m)
 
 
-func _build_persistent_pieces(m: Dictionary, state: Dictionary) -> void:
-	# 1. SpringBud Hero
-	_bud_node = Node3D.new()
-	_bud_node.name = "SpringBud"
-	if _scn_bud != null:
-		var inst: Node = _scn_bud.instantiate()
-		_bud_node.add_child(inst)
-		_apply_storybook_outline(inst, 0.015)
-		_bud_leaf_l = inst.find_child("LeafL", true, false) as Node3D
-		_bud_leaf_r = inst.find_child("LeafR", true, false) as Node3D
-	pieces_root.add_child(_bud_node)
+func _enamel(holder: Node3D, water: bool) -> ShaderMaterial:
+	if not _sigils.has(water):
+		var rows: Array = WATER_RUNE if water else FIRE_RUNE
+		var img := Image.create(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
+		var colors := [Color.TRANSPARENT, Color("#f0fffe" if water else "#fffbc6"), Color("#118f9a" if water else "#ffd463")]
+		for y in range(img.get_height()):
+			for x in range(img.get_width()):
+				img.set_pixel(x, y, colors[int(rows[y][x]) if rows[y][x] != "." else 0])
+		_sigils[water] = ImageTexture.create_from_image(img)
+	var material := ShaderMaterial.new()
+	material.shader = ENAMEL
+	material.set_shader_parameter("water", water)
+	material.set_shader_parameter("sigil", _sigils[water])
+	var body := MeshInstance3D.new()
+	body.name = "Enamel"
+	body.mesh = TabletopMesh.piece(water)
+	body.material_override = material
+	holder.add_child(body)
+	return material
 
-	# 2. Water Crystal
+
+func _build_persistent_pieces(m: Dictionary, state: Dictionary) -> void:
+	_bud_node = SproutActor.new()
+	_bud_node.name = "PixelCat"
+	pieces_root.add_child(_bud_node)
+	_bud_shadow = MeshInstance3D.new()
+	var footprint := CylinderMesh.new()
+	footprint.top_radius = 0.35
+	footprint.bottom_radius = 0.35
+	footprint.height = 0.002
+	footprint.radial_segments = 12
+	var ink := StandardMaterial3D.new()
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.albedo_color = Color("#10123255")
+	_bud_shadow.mesh = footprint
+	_bud_shadow.material_override = ink
+	_bud_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pieces_root.add_child(_bud_shadow)
+
 	_water_node = Node3D.new()
 	_water_node.name = "WaterCrystal"
-	if _scn_water != null:
-		var winst: Node = _scn_water.instantiate()
-		_water_node.add_child(winst)
-		var shell: MeshInstance3D = winst.find_child("CrystalShell", true, false) as MeshInstance3D
-		if shell != null:
-			_water_mat = ShaderMaterial.new()
-			_water_mat.shader = _sh_water
-			shell.material_override = _water_mat
-		_apply_storybook_outline(winst, 0.017)
+	_enamel(_water_node, true)
 	pieces_root.add_child(_water_node)
+	if layer_index == 0 and int(m.echo) >= 0:
+		_echo_drop = EchoDrop.new()
+		pieces_root.add_child(_echo_drop)
 
 	# 3. Bomb
 	_bomb_node = Node3D.new()
@@ -515,11 +561,16 @@ func _build_persistent_pieces(m: Dictionary, state: Dictionary) -> void:
 		_bomb_node.add_child(binst)
 		_apply_storybook_outline(binst, 0.016)
 	pieces_root.add_child(_bomb_node)
+	if int(m["bomb"]) >= 0:
+		_burst = BlastBurst.new()
+		_burst.visible = false
+		fx_root.add_child(_burst)
 
 	# 4. Golden Courtyard outer miniature cube (on layer 0)
 	if layer_index == 0 and (state["worlds"] as Array).size() > 1:
 		_gold_node = _create_golden_box_visual(state)
 		pieces_root.add_child(_gold_node)
+		nested_board.rebuild_for_level(state, _island_idx)
 
 	# 5. Mirror Gem & Ghost Reflection + Dashed Mirror Beam (on layer 0)
 	if layer_index == 0 and int(m["mirror"]) >= 0:
@@ -531,139 +582,151 @@ func _build_persistent_pieces(m: Dictionary, state: Dictionary) -> void:
 
 		_mirror_ghost = Node3D.new()
 		_mirror_ghost.name = "MirrorGhost"
-		if _scn_water != null:
-			var ginst: Node = _scn_water.instantiate()
-			_mirror_ghost.add_child(ginst)
-			var gmat: StandardMaterial3D = StandardMaterial3D.new()
-			gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			gmat.albedo_color = Color(0.44, 0.88, 0.96, 0.42)
-			gmat.emission_enabled = true
-			gmat.emission = Color("#74c8ff")
-			gmat.emission_energy_multiplier = 0.52
-			for ch in ginst.find_children("*", "MeshInstance3D", true, false):
-				(ch as MeshInstance3D).material_override = gmat
+		var glass := MeshInstance3D.new()
+		glass.mesh = TabletopMesh.piece(true)
+		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var film := StandardMaterial3D.new()
+		film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		film.albedo_color = Color(0.45, 0.96, 0.93, 0.35)
+		film.emission_enabled = true
+		film.emission = Color("#6be7f7")
+		film.emission_energy_multiplier = 0.36
+		film.rim_enabled = true
+		film.rim = 0.87
+		glass.material_override = film
+		_mirror_ghost.add_child(glass)
 		pieces_root.add_child(_mirror_ghost)
 
-		var bm: StandardMaterial3D = StandardMaterial3D.new()
-		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		bm.albedo_color = Color("#d8ccff")
-		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_mirror_beam_a = _make_beam_rod(bm)
-		_mirror_beam_b = _make_beam_rod(bm)
+		_mirror_beam_a = _make_shaft(Color("#62eadc54"))
+		_mirror_beam_b = _make_shaft(Color("#c9a6ff5b"))
 		fx_root.add_child(_mirror_beam_a)
 		fx_root.add_child(_mirror_beam_b)
 
 
 func _create_golden_box_visual(state: Dictionary) -> Node3D:
-	var root: Node3D = Node3D.new()
-	root.name = "GoldenCourtyardCube"
-
-	var brass: StandardMaterial3D = StandardMaterial3D.new()
-	brass.albedo_color = Color("#f0b548")
-	brass.metallic = 0.72
-	brass.roughness = 0.28
-	brass.emission_enabled = true
-	brass.emission = Color("#c4751c")
-	brass.emission_energy_multiplier = 0.25
-
-	var floor_m: StandardMaterial3D = StandardMaterial3D.new()
-	floor_m.albedo_color = Color("#f5d48c")
-	floor_m.roughness = 0.42
-
-	# Recessed warm floor inside the miniature brass box
-	var base: MeshInstance3D = MeshInstance3D.new()
-	var bb: BoxMesh = BoxMesh.new()
-	bb.size = Vector3(0.86, 0.14, 0.86)
-	base.mesh = bb
-	base.position = Vector3(0.0, 0.07, 0.0)
-	base.material_override = floor_m
-	root.add_child(base)
-
-	var gates: Dictionary = state["gates"]
-	for d in range(4):
-		var is_h: bool = (d == 0 or d == 2)
-		var open: bool = gates.has(d)
-		if not open:
-			var w_mesh: MeshInstance3D = MeshInstance3D.new()
-			var wb: BoxMesh = BoxMesh.new()
-			wb.size = Vector3(0.90, 0.44, 0.12) if is_h else Vector3(0.12, 0.44, 0.90)
-			w_mesh.mesh = wb
-			w_mesh.position = Vector3(float(PuzzleEngine.DX[d]) * 0.39, 0.22, float(PuzzleEngine.DY[d]) * 0.39)
-			w_mesh.material_override = brass
-			root.add_child(w_mesh)
-		else:
-			for sgn in [-1.0, 1.0]:
-				var post: MeshInstance3D = MeshInstance3D.new()
-				var pb: BoxMesh = BoxMesh.new()
-				pb.size = Vector3(0.24, 0.44, 0.12) if is_h else Vector3(0.12, 0.44, 0.24)
-				post.mesh = pb
-				post.position = Vector3(sgn * 0.33, 0.22, float(PuzzleEngine.DY[d]) * 0.39) if is_h else Vector3(float(PuzzleEngine.DX[d]) * 0.39, 0.22, sgn * 0.33)
-				post.material_override = brass
-				root.add_child(post)
-			# Glowing golden threshold strip on open door side
-			var thr: MeshInstance3D = MeshInstance3D.new()
-			var tb: BoxMesh = BoxMesh.new()
-			tb.size = Vector3(0.42, 0.06, 0.18) if is_h else Vector3(0.18, 0.06, 0.42)
-			thr.mesh = tb
-			thr.position = Vector3(float(PuzzleEngine.DX[d]) * 0.42, 0.05, float(PuzzleEngine.DY[d]) * 0.42)
-			var tm: StandardMaterial3D = StandardMaterial3D.new()
-			tm.albedo_color = Color("#fff3b0")
-			tm.emission_enabled = true
-			tm.emission = Color("#ffe066")
-			tm.emission_energy_multiplier = 1.15
-			thr.material_override = tm
-			root.add_child(thr)
-
-	# Miniature live status crystal/fire jewels inside the brass courtyard cube!
-	var f_dot: MeshInstance3D = MeshInstance3D.new()
-	var fb: BoxMesh = BoxMesh.new()
-	fb.size = Vector3(0.22, 0.22, 0.22)
-	f_dot.mesh = fb
-	f_dot.position = Vector3(-0.14, 0.24, -0.10)
-	var fm: StandardMaterial3D = StandardMaterial3D.new()
-	fm.albedo_color = Color("#ff5e47")
-	fm.emission_enabled = true
-	fm.emission = Color("#ff7340")
-	fm.emission_energy_multiplier = 1.2
-	f_dot.material_override = fm
-	root.add_child(f_dot)
-	_gold_inner_fire_dot = f_dot
-
-	var w_dot: MeshInstance3D = MeshInstance3D.new()
-	w_dot.mesh = fb
-	w_dot.position = Vector3(0.14, 0.24, 0.10)
-	var wm: StandardMaterial3D = StandardMaterial3D.new()
-	wm.albedo_color = Color("#3cf0e0")
-	wm.emission_enabled = true
-	wm.emission = Color("#54fff0")
-	wm.emission_energy_multiplier = 1.2
-	w_dot.material_override = wm
-	root.add_child(w_dot)
-	_gold_inner_water_dot = w_dot
-
+	var root := Node3D.new()
+	root.name = "GoldenCourtyard"
+	var room: Dictionary = state.worlds[1]
+	var factor := 0.98 / (maxf(room.w, room.h) + 2.0 * CourtyardFrame.WALL)
+	nested_board = BoardRenderer3D.new()
+	nested_board.name = "NestedRoom"
+	nested_board.layer_index = 1
+	nested_board.is_miniature = true
+	nested_board.scale = Vector3.ONE * factor
+	nested_board.position.y = CourtyardFrame.DEPTH * factor
+	root.add_child(nested_board)
 	return root
 
 
-func _make_beam_rod(mat: Material) -> MeshInstance3D:
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	var cyl: CylinderMesh = CylinderMesh.new()
-	cyl.top_radius = 0.045
-	cyl.bottom_radius = 0.045
-	cyl.height = 1.0
-	cyl.radial_segments = 8
-	mi.mesh = cyl
-	mi.material_override = mat
+# The camera looks through a one-tile aperture. Widen the foreground
+# around the actual gate, keeping the room still. No stage is dropped
+# through the water and no model is dissolved to conceal a cut.
+func _open_aperture(anchor: Vector3, extent: float, floor_size: Vector2) -> void:
+	var planar := Vector3(extent, 1.0, extent)
+	var foreground := Transform3D(Basis.from_scale(planar), anchor - anchor * planar)
+	for group: Node3D in [terrain_root, pieces_root, shadows_root, fx_root, overlay_root]:
+		group.transform = foreground
+	_gold_node.transform = foreground.affine_inverse() * Transform3D(Basis.IDENTITY, anchor)
+	var recess := smoothstep(1.0, 1.8, extent)
+	var base := Vector3(lerpf(1.0, floor_size.x, recess), 1.0, lerpf(1.0, floor_size.y, recess))
+	var tile: Dictionary = _tile_nodes[_portal_tile]
+	# The stone that supports the case must stay underneath it.
+	for key: String in ["platform", "column", "collar", "dye_ring"]:
+		var part: MeshInstance3D = tile[key]
+		if not part.has_meta("at_rest"):
+			part.set_meta("at_rest", part.transform)
+		var original: Transform3D = part.get_meta("at_rest")
+		var fit := Vector3(base.x / extent, 1.0 - 0.94 * recess, base.z / extent)
+		part.transform = Transform3D(Basis.from_scale(fit) * original.basis, anchor + (original.origin - anchor) * fit)
+	if _portal_nodes.has(_portal_tile):
+		_portal_nodes[_portal_tile].scale = base / planar
+
+
+func reset_passage() -> void:
+	if _portal_tile < 0:
+		return
+	_open_aperture(_tile_nodes[_portal_tile].pos, 1.0, Vector2.ONE)
+	nested_board._tint_sills(_state, 0.0)
+	_portal_tile = -1
+
+
+# At a real threshold the cat draws its paws in before stepping through.
+# Keep the near edge of the door visible even when facing away from the camera.
+func _doorstep(state: Dictionary) -> Vector4:
+	if layer_index == 0:
+		var player := int(state.worlds[0].p)
+		for d: int in state.doors:
+			if player >= 0 and PuzzleEngine.mouth(state, d) == player and PuzzleEngine.level_threshold(state, d):
+				return Vector4(0.12 * PuzzleEngine.DX[d], 0, 0.12 * PuzzleEngine.DY[d], 0.72)
+	return Vector4(0, 0, 0, 1)
+
+
+func cross_threshold(outside: Dictionary, inside: Dictionary, t: float, motion: Dictionary) -> Dictionary:
+	var outer: Dictionary = outside.worlds[0]
+	var inner: Dictionary = inside.worlds[1]
+	var focus := smoothstep(0.0, 1.0, t)
+	# Once the outer island leaves the frame, tint the existing edge. The
+	# miniature in the corner HUD never enters this camera path.
+	nested_board._tint_sills(inside, smoothstep(0.54, 0.96, focus))
+	var k := nested_board.scale.x
+	var extent := 1.0 + 5.5 * smoothstep(0.32, 0.97, focus)
+	var anchor := cell_to_local(outer, outer.gold)
+	_portal_tile = int(outer.gold)
+	_open_aperture(anchor, extent, Vector2(inner.w, inner.h) * k)
+	var stance := _doorstep(outside)
+	var start := cell_to_local(outer, outer.p) + Vector3(stance.x, 0, stance.z)
+	var end := to_local(nested_board.to_global(nested_board.cell_to_local(inner, inner.p)))
+	var normal := (start - anchor).slide(Vector3.UP).normalized()
+	# Traverse the OUTSIDE edge, the open sill and the inner floor in that
+	# order. The same curve runs backwards for exit and for both undos.
+	var radius := maxf(0.001, (end - anchor).dot(normal))
+	var r := exp(lerpf(log((start - anchor).dot(normal)), log(radius), focus))
+	var foot := anchor + normal * r
+	foot.y = lerpf(start.y, end.y, smoothstep(0.0, 0.58, focus))
+	var scale_now := exp(lerpf(log(stance.w), log(k), focus))
+	var lift := scale_now * 0.105 * sin(PI * focus)
+	var facing := -normal if motion.type == "enter" else normal
+	var heading := Vector2(facing.x, facing.z)
+	var phase := t if motion.type == "enter" else 1.0 - t
+	var pushing := not (motion.get("moves", []) as Array).is_empty()
+	_bud_node.set_motion(heading.x, heading.y, true, phase, pushing, false)
+	_bud_node.visible = t < 1.0
+	_bud_shadow.visible = t < 1.0
+	var inverse := pieces_root.transform.affine_inverse()
+	_bud_node.transform = inverse * Transform3D(Basis.from_scale(Vector3.ONE * scale_now), foot + Vector3.UP * lift)
+	_bud_shadow.transform = inverse * Transform3D(Basis.from_scale(Vector3(1, 1, 0.66) * scale_now), foot + Vector3(0, 0.028, 0.065) * scale_now)
+	var local_end := nested_board.cell_to_local(inner, inner.p)
+	nested_board._bud_node.visible = t >= 1.0
+	nested_board._bud_node.position = local_end
+	nested_board._bud_node.scale = Vector3.ONE
+	nested_board._bud_shadow.visible = t >= 1.0
+	nested_board._bud_shadow.position = local_end + Vector3(0, 0.028, 0.065)
+	nested_board._bud_shadow.scale = Vector3(1, 1, 0.66)
+	nested_board._bud_node.set_motion(heading.x, heading.y, false, phase, false, false)
+	nested_board._bud_node.match_pose(_bud_node)
+	return {"start": start, "end": end, "foot": foot, "focus": focus, "extent": extent}
+
+
+func _make_shaft(tint := Color.WHITE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var mist := ShaderMaterial.new()
+	mist.shader = preload("res://shaders/light_shaft.gdshader")
+	mist.set_shader_parameter("tint", tint)
+	mi.mesh = BoxMesh.new()
+	mi.material_override = mist
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visible = false
 	return mi
 
 
 func _build_fx_pools() -> void:
-	# Shadow socket decal pool
+	# Full-cell pools of transmitted light. Their feather stays inside the tile.
 	var quad: PlaneMesh = PlaneMesh.new()
-	quad.size = Vector2(0.92, 0.92)
+	quad.size = Vector2.ONE
 	for _i in range(24):
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.mesh = quad
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sm: ShaderMaterial = ShaderMaterial.new()
 		sm.shader = _sh_shadow
 		mi.material_override = sm
@@ -671,15 +734,10 @@ func _build_fx_pools() -> void:
 		shadows_root.add_child(mi)
 		_shadow_pool.append(mi)
 
-	# Connecting moonlight/water energy beam pool
-	for _i in range(20):
-		var bmat: StandardMaterial3D = StandardMaterial3D.new()
-		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		bmat.albedo_color = Color(0.45, 0.98, 0.92, 0.72)
-		var rod: MeshInstance3D = _make_beam_rod(bmat)
-		fx_root.add_child(rod)
-		_beam_pool.append(rod)
+	for _i in range(24):
+		var shaft := _make_shaft()
+		fx_root.add_child(shaft)
+		_beam_pool.append(shaft)
 
 	# Water splash / blast shockwave ring pool
 	var tor: TorusMesh = TorusMesh.new()
@@ -729,32 +787,49 @@ func _ensure_fire_node(cell_i: int) -> Dictionary:
 	if _fire_nodes.has(cell_i):
 		return _fire_nodes[cell_i]
 	var holder: Node3D = Node3D.new()
-	var fmat: ShaderMaterial = ShaderMaterial.new()
-	fmat.shader = _sh_fire
-	if _scn_fire != null:
-		var finst: Node = _scn_fire.instantiate()
-		holder.add_child(finst)
-		var body: MeshInstance3D = finst.find_child("FireBody", true, false) as MeshInstance3D
-		if body != null:
-			body.material_override = fmat
-		_apply_storybook_outline(finst, 0.017)
+	var fmat := _enamel(holder, false)
 	pieces_root.add_child(holder)
 	var rec: Dictionary = {"node": holder, "mat": fmat}
 	_fire_nodes[cell_i] = rec
 	return rec
 
 
-func _ensure_rock_node(cell_i: int) -> Node3D:
-	if _rock_nodes.has(cell_i):
-		return _rock_nodes[cell_i]
-	var holder: Node3D = Node3D.new()
-	if _scn_rock != null:
-		var rinst: Node = _scn_rock.instantiate()
-		holder.add_child(rinst)
-		_apply_storybook_outline(rinst, 0.018)
-	pieces_root.add_child(holder)
-	_rock_nodes[cell_i] = holder
-	return holder
+# The struck cube breaks in place. Every intact course above it drops one
+# unit under gravity. Sampling the same pose backwards restores it on undo.
+func _set_platform(i: int, td: Dictionary, height: int, struck: int, t: float) -> void:
+	if struck < 0 and not td.get("breaking", false) and is_equal_approx(td.pos.y, height * ELEV_STEP):
+		return
+	td["breaking"] = struck >= 0
+	var blocks: Array[MeshInstance3D] = td.blocks
+	var fall := clampf((t - 0.32) / 0.36, 0.0, 1.0)
+	var drop := fall * fall
+	var rise := height + (1.0 - drop if struck >= 0 else 0.0)
+	var y := rise * ELEV_STEP
+	for tier in blocks.size():
+		var block := blocks[tier]
+		var size := 1.0
+		var centre := tier + 0.5
+		if struck < 0:
+			block.visible = tier < height
+		elif tier == struck:
+			size -= smoothstep(0.27, 0.44, t)
+			block.visible = size > 0.001
+		else:
+			block.visible = tier <= height
+			if tier > struck:
+				centre -= drop
+		block.position.y = centre * ELEV_STEP
+		block.scale = Vector3.ONE * maxf(0.001, size)
+	if is_equal_approx(td["pos"].y, y):
+		return
+	td["pos"] = Vector3(td["pos"].x, y, td["pos"].z)
+	td["platform"].position.y = y
+	td["collar"].position.y = y - 0.132
+	td["dye_ring"].position.y = y + 0.012
+	var tones: Array[Color] = td.shelf_cols
+	td.base_col = tones[height].lerp(tones[mini(height + 1, tones.size() - 1)], rise - height)
+	if _portal_nodes.has(i):
+		_portal_nodes[i].position.y = y + 0.005
 
 
 func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win: bool) -> void:
@@ -779,9 +854,26 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 	var before_m: Dictionary = before_state["worlds"][layer_index] if layer_index < (before_state["worlds"] as Array).size() else m
 	var ease_t: float = anim_t * anim_t * (3.0 - 2.0 * anim_t)
 
+	var blast: Dictionary = anim_info.get("blast", {}) if a_type == "blast" else {}
+	var local_blast := int(blast.get("layer", -1)) == layer_index
+	var destroyed: Array = blast.get("fires", []) if local_blast else []
+	var lowered: Array = blast.get("lowered", []) if local_blast else []
+	var blast_height := int(blast.get("height", -1))
+	# Keep the cat one square behind a stationary fuse until it has burst.
+	var follow_blast := local_blast and int(m.p) == int(blast.target)
+	var cat_t := clampf((anim_t - 0.26) / 0.51, 0.0, 1.0) if follow_blast else anim_t
+	if _burst != null:
+		_burst.visible = local_blast
+		if local_blast:
+			_burst.position = cell_to_local(m, blast.target, blast_height) + Vector3.UP * 0.12
+			_burst.sample(clampf((anim_t - 0.26) / 0.74, 0.0, 1.0), GameData.prefs["reduced"], blast, m.w)
+
 	# 1. Update floor dye & ice states
 	for cell_i in _tile_nodes.keys():
 		var td: Dictionary = _tile_nodes[cell_i]
+		if layer_index == 0 and not td.blocks.is_empty():
+			var struck := blast_height if lowered.has(cell_i) else -1
+			_set_platform(cell_i, td, int(m.z[cell_i]), struck, anim_t)
 		var is_dyed: bool = bool(dye[cell_i])
 		var ring: MeshInstance3D = td["dye_ring"]
 		ring.visible = is_dyed and int(c[cell_i]) <= 0 and cell_i != int(m["b"]) and cell_i != int(m["gold"])
@@ -794,7 +886,7 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 			tmat.emission_enabled = is_dyed
 			if is_dyed:
 				tmat.emission = Color("#238c88")
-				tmat.emission_energy_multiplier = 0.14
+				tmat.emission_energy_multiplier = 0.085
 
 	# 2. Update Portal vortex states (dormant / active / warp flash)
 	var warping: bool = (a_type == "warp" and layer_index == 0)
@@ -806,9 +898,28 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 		pmat.set_shader_parameter("flash", warp_flash)
 		pmat.set_shader_parameter("relay_glow", 0.0)
 
-	# Helper to interpolate any cell's moving piece position smoothly
-	var piece_pos := func(cell_i: int, is_actor: bool) -> Dictionary:
+	# Two pieces share a tile for one landing. Only the upper one travels.
+	# After the pulse switches logical states, its wave still owns the pose.
+	var b_cell: int = int(m["b"])
+	var stack_at := b_cell if b_cell >= 0 and int(c[b_cell]) > 0 else -1
+	var fire_above := bool(m.get("fire_on_water", false))
+	var support_height := 0.97
+	if a_type == "pulse" and anim_info.frame.layer == layer_index:
+		for contact: Dictionary in anim_info.frame.waves:
+			if contact.get("stack", false):
+				stack_at = int(contact.to)
+				fire_above = bool(contact.get("fire_on_water", false))
+				if not fire_above:
+					var shrink := clampf(anim_t * 1.35, 0.0, 1.0)
+					support_height *= 1.0 - shrink * shrink
+				break
+
+	var piece_pos := func(cell_i: int, is_actor: bool, crystal: bool = false) -> Dictionary:
 		var dst_p: Vector3 = cell_to_local(m, cell_i)
+		if not is_actor and cell_i == stack_at:
+			if crystal == fire_above:
+				return {"pos": dst_p, "scale": 1.0}
+			dst_p.y += support_height
 		var scl: float = 1.0
 		if warping:
 			var ent: int = int(anim_info.get("entrance", -1))
@@ -823,7 +934,7 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 		var mv_found: Dictionary = {}
 		for mv_v in anim_info.get("moves", []):
 			var mv: Dictionary = mv_v
-			if int(mv["tl"]) == layer_index and int(mv["to"]) == cell_i:
+			if not mv.get("impact", false) and int(mv["tl"]) == layer_index and int(mv["to"]) == cell_i:
 				mv_found = mv
 				break
 
@@ -840,39 +951,56 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 			return {"pos": gate_edge.lerp(dst_p, f_cross * f_cross * (3.0 - 2.0 * f_cross)), "scale": lerpf(0.35, 1.0, f_cross)}
 
 		var src_p: Vector3 = cell_to_local(before_m, src_i)
-		var pos_lerp: Vector3 = src_p.lerp(dst_p, ease_t)
+		var travel := smoothstep(0.0, 0.31, anim_t) if local_blast else ease_t
+		if is_actor and follow_blast:
+			travel = smoothstep(0.0, 1.0, cat_t)
+		var pos_lerp: Vector3 = src_p.lerp(dst_p, travel)
 		var dz: float = src_p.y - dst_p.y
 		if absf(dz) > 0.05:
 			# Crisp gravity drop off ledge / nimble step-up arc
 			var drop_f: float = 1.0 - pow(clampf((anim_t - 0.52) / 0.48, 0.0, 1.0), 2.0) if dz > 0.0 else 1.0 - ease_t
 			pos_lerp.y = dst_p.y + dz * drop_f
+			if local_blast and dz > 0.0:
+				# The floor gives way first. Cargo falls under gravity and settles.
+				var fall := clampf((anim_t - 0.32) / (0.36 + 0.08 * sqrt(dz)), 0.0, 1.0)
+				var rebound := clampf((anim_t - 0.68 - 0.08 * sqrt(dz)) / 0.17, 0.0, 1.0)
+				pos_lerp.y = dst_p.y + dz * (1.0 - fall * fall) + 0.065 * sin(rebound * PI)
 		return {"pos": pos_lerp, "scale": scl}
 
-	# 3. Position SpringBud Hero
+	# 3. Position pixel cat
 	var p_cell: int = int(m["p"])
+	_bud_shadow.visible = p_cell >= 0
 	if p_cell >= 0:
 		_bud_node.visible = true
 		var p_pose: Dictionary = piece_pos.call(p_cell, true)
+		var stance := _doorstep(state)
+		if is_step and int(before_m.p) >= 0:
+			stance = _doorstep(before_state).lerp(stance, ease_t)
+		p_pose.pos += Vector3(stance.x, 0, stance.z)
+		p_pose.scale *= stance.w
 		var hop: float = 0.0
 		if is_step and not bool(GameData.prefs["reduced"]):
 			var is_pushing: bool = not (anim_info.get("moves", []) as Array).is_empty()
-			hop = sin(PI * anim_t) * (0.09 if is_pushing else 0.24)
-			var d_step: int = int(anim_info.get("d", -1))
-			if d_step >= 0:
-				_last_facing_yaw = atan2(float(PuzzleEngine.DX[d_step]), float(PuzzleEngine.DY[d_step]))
+			hop = sin(PI * cat_t) * (0.09 if is_pushing else 0.24)
+		var d_step := int(anim_info.get("d", -1))
+		var direction := Vector2.ZERO
+		if d_step >= 0 and d_step < 4:
+			direction = Vector2(PuzzleEngine.DX[d_step], PuzzleEngine.DY[d_step])
+		_bud_node.set_motion(direction.x, direction.y, is_step, cat_t,
+			not (anim_info.get("moves", []) as Array).is_empty(), is_win)
+		_bud_shadow.position = (p_pose["pos"] as Vector3) + Vector3(0, 0.028, 0.065) * stance.w
+		_bud_shadow.scale = Vector3(1.0, 1.0, 0.66) * maxf(0.001, float(p_pose["scale"]) - hop)
 		_bud_node.position = (p_pose["pos"] as Vector3) + Vector3(0.0, hop, 0.0)
 		var s_b: float = float(p_pose["scale"])
 		_bud_node.scale = Vector3(s_b, s_b, s_b)
 	else:
 		_bud_node.visible = false
 
-	# 4. Position Water Crystal (supports temporary stack on top of fire lid!)
-	var b_cell: int = int(m["b"])
+	# 4. Position the water crystal.
 	if b_cell >= 0:
 		_water_node.visible = true
-		var b_pose: Dictionary = piece_pos.call(b_cell, false)
-		var stack_lift: float = 0.85 if int(c[b_cell]) > 0 else 0.0
-		_water_node.position = (b_pose["pos"] as Vector3) + Vector3(0.0, stack_lift, 0.0)
+		var b_pose: Dictionary = piece_pos.call(b_cell, false, true)
+		_water_node.position = b_pose["pos"]
 		var sb: float = float(b_pose["scale"])
 		_water_node.scale = Vector3(sb, sb, sb)
 	else:
@@ -886,18 +1014,17 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 		_bomb_node.position = bm_pose["pos"]
 		var sbm: float = float(bm_pose["scale"])
 		_bomb_node.scale = Vector3(sbm, sbm, sbm)
-	elif a_type == "blast" and anim_t < 0.45:
-		var bl: Dictionary = anim_info.get("blast", {})
-		if int(bl.get("layer", -1)) == layer_index:
-			_bomb_node.visible = true
-			var fp: Vector3 = cell_to_local(before_m, int(bl["from"]))
-			var tp: Vector3 = cell_to_local(before_m, int(bl["target"]))
-			var u: float = clampf(anim_t / 0.42, 0.0, 1.0)
-			_bomb_node.position = fp.lerp(tp, u * 0.65) + Vector3(0.0, sin(u * PI) * 0.14, 0.0)
-			var shrink: float = 1.0 - clampf((u - 0.4) / 0.6, 0.0, 1.0)
-			_bomb_node.scale = Vector3(shrink, shrink, shrink)
-		else:
-			_bomb_node.visible = false
+	elif local_blast and anim_t < 0.33 and int(before_m.bomb) >= 0:
+		_bomb_node.visible = true
+		# Ice can carry the fuse to a different cell. Stop at the obstacle's
+		# near face, keeping the blast and its preview centred on the fuse.
+		var fp := cell_to_local(before_m, before_m.bomb)
+		var tp := cell_to_local(before_m, blast.target, blast_height)
+		var nudge := cell_to_local(before_m, blast.impact, blast_height) - tp
+		var u := smoothstep(0.0, 0.26, anim_t)
+		_bomb_node.position = fp.lerp(tp + nudge * 0.10, u) + Vector3.UP * sin(u * PI) * 0.045
+		var shrink := maxf(0.001, 1.0 - smoothstep(0.21, 0.33, anim_t))
+		_bomb_node.scale = Vector3.ONE * shrink
 	else:
 		_bomb_node.visible = false
 
@@ -910,15 +1037,7 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 			_gold_node.position = g_pose["pos"]
 			var sg: float = float(g_pose["scale"])
 			_gold_node.scale = Vector3(sg, sg, sg)
-			# Reflect live inner fires & water crystal inside the miniature box!
-			var inner_m: Dictionary = worlds[1]
-			var inner_has_fire: bool = false
-			for cv in inner_m["c"]:
-				if int(cv) > 0:
-					inner_has_fire = true
-					break
-			_gold_inner_fire_dot.visible = inner_has_fire
-			_gold_inner_water_dot.visible = int(inner_m["b"]) >= 0
+			nested_board.sync_state(state, anim_info, anim_t, is_win)
 		else:
 			_gold_node.visible = false
 
@@ -933,7 +1052,7 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 
 	var active_fires: Dictionary = {}
 	for i in range(c.size()):
-		if int(c[i]) > 0 or pulse_changes.has(i):
+		if int(c[i]) > 0 or pulse_changes.has(i) or (anim_t < 0.48 and destroyed.has(i)):
 			active_fires[i] = true
 			var rec: Dictionary = _ensure_fire_node(i)
 			var fnode: Node3D = rec["node"]
@@ -942,7 +1061,15 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 			var f_pose: Dictionary = piece_pos.call(i, false)
 			fnode.position = f_pose["pos"]
 			var sf: float = float(f_pose["scale"])
-			if pulse_changes.has(i):
+			if destroyed.has(i):
+				fmat.set_shader_parameter("quench_t", 0.0)
+				fnode.scale = Vector3.ONE * maxf(0.001, 1.0 - smoothstep(0.26, 0.48, anim_t))
+			elif anim_info.has("undo_fires") and int(anim_info.undo_fires.worlds[layer_index].c[i]) <= 0:
+				# As the orbit runs backwards, regrow only the fires it put out.
+				var regain := smoothstep(0.13, 0.85, 1.0 - anim_t)
+				fmat.set_shader_parameter("quench_t", 1.0 - regain)
+				fnode.scale = Vector3.ONE * maxf(0.001, regain)
+			elif pulse_changes.has(i):
 				var qt: float = clampf(anim_t * 1.35, 0.0, 1.0)
 				fmat.set_shader_parameter("quench_t", qt)
 				var s_quench: float = sf * (1.0 - qt * qt)
@@ -952,86 +1079,120 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 				fnode.scale = Vector3(sf, sf, sf)
 
 	for old_f in _fire_nodes.keys():
-		if not active_fires.has(old_f):
+		if active_fires.has(old_f):
+			_quench_tails.erase(old_f)
+		elif not _quench_tails.has(old_f):
 			(_fire_nodes[old_f]["node"] as Node3D).visible = false
 
-	# 8. Position all Cracked Basalt Rocks (with blast fracture shrink!)
-	var blast_rocks: Array = []
-	if a_type == "blast":
-		var bl2: Dictionary = anim_info.get("blast", {})
-		if int(bl2.get("layer", -1)) == layer_index:
-			blast_rocks = bl2.get("rocks", [])
-
-	var active_rocks: Dictionary = {}
-	for i in range(c.size()):
-		if int(c[i]) == -3 or blast_rocks.has(i):
-			active_rocks[i] = true
-			var rnode: Node3D = _ensure_rock_node(i)
-			rnode.visible = true
-			rnode.position = cell_to_local(m, i)
-			if blast_rocks.has(i):
-				var frac: float = clampf((anim_t - 0.25) / 0.55, 0.0, 1.0)
-				var s_r: float = maxf(0.001, 1.0 - frac * frac)
-				rnode.scale = Vector3(s_r, s_r, s_r)
-			else:
-				rnode.scale = Vector3.ONE
-
-	for old_r in _rock_nodes.keys():
-		if not active_rocks.has(old_r):
-			(_rock_nodes[old_r] as Node3D).visible = false
-
-	# 9. Mirror Gem + Live Point-Reflection Ghost Crystal & Connecting Line
+	# 8. Mirror and its projected crystal
 	if _mirror_node != null:
 		var mir_i: int = int(m["mirror"])
-		var m_pos: Vector3 = cell_to_local(m, mir_i)
+		var m_pos: Vector3 = _tile_nodes[mir_i]["pos"]
 		var covered: bool = (mir_i == int(m["p"]) or mir_i == int(m["b"]) or mir_i == int(m["gold"]) or int(c[mir_i]) > 0)
 		_mirror_node.visible = not covered
 		_mirror_node.position = m_pos + Vector3(0.0, 0.02, 0.0)
 
 		var target_i: int = PuzzleEngine.mirror_target(m)
-		if _water_node.visible and target_i >= 0 and target_i < c.size() and int(c[target_i]) > -2 and target_i != int(m["gold"]) and int(c[target_i]) != -3 and b_cell != mir_i:
+		if _water_node.visible and target_i >= 0 and target_i < c.size() and int(c[target_i]) > -2 and target_i != int(m["gold"]) and b_cell != mir_i:
 			var w_p: Vector3 = _water_node.position
 			var gx: float = m_pos.x * 2.0 - w_p.x
 			var gz: float = m_pos.z * 2.0 - w_p.z
-			var gy: float = float(m["z"][target_i]) * ELEV_STEP + 0.05
+			var gy: float = _tile_nodes[target_i].pos.y + 0.05
 			var g_pos: Vector3 = Vector3(gx, gy, gz)
 			_mirror_ghost.visible = true
 			_mirror_ghost.position = g_pos
 			var on_ring: bool = (m["portals"] as Array).has(target_i)
 			var gs: float = 0.72 if on_ring else 0.94
 			_mirror_ghost.scale = Vector3(gs, gs, gs)
-			_place_rod(_mirror_beam_a, w_p + Vector3(0, 0.35, 0), m_pos + Vector3(0, 0.28, 0), 0.032)
-			_place_rod(_mirror_beam_b, m_pos + Vector3(0, 0.28, 0), g_pos + Vector3(0, 0.35, 0), 0.032)
+			_mirror_light(_mirror_beam_a, m_pos, w_p)
+			_mirror_light(_mirror_beam_b, m_pos, g_pos)
 		else:
 			_mirror_ghost.visible = false
 			_mirror_beam_a.visible = false
 			_mirror_beam_b.visible = false
 
+	if _echo_drop != null:
+		_sync_echo(m, before_m, anim_info, anim_t, pulse_changes.has(int(m.echo)))
+
 	# 10. Moonlight Shadow Sockets, Beams & Portal-Shadow Relay Visuals
 	_update_shadows_and_fx(state, m, anim_info, anim_t)
 
-	# 11. Golden Courtyard Live Door Outside Previews & Drive Arrows (layer 1)
+	# 11. Doorway contacts and drive handles on the courtyard walls
 	if layer_index == 1:
-		_update_courtyard_indicators(state)
+		if not is_miniature:
+			_tint_sills(state, 1.0, before_state, ease_t)
+		_update_drive_arrows(state)
 
 	# 12. PC Hover, Ice Slide Trajectory & 3x3 Bomb Blast Forecast Markers
 	_update_tactical_previews(state, m)
 	_update_hover_visual()
 
 
-func _place_rod(rod: MeshInstance3D, a: Vector3, b: Vector3, thickness: float) -> void:
+# The spirit may share a tile with a solid piece. Follow its top through
+# the quench, including when replaying exactly the same phase in reverse.
+func _echo_anchor(room: Dictionary, cell: int) -> Vector3:
+	var anchor := cell_to_local(room, cell)
+	if cell == int(room.p):
+		anchor += Vector3.UP * 1.12
+	elif cell in [int(room.b), int(room.gold), int(room.bomb)] or int(room.c[cell]) > 0:
+		anchor += Vector3.UP * 0.95
+	return anchor
+
+
+func _sync_echo(room: Dictionary, prior: Dictionary, anim: Dictionary, t: float, quenching: bool) -> void:
+	var reduced := bool(GameData.prefs["reduced"])
+	var cell := int(room.echo)
+	var at := _echo_anchor(room, cell)
+	var d := int(room.pending)
+	var size := 1.0
+	if quenching:
+		at.y -= 0.95 * pow(minf(1.0, 1.35 * t), 2)
+	elif anim.has("echo") and not reduced:
+		var trace: Dictionary = anim.echo
+		var origin := _echo_anchor(prior, int(trace.from))
+		var via := int(trace.via)
+		if via != cell:
+			# Dip into the inlet and rise at the other end. Do not draw
+			# a path across the empty space between two islands.
+			if t < 0.6:
+				at = origin.lerp(cell_to_local(room, via), smoothstep(0.0, 0.6, t))
+				size = 1.0 - smoothstep(0.33, 0.6, t)
+			else:
+				size = smoothstep(0.6, 0.93, t)
+		else:
+			at = origin.lerp(at, smoothstep(0.0, 1.0, t))
+			if via != int(trace.from):
+				at.y += sin(PI * t) * 0.16
+			elif int(trace.d) >= 0:
+				at += Vector3(PuzzleEngine.DX[trace.d], 0, PuzzleEngine.DY[trace.d]) * sin(PI * t) * 0.09
+		if t < 0.76:
+			d = -1
+	var offset := Vector3(PuzzleEngine.DX[d], 0, PuzzleEngine.DY[d]) if d >= 0 else Vector3.ZERO
+	_echo_drop.sync_pose(at, at + offset, d >= 0, d >= 0 and PuzzleEngine.echo_step(room) == cell, reduced, size)
+
+
+# Short, opposing lobes at the mirror. No light bridge across open water.
+func _mirror_light(shaft: MeshInstance3D, focus: Vector3, toward: Vector3) -> void:
+	var side := toward - focus
+	side.y = 0.0
+	_place_shaft(shaft, focus + Vector3.UP * 0.16,
+			focus + side.limit_length(0.98) + Vector3.UP * 0.60, 1.06)
+
+
+func _place_shaft(shaft: MeshInstance3D, a: Vector3, b: Vector3, width: float) -> void:
 	var diff: Vector3 = b - a
 	var dist: float = diff.length()
 	if dist < 0.02:
-		rod.visible = false
+		shaft.visible = false
 		return
-	rod.visible = true
-	rod.position = (a + b) * 0.5
+	shaft.visible = true
+	shaft.position = (a + b) * 0.5
 	var up_axis: Vector3 = diff / dist
 	var ref: Vector3 = Vector3.RIGHT if absf(up_axis.y) > 0.96 else Vector3.UP
 	var x_axis: Vector3 = ref.cross(up_axis).normalized()
 	var z_axis: Vector3 = x_axis.cross(up_axis).normalized()
-	rod.basis = Basis(x_axis * thickness * 22.0, up_axis * dist, z_axis * thickness * 22.0)
+	var diameter := maxf(0.46, width)
+	shaft.basis = Basis(x_axis * diameter, up_axis * dist, z_axis * diameter)
 
 
 func _update_shadows_and_fx(state: Dictionary, m: Dictionary, anim_info: Dictionary, anim_t: float) -> void:
@@ -1042,166 +1203,160 @@ func _update_shadows_and_fx(state: Dictionary, m: Dictionary, anim_info: Diction
 	for w_mi in _wave_pool:
 		w_mi.visible = false
 
+	var reduced := bool(GameData.prefs["reduced"])
 	var sh_used: int = 0
 	var bm_used: int = 0
 	var wv_used: int = 0
 
-	# Draw projected shadow sockets on layer 0
+	# Keep the solver's actual landing tile, even when a portal relays the light.
 	if layer_index == 0:
-		var projs: Array[Dictionary] = PuzzleEngine.projections(state, 0)
+		var light_state := state
+		var strength := 1.0
+		var motion: String = anim_info.get("type", "")
+		if motion in ["orbit", "blast"] and anim_info.has("before"):
+			var pivot := 0.5 if motion == "orbit" else 0.32
+			if anim_t < pivot:
+				light_state = anim_info.before
+			strength = smoothstep(0.0, 0.36 if motion == "orbit" else 0.2, absf(anim_t - pivot))
+		var source_room: Dictionary = light_state.worlds[0]
+		var projs: Array[Dictionary] = PuzzleEngine.projections(light_state, 0)
 		for sh in projs:
 			if sh_used >= _shadow_pool.size():
 				break
 			var src_i: int = int(sh["i"])
 			var land_i: int = int(sh["j"])
-			var is_water: bool = (src_i == int(m["b"]))
+			var is_water: bool = (src_i == int(source_room["b"]))
 			var is_live: bool = bool(sh["live"])
 			var via: Variant = sh["via"]
 
 			var smi: MeshInstance3D = _shadow_pool[sh_used]
 			sh_used += 1
 			smi.visible = true
-			var lp: Vector3 = cell_to_local(m, land_i)
-			smi.position = lp + Vector3(0.0, 0.022, 0.0)
+			var lp: Vector3 = _tile_nodes[land_i].pos
+			var source := cell_to_local(source_room, src_i)
+			var flow := Vector2(lp.x - source.x, lp.z - source.z)
+			if via != null:
+				var exit_pos := cell_to_local(m, int(via["exit"]))
+				flow = Vector2(lp.x - exit_pos.x, lp.z - exit_pos.z)
+			smi.position = lp + Vector3.UP * 0.022
 			var smat: ShaderMaterial = smi.material_override as ShaderMaterial
+			smat.set_shader_parameter("flow", flow.normalized())
 			smat.set_shader_parameter("is_water", is_water)
+			smat.set_shader_parameter("show_landing", teach_shadow and is_water and not is_live)
+			smat.set_shader_parameter("ripples", is_water and not reduced and not is_miniature)
 			smat.set_shader_parameter("is_live", is_live)
 			smat.set_shader_parameter("is_relay", via != null)
-			smat.set_shader_parameter("fade", 1.0)
+			smat.set_shader_parameter("fade", strength)
 
-			# Subtle glowing diagonal moonlight shaft from elevated caster down to its shadow socket!
+			var tint := Color("#4feadf") if is_water else Color("#ff9755")
+			tint.a = strength * (0.35 if is_live else 0.26)
 			if bm_used < _beam_pool.size() and not is_miniature:
-				var rod: MeshInstance3D = _beam_pool[bm_used]
+				var shaft: MeshInstance3D = _beam_pool[bm_used]
 				bm_used += 1
-				var sp: Vector3 = cell_to_local(m, src_i) + Vector3(0.0, 0.38, 0.0)
-				var ep: Vector3 = (cell_to_local(m, int(via["entrance"])) if via != null else lp) + Vector3(0.0, 0.04, 0.0)
-				var rmat: StandardMaterial3D = rod.material_override as StandardMaterial3D
-				var col_r: Color = Color(0.32, 0.96, 0.90, 0.34 if not is_live else 0.65) if is_water else Color(1.0, 0.56, 0.38, 0.28 if not is_live else 0.58)
-				rmat.albedo_color = col_r
-				_place_rod(rod, sp, ep, 0.022 if not is_live else 0.036)
+				var landing := cell_to_local(m, int(via["entrance"])) if via != null else lp
+				(shaft.material_override as ShaderMaterial).set_shader_parameter("tint", tint)
+				_place_shaft(shaft, source + Vector3.UP * 0.49, landing + Vector3.UP * 0.035, 1.14)
 
-			# Portal-shadow relay violet energy arc connecting entrance & exit rings!
+			# Light disappears into one aperture and resumes from its partner.
 			if via != null:
 				var ent_i: int = int(via["entrance"])
 				var ext_i: int = int(via["exit"])
 				if _portal_mats.has(ent_i):
-					(_portal_mats[ent_i] as ShaderMaterial).set_shader_parameter("relay_glow", 1.0)
+					(_portal_mats[ent_i] as ShaderMaterial).set_shader_parameter("relay_glow", strength)
 				if _portal_mats.has(ext_i):
-					(_portal_mats[ext_i] as ShaderMaterial).set_shader_parameter("relay_glow", 1.0)
-				if bm_used + 1 < _beam_pool.size():
-					var arc1: MeshInstance3D = _beam_pool[bm_used]
-					var arc2: MeshInstance3D = _beam_pool[bm_used + 1]
-					bm_used += 2
-					var p_ent: Vector3 = cell_to_local(m, ent_i) + Vector3(0.0, 0.08, 0.0)
-					var p_ext: Vector3 = cell_to_local(m, ext_i) + Vector3(0.0, 0.08, 0.0)
-					var mid_pt: Vector3 = (p_ent + p_ext) * 0.5 + Vector3(0.0, 0.85, 0.0)
-					(arc1.material_override as StandardMaterial3D).albedo_color = Color(0.78, 0.65, 1.0, 0.72)
-					(arc2.material_override as StandardMaterial3D).albedo_color = Color(0.78, 0.65, 1.0, 0.72)
-					_place_rod(arc1, p_ent, mid_pt, 0.026)
-					_place_rod(arc2, mid_pt, p_ext, 0.026)
+					(_portal_mats[ext_i] as ShaderMaterial).set_shader_parameter("relay_glow", strength)
+				if bm_used < _beam_pool.size() and not is_miniature:
+					var out_light := _beam_pool[bm_used]
+					bm_used += 1
+					var aperture := cell_to_local(m, ext_i) + Vector3.UP * 0.32
+					(out_light.material_override as ShaderMaterial).set_shader_parameter("tint", tint)
+					_place_shaft(out_light, aperture, lp + Vector3.UP * 0.035, 0.94)
 
-	# Draw active water-cascade pulse splashes, link beams & bomb blast shockwaves!
 	var a_type: String = String(anim_info.get("type", ""))
+	var fr: Dictionary = anim_info.get("frame", {})
+	if _shadow_flow != null:
+		_shadow_flow.sample(_tile_nodes, fr, a_type, anim_t, int(m.b), reduced)
 	if a_type == "pulse" or a_type == "link":
-		var fr: Dictionary = anim_info.get("frame", {})
 		if int(fr.get("layer", -1)) == layer_index:
 			for w_v in fr.get("waves", []):
 				var wv: Dictionary = w_v
+				# The travelling crest replaces the generic flash. Adjacent
+				# contacts in the same wave only pulse once the water arrives.
+				if wv.get("shadow", false) and _shadow_flow != null and not reduced:
+					continue
+				if a_type == "link" and not wv.get("mirror", false) and not wv.get("shadow", false):
+					continue
 				var to_i: int = int(wv["to"])
 				var from_i: int = int(wv["from"])
 				if to_i >= 0 and wv_used < _wave_pool.size():
 					var ring: MeshInstance3D = _wave_pool[wv_used]
 					wv_used += 1
 					ring.visible = true
-					ring.position = cell_to_local(m, to_i) + Vector3(0.0, 0.14 + anim_t * 0.30, 0.0)
+					var impact_y := 1.0 if wv.get("stack", false) or wv.get("echo", false) else 0.14
+					ring.position = cell_to_local(m, to_i) + Vector3.UP * (impact_y + anim_t * 0.30)
 					var s: float = lerpf(0.35, 1.55, anim_t)
 					ring.scale = Vector3(s, 0.45, s)
-					(ring.material_override as StandardMaterial3D).albedo_color = Color(0.45, 1.0, 0.94, (1.0 - anim_t) * 0.90)
-				if from_i >= 0 and to_i >= 0 and bm_used < _beam_pool.size():
-					var rod2: MeshInstance3D = _beam_pool[bm_used]
+					var tint := Color("#73fff0")
+					(ring.material_override as StandardMaterial3D).albedo_color = Color(tint, (1.0 - anim_t) * 0.90)
+				if from_i >= 0 and to_i >= 0 and from_i != to_i and bm_used < _beam_pool.size():
+					var contact: MeshInstance3D = _beam_pool[bm_used]
 					bm_used += 1
 					var a_pos: Vector3 = cell_to_local(m, from_i) + Vector3(0.0, 0.36, 0.0)
 					var b_pos: Vector3 = cell_to_local(m, to_i) + Vector3(0.0, 0.36, 0.0)
 					var is_mir: bool = bool(wv.get("mirror", false))
-					(rod2.material_override as StandardMaterial3D).albedo_color = Color(0.88, 0.78, 1.0, 0.92) if is_mir else Color(0.42, 1.0, 0.95, 0.92)
-					_place_rod(rod2, a_pos, a_pos.lerp(b_pos, clampf(anim_t * 1.4, 0.0, 1.0)), 0.055)
-	elif a_type == "blast":
-		var bl: Dictionary = anim_info.get("blast", {})
-		if int(bl.get("layer", -1)) == layer_index and anim_t >= 0.22 and wv_used < _wave_pool.size():
-			var bt: float = clampf((anim_t - 0.22) / 0.78, 0.0, 1.0)
-			var ring_b: MeshInstance3D = _wave_pool[wv_used]
-			wv_used += 1
-			ring_b.visible = true
-			ring_b.position = cell_to_local(m, int(bl["target"])) + Vector3(0.0, 0.25, 0.0)
-			var sb2: float = lerpf(0.5, 3.3, bt)
-			ring_b.scale = Vector3(sb2, 0.65, sb2)
-			(ring_b.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.64, 0.26, (1.0 - bt) * 0.95)
+					var glow := Color("#d1b5ff") if is_mir else Color("#5bfff1")
+					glow.a = 0.53 * (1.0 - smoothstep(0.68, 1.0, anim_t))
+					(contact.material_override as ShaderMaterial).set_shader_parameter("tint", glow)
+					if is_mir or wv.get("shadow", false) or wv.get("via") != null:
+						# On overlap, let the meeting tile light up just before the flame.
+						if a_type == "link" and wv.get("meet") != null:
+							b_pos = cell_to_local(m, int(wv["meet"])) + Vector3.UP * 0.36
+						var spread := 0.88 + 0.45 * smoothstep(0.0, 1.0, anim_t)
+						_place_shaft(contact, b_pos - Vector3.UP * 0.32, b_pos + Vector3.UP * 0.88, spread)
+					else:
+						_place_shaft(contact, a_pos, a_pos.lerp(b_pos, clampf(anim_t * 1.4, 0.0, 1.0)), 0.68)
 
 
-func _update_courtyard_indicators(state: Dictionary) -> void:
-	var ext: Dictionary = state["worlds"][0]
-	var inner: Dictionary = state["worlds"][1]
-	var gates: Dictionary = state["gates"]
+# Only things physically touching this edge at the same height can colour
+# it. A fire just above or below a gate must not imply a connection.
+func _outside_tint(state: Dictionary, d: int) -> Color:
+	var outer: Dictionary = state.worlds[0]
+	var cell := PuzzleEngine.mouth(state, d)
+	if not PuzzleEngine.level_threshold(state, d):
+		return CourtyardFrame.BRONZE
+	if int(outer.c[cell]) > 0:
+		return Color("#ff493e")
+	if cell == int(outer.b):
+		return Color("#17d9dd")
+	if cell in outer.portals:
+		return Color("#ae85ff")
+	return CourtyardFrame.FOAM
 
-	for mk in _courtyard_sill_markers:
-		_clear_node(mk)
-		var d: int = int(mk.get_meta("dir"))
-		var gate_i: int = int(gates.get(d, -1))
-		var around: int = PuzzleEngine.neighbor(ext, int(ext["gold"]), d)
-		var valid: bool = around >= 0 and int(ext["c"][around]) != -2
-		var aligned: bool = valid and PuzzleEngine.tile_height(state, 0, around) == PuzzleEngine.tile_height(state, 1, gate_i)
-		var out_red: bool = aligned and int(ext["c"][around]) > 0
-		var out_blue: bool = aligned and int(ext["b"]) == around
 
-		if out_red or out_blue:
-			var mini: MeshInstance3D = MeshInstance3D.new()
-			var bx: BoxMesh = BoxMesh.new()
-			bx.size = Vector3(0.36, 0.36, 0.36)
-			mini.mesh = bx
-			mini.position = Vector3(0.0, 0.18, 0.0)
-			var mm: StandardMaterial3D = StandardMaterial3D.new()
-			mm.albedo_color = Color("#20d6cc") if out_blue else Color("#f25341")
-			mm.emission_enabled = true
-			mm.emission = mm.albedo_color
-			mm.emission_energy_multiplier = 0.85
-			mini.material_override = mm
-			mk.add_child(mini)
-		elif not valid or absi(PuzzleEngine.tile_height(state, 0, around) - PuzzleEngine.tile_height(state, 1, gate_i)) > 1:
-			# Blocked X sign outside door
-			var bar_m: StandardMaterial3D = StandardMaterial3D.new()
-			bar_m.albedo_color = Color("#7a4427")
-			for rot_y in [45.0, -45.0]:
-				var bar: MeshInstance3D = MeshInstance3D.new()
-				var bb: BoxMesh = BoxMesh.new()
-				bb.size = Vector3(0.34, 0.05, 0.07)
-				bar.mesh = bb
-				bar.rotation_degrees = Vector3(0, rot_y, 0)
-				bar.material_override = bar_m
-				mk.add_child(bar)
-		elif (ext["portals"] as Array).has(around):
-			var ring_m: MeshInstance3D = MeshInstance3D.new()
-			var tor: TorusMesh = TorusMesh.new()
-			tor.inner_radius = 0.12
-			tor.outer_radius = 0.22
-			ring_m.mesh = tor
-			var pm: StandardMaterial3D = StandardMaterial3D.new()
-			pm.albedo_color = Color("#9b7dff")
-			pm.emission_enabled = true
-			pm.emission = Color("#b59cff")
-			pm.emission_energy_multiplier = 0.95
-			ring_m.material_override = pm
-			mk.add_child(ring_m)
+func _tint_sills(state: Dictionary, reveal: float, before: Dictionary = {}, progress: float = 1.0) -> void:
+	for d: int in _sill_edges:
+		var finish := _sill_edges[d].material_override as StandardMaterial3D
+		var tint := CourtyardFrame.FOAM
+		if reveal > 0.0:
+			tint = _outside_tint(state, d)
+			if not before.is_empty() and progress < 1.0:
+				tint = _outside_tint(before, d).lerp(tint, progress)
+			tint = CourtyardFrame.FOAM.lerp(tint, reveal)
+		if finish.albedo_color != tint:
+			finish.albedo_color = tint
 
-	# Show drive arrows only on walls that can actually drive right now
-	for d_k in _drive_arrows.keys():
-		var d: int = int(d_k)
-		var arr: Node3D = _drive_arrows[d]
-		var can_drive: bool = not PuzzleEngine.drive_target(state, d).has("error")
-		var rim_i: int = PuzzleEngine.rim_cell(inner, d)
-		arr.visible = can_drive and not _is_win
-		if arr.visible:
-			var active: bool = (int(inner["p"]) == rim_i)
-			arr.scale = Vector3(1.22, 1.22, 1.22) if active else Vector3(0.88, 0.88, 0.88)
+
+func _update_drive_arrows(state: Dictionary) -> void:
+	var inner: Dictionary = state.worlds[1]
+	# One arrow per possible push from the cat's feet. A corner may
+	# offer two choices. The teal threshold itself never gets an arrow.
+	for d: int in _drive_arrows:
+		var arrow: Node3D = _drive_arrows[d]
+		arrow.visible = not _is_win and PuzzleEngine.is_solid_wall(state, inner.p, d) \
+				and not PuzzleEngine.drive_target(state, d).has("error")
+		if arrow.visible:
+			var normal := Vector3(PuzzleEngine.DX[d], 0, PuzzleEngine.DY[d])
+			arrow.position = cell_to_local(inner, inner.p) + normal * 0.98 + Vector3.UP * 0.52
 
 
 func _update_tactical_previews(state: Dictionary, m: Dictionary) -> void:
@@ -1218,24 +1373,30 @@ func _update_tactical_previews(state: Dictionary, m: Dictionary) -> void:
 		var adj: int = PuzzleEngine.neighbor(m, p_i, d)
 		if adj < 0:
 			continue
-		if not (adj == int(m["b"]) or adj == int(m["bomb"]) or int(m["c"][adj]) > 0):
+		if not (adj == int(m["b"]) or adj == int(m["bomb"]) or adj == int(m.gold) or int(m["c"][adj]) > 0):
 			continue
 		var op: Dictionary = PuzzleEngine.command_for(state, PuzzleEngine.DIRS.substr(d, 1))
 		if op.has("error"):
 			continue
-		# 3x3 Bomb Blast Forecast glow ring on rocks that will shatter!
-		if op.has("blast"):
+		# Show the exact local area that will change before the player commits.
+		if op.has("blast") and int(op.blast.layer) == layer_index:
 			var bl: Dictionary = op["blast"]
-			for r_cell in bl["rocks"]:
-				var mk: MeshInstance3D = MeshInstance3D.new()
-				var tor: TorusMesh = TorusMesh.new()
-				tor.inner_radius = 0.42
-				tor.outer_radius = 0.50
-				mk.mesh = tor
-				mk.position = cell_to_local(m, int(r_cell)) + Vector3(0.0, 0.08, 0.0)
-				var rm: StandardMaterial3D = StandardMaterial3D.new()
-				rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				rm.albedo_color = Color("#ff8f3a")
+			var rm := StandardMaterial3D.new()
+			rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			rm.albedo_color = Color("#ffc571")
+			var tor := TorusMesh.new()
+			tor.inner_radius = 0.322
+			tor.outer_radius = 0.364
+			tor.rings = 20
+			tor.ring_segments = 6
+			for r_cell in bl.fires + bl.lowered:
+				var flame: bool = bl.fires.has(r_cell)
+				var mk := MeshInstance3D.new()
+				mk.mesh = tor if flame else TabletopMesh.fuse_band()
+				mk.position = cell_to_local(m, int(r_cell), bl.height)
+				if flame:
+					mk.position.y += 0.986
+				mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				mk.material_override = rm
 				overlay_root.add_child(mk)
 				_preview_markers.append(mk)
@@ -1263,13 +1424,17 @@ func _update_tactical_previews(state: Dictionary, m: Dictionary) -> void:
 						chev.material_override = im_chev
 						overlay_root.add_child(chev)
 						_preview_markers.append(chev)
-				if int(m["c"][end_i]) != -3:
+				if not op.has("blast"):
 					var mk2: MeshInstance3D = MeshInstance3D.new()
 					var tor2: TorusMesh = TorusMesh.new()
 					tor2.inner_radius = 0.30
 					tor2.outer_radius = 0.42
 					mk2.mesh = tor2
-					mk2.position = cell_to_local(m, end_i) + Vector3(0.0, 0.048, 0.0)
+					var landing := end_i
+					if op.has("warp") and op.warp.entrance == end_i and op.warp.kind == last_mv.kind:
+						landing = int(op.warp.exit)
+					var offset := 0.99 if last_mv.get("stack", false) else 0.048
+					mk2.position = cell_to_local(m, landing) + Vector3.UP * offset
 					var im: StandardMaterial3D = StandardMaterial3D.new()
 					im.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 					im.albedo_color = Color("#e0ffff")
@@ -1278,24 +1443,45 @@ func _update_tactical_previews(state: Dictionary, m: Dictionary) -> void:
 					_preview_markers.append(mk2)
 
 
+# Pool entries can finish cooling while the player is already moving.
+# They are visual only and never become a collision or an undo record.
+func finish_quenching(resolved: Dictionary) -> void:
+	if bool(GameData.prefs["reduced"]):
+		return
+	if nested_board != null:
+		nested_board.finish_quenching(resolved)
+	var cells: Array = resolved["worlds"][layer_index]["c"]
+	for i in _fire_nodes:
+		var rec: Dictionary = _fire_nodes[i]
+		if rec["node"].visible and int(cells[i]) == -1 and not _quench_tails.has(i):
+			_quench_tails[i] = float(rec["mat"].get_shader_parameter("quench_t"))
+
+
+func clear_quench_tails() -> void:
+	if _shadow_flow != null:
+		_shadow_flow.multimesh.visible_instance_count = 0
+	if nested_board != null:
+		nested_board.clear_quench_tails()
+	for i in _quench_tails:
+		_fire_nodes[i]["node"].visible = false
+	_quench_tails.clear()
+
+
 func _process(delta: float) -> void:
+	if not _quench_tails.is_empty():
+		for i in _quench_tails.keys():
+			var t: float = _quench_tails[i] + delta / 0.135
+			var rec: Dictionary = _fire_nodes[i]
+			if t >= 1.0 or bool(GameData.prefs["reduced"]):
+				rec["node"].visible = false
+				_quench_tails.erase(i)
+			else:
+				rec["mat"].set_shader_parameter("quench_t", t)
+				rec["node"].scale = Vector3.ONE * (1.0 - t * t)
+				_quench_tails[i] = t
 	if bool(GameData.prefs["reduced"]):
 		return
 	_clock += delta
-
-	# Smooth SpringBud idle breathing, leaf sway, facing turn, and victory bounce!
-	if _bud_node != null and _bud_node.visible:
-		_current_facing_yaw = lerp_angle(_current_facing_yaw, _last_facing_yaw, clampf(delta * 14.0, 0.0, 1.0))
-		_bud_node.rotation.y = _current_facing_yaw
-		var breathe: float = sin(_clock * 2.8) * 0.032
-		if _is_win:
-			var win_hop: float = absf(sin(_clock * 5.2)) * 0.20
-			_bud_node.position.y = cell_to_local(_state["worlds"][layer_index], int(_state["worlds"][layer_index]["p"])).y + win_hop
-		if _bud_leaf_l != null:
-			_bud_leaf_l.rotation.z = sin(_clock * 3.1) * 0.14
-		if _bud_leaf_r != null:
-			_bud_leaf_r.rotation.z = -sin(_clock * 3.1 + 0.6) * 0.14
-		_bud_node.scale.y = 1.0 + breathe
 
 	# Gentle mirror prism spin & bob
 	if _mirror_node != null and _mirror_node.visible:

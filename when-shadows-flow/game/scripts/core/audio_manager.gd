@@ -44,6 +44,7 @@ func _ready() -> void:
 		if ResourceLoader.exists(path):
 			_sfx_streams[key] = load(path)
 
+	_sfx_streams["blast"] = preload("res://assets/audio/sfx/blast.wav")
 	apply_volume_settings()
 	GameData.settings_changed.connect(apply_volume_settings)
 
@@ -147,7 +148,10 @@ func play_sfx(event_name: String, combo_index: int = 1) -> void:
 	var player: AudioStreamPlayer = _sfx_pool[_pool_cursor]
 	_pool_cursor = (_pool_cursor + 1) % _sfx_pool.size()
 	player.stream = _sfx_streams[key]
-	if key == "step" or key == "tap":
+	player.volume_db = -2.0 if key == "blast" else (-8.0 if key == "crumble" else 0.0)
+	if key == "crumble":
+		player.pitch_scale = 0.82
+	elif key == "step" or key == "tap":
 		player.pitch_scale = randf_range(0.96, 1.04)
 	elif event_name == "wave":
 		player.pitch_scale = 1.0 + clampf(float(combo_index - 1) * 0.035, 0.0, 0.21)

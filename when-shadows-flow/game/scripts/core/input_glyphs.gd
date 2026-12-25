@@ -5,6 +5,7 @@ extends Node
 ## provides context-sensitive PC/Gamepad prompt strings, and triggers tuned controller haptics.
 
 signal device_changed(is_gamepad: bool, style: String)
+signal active_pad_lost
 
 var using_gamepad: bool = false
 var pad_style: String = "xbox" # "xbox", "ps", "nintendo"
@@ -14,25 +15,36 @@ var active_joy_id: int = 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var pads: PackedInt32Array = Input.get_connected_joypads()
-	if pads.size() > 0:
-		active_joy_id = pads[0]
-		_detect_style(active_joy_id)
+	if not pads.is_empty():
+		select_pad(pads[0])
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if connected:
-		active_joy_id = device
-		_detect_style(device)
-	else:
-		var pads: PackedInt32Array = Input.get_connected_joypads()
-		if pads.is_empty():
-			if using_gamepad:
-				using_gamepad = false
-				device_changed.emit(false, pad_style)
-		else:
-			active_joy_id = pads[0]
-			_detect_style(active_joy_id)
+		if not using_gamepad:
+			select_pad(device)
+		return
+	if device != active_joy_id:
+		return
+	active_pad_lost.emit()
+	var pads: PackedInt32Array = Input.get_connected_joypads()
+	pads.erase(device)
+	if using_gamepad and not pads.is_empty():
+		select_pad(pads[0])
+	elif using_gamepad:
+		using_gamepad = false
+		device_changed.emit(false, pad_style)
+
+
+func select_pad(device: int) -> void:
+	var previous: String = pad_style
+	var changed: bool = not using_gamepad or active_joy_id != device
+	active_joy_id = device
+	_detect_style(device)
+	using_gamepad = true
+	if changed or pad_style != previous:
+		device_changed.emit(true, pad_style)
 
 
 func _detect_style(device: int) -> void:
@@ -46,27 +58,13 @@ func _detect_style(device: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
-		active_joy_id = event.device
-		_detect_style(event.device)
-		if not using_gamepad:
-			using_gamepad = true
-			device_changed.emit(true, pad_style)
-	elif event is InputEventJoypadMotion:
-		if absf((event as InputEventJoypadMotion).axis_value) > 0.35:
-			active_joy_id = event.device
-			_detect_style(event.device)
-			if not using_gamepad:
-				using_gamepad = true
-				device_changed.emit(true, pad_style)
-	elif event is InputEventKey and (event as InputEventKey).pressed:
-		if using_gamepad:
-			using_gamepad = false
-			device_changed.emit(false, pad_style)
-	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-		if using_gamepad:
-			using_gamepad = false
-			device_changed.emit(false, pad_style)
+	if event is InputEventJoypadButton and event.pressed:
+		select_pad(event.device)
+	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.35:
+		select_pad(event.device)
+	elif (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed() and using_gamepad:
+		using_gamepad = false
+		device_changed.emit(false, pad_style)
 
 
 func glyph(action_id: String) -> String:
