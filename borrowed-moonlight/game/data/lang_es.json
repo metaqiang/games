@@ -1,0 +1,687 @@
+{
+  "levels": [
+    [
+      "Reinicio de la bomba",
+      "Empuja el cristal junto al fuego. Las llamas unidas se apagan.",
+      "Cuando se apaga una llama, puedes pisar la casilla que ocupaba.",
+      "Empuja el cristal dos casillas a la derecha para apagar las llamas de arriba. Ponte en la casilla libre justo encima del cristal y empújalo una casilla hacia abajo."
+    ],
+    [
+      "Acueducto elevado",
+      "Puedes empujar ambas llamas a la vez. La sombra de agua las apaga.",
+      "A la izquierda de las llamas hay sitio justo para una gata.",
+      "Sube dos casillas, ve dos a la izquierda y sube una más. Empuja dos veces a la derecha hasta que la primera llama toque la sombra de agua."
+    ],
+    [
+      "Cambio de órbita",
+      "Al girar el tablero, la luz lunar mantiene su dirección.",
+      "Lleva el cristal al extremo derecho de la plataforma. ¿En qué dos direcciones hay fuego a dos casillas?",
+      "Sube una casilla y empuja el cristal una a la derecha. Gira el tablero dos veces en sentido horario. En cada giro, la sombra caerá sobre un fuego distinto."
+    ],
+    [
+      "Baja presión",
+      "En llano no hay sombra. La luz baja un nivel por casilla. Solo apaga el fuego donde cae.",
+      "Antes de bajar el cristal, usa su sombra para apagar el fuego que está a dos casillas.",
+      "Apaga primero las llamas lejanas. Lleva el cristal por la cresta y bájalo un piso para acercar la sombra una casilla."
+    ],
+    [
+      "Confluencia",
+      "Puedes colocar un fuego antes de apagar el otro.",
+      "Antes de girar, mira dos casillas a la izquierda del cristal.",
+      "Empuja la llama de arriba una casilla hacia abajo y las dos de abajo juntas dos casillas a la derecha. Gira una vez en sentido antihorario."
+    ],
+    [
+      "Cámara fría",
+      "Los bloques resbalan en el hielo. La gata puede parar donde quiera.",
+      "Cuando el cristal se desliza, ¿puede el gato girar a mitad del hielo?",
+      "Empuja el cristal a la derecha. Camina sobre el hielo y colócate encima del cristal. Empújalo hacia abajo y gira una vez a la derecha."
+    ],
+    [
+      "Flujo inverso",
+      "Una llama que se desliza se detiene al chocar con otra.",
+      "¿Dónde frenará la llama del fondo a la que se desliza?",
+      "Desliza la llama hacia arriba. Ve a su izquierda y empújala a la derecha hasta la otra."
+    ],
+    [
+      "Circuitos en paralelo",
+      "Si el rayo choca con un escalón o un bloque, no ilumina lo que hay detrás.",
+      "¿Puedes hacer que la sombra de una llama caiga sobre el cristal de abajo?",
+      "Empuja la fila de arriba a la izquierda para que la sombra del fuego caiga sobre el cristal. Lleva las demás llamas a la sombra del agua una a una."
+    ],
+    [
+      "Antes del apagón",
+      "Un cristal, fuego en ambas orillas.",
+      "Al apagar las llamas de abajo podrás cruzar. Deja el cristal ahí. ¿Qué podría proyectar una sombra de vuelta al cristal?",
+      "Empuja el cristal una casilla a la derecha. Su sombra apagará las llamas de abajo. Cruza y empuja la llama superior una casilla a la izquierda desde la derecha. Gira el tablero una vez en sentido antihorario para que su sombra cruce el hueco y caiga sobre el cristal."
+    ],
+    [
+      "Barrio plegado",
+      "La gata y los bloques pasan por las aberturas del patio.",
+      "La puerta de arriba está alineada con la sombra del agua.",
+      "Empuja la llama una casilla a la izquierda. Colócate debajo y empújala hacia arriba hasta la sombra."
+    ],
+    [
+      "Nueve en una línea",
+      "En el patio, la sombra de agua cae en el centro.",
+      "Las llamas de fuera llegan hasta la puerta izquierda. ¿Dónde puedes iniciar la reacción en cadena dentro del patio?",
+      "Empuja la llama de arriba a la derecha una casilla a la izquierda. Ve a la puerta superior y empújala hacia abajo hasta el centro. El agua saldrá por la puerta izquierda."
+    ],
+    [
+      "Repetidor móvil",
+      "Con la llama en el centro, ¿a cuántas casillas queda la sombra de agua?",
+      "¿Por qué puerta puedes empujar la llama hasta el centro?",
+      "Entra por arriba, empuja la llama al centro y luego empuja dos veces la pared derecha."
+    ],
+    [
+      "Relevo en la esquina",
+      "El cristal puede entrar por una puerta y salir por otra.",
+      "¿Qué casilla debes liberar para pasar por arriba?",
+      "Empuja cuatro veces a la derecha. Rodea por arriba y empuja a la izquierda. Desde arriba empuja tres veces hacia abajo y gira en sentido antihorario."
+    ],
+    [
+      "Cápsula de enlace",
+      "Tres fuegos, dos puntos para atrapar sus sombras.",
+      "¿Qué dos sombras alcanzan la misma casilla antes de bajar?",
+      "Entra y empuja hacia arriba desde la esquina superior izquierda y a la izquierda desde la inferior izquierda. Ve abajo a la derecha y gira en sentido horario. Empuja a la derecha, abajo dos veces y a la derecha. Da media vuelta."
+    ],
+    [
+      "Punto ciego",
+      "Une el fuego de la puerta con el del centro.",
+      "¿Puedes unir las llamas a ambos lados de la puerta derecha justo cuando la sombra de agua llega al centro?",
+      "Empuja el fuego por la puerta izquierda hasta el centro. Desde abajo a la derecha, empuja el otro fuego hacia arriba hasta la puerta derecha. Desde la esquina superior izquierda, empuja el muro dos veces hacia arriba."
+    ],
+    [
+      "Expulsión del núcleo",
+      "Recibe la sombra del fuego en el centro antes de sacar el cristal.",
+      "Cuando la sombra de fuego llega al centro, ¿qué queda frente a la puerta derecha?",
+      "Entra por arriba y empuja el cristal al centro. Desde la esquina superior izquierda, empuja el muro dos veces hacia arriba. Vuelve a la izquierda del cristal y empújalo a la derecha hasta que cruce el hielo. Gira el tablero media vuelta."
+    ],
+    [
+      "Callejón de servicio",
+      "Abre paso con el cristal de la puerta y llévalo al centro para recoger una sombra.",
+      "¿Puedes ponerte detrás del cristal desde fuera del patio?",
+      "Entra y, desde la esquina inferior derecha, empuja los muros tres casillas a la derecha y tres hacia abajo. Sal por abajo y rodea el patio hasta la puerta derecha. Empuja el cristal dos casillas a la izquierda y gira el tablero a la derecha."
+    ],
+    [
+      "Carga completa",
+      "Empuja el patio hacia la llama para recogerla. Luego atrapa la sombra del agua.",
+      "Cuando la sombra de agua llegue al centro, ¿por qué puerta podrá llegar el agua al fuego exterior?",
+      "Da un paso a la derecha y empuja el patio hacia arriba para recoger la llama. Entra por la derecha y empuja una llama al centro. Desde abajo a la derecha, empuja el muro hasta abajo y luego una vez a la derecha. Empuja la llama inferior una casilla a la izquierda y gira el tablero a la derecha."
+    ],
+    [
+      "Puente de luz",
+      "Sobre un hueco, la sombra de agua forma un puente.",
+      "Lleva la sombra hasta los remaches de latón. ¿Dónde puede caer después de cruzar?",
+      "Empuja el cristal una casilla a la derecha. Vuelve a la izquierda, baja y cruza. Sube la llama una casilla y gira una vez a la derecha."
+    ],
+    [
+      "Puente retráctil",
+      "Gira para formar el puente. Al cruzar, podrás acortar la sombra.",
+      "¿En qué escalón alcanza la sombra solo una casilla?",
+      "Gira una vez en sentido antihorario. Cruza el puente y sube a la plataforma. Empuja el cristal un nivel hacia abajo para que su sombra se acorte y caiga sobre la llama."
+    ],
+    [
+      "Curva en el hielo",
+      "El puente de sombra ocupa una casilla. ¿Hacia dónde puedes empujar desde ahí?",
+      "La llama ya está cerca del cristal. ¿Por qué alejarla primero? Mira las dos pistas de hielo junto al puente.",
+      "Rodéala por arriba y empújala hacia abajo hasta el puente. Desde el puente, empújala a la derecha. Sitúate debajo y empújala hacia arriba por la última pista de hielo. Gira el tablero una vez en sentido horario."
+    ],
+    [
+      "Enlace ascendente",
+      "La sombra de agua forma un puente. ¿Y la de fuego?",
+      "Cruza y devuelve primero la sombra del fuego de la cima.",
+      "Empuja el cristal a la derecha para formar el puente. Cruza y sube. Empuja la llama una casilla a la izquierda para proyectar su sombra en el cristal. Gira a la derecha para apagar la llama inferior."
+    ],
+    [
+      "Cables cruzados",
+      "Una placa de hielo, dos direcciones. ¿Qué deslizas primero?",
+      "¿Puedes abrirle paso al gato si empujas la llama hacia el cristal?",
+      "Empuja la llama dos veces hacia abajo. Mueve el cristal una casilla a la izquierda, colócate debajo y empújalo dos veces hacia arriba. Gira una vez en sentido horario."
+    ],
+    [
+      "Luz de freno",
+      "Para que la llama se apague, debe detenerse en la sombra de agua. No basta con pasar por encima.",
+      "La sombra de agua cae en mitad de la pista de hielo. ¿Qué podría frenar la llama justo ahí?",
+      "Empuja la llama de abajo a la derecha dos casillas hacia arriba para que quede justo a la derecha de la sombra. Vuelve por la izquierda y empuja la otra llama hacia la derecha sobre el hielo."
+    ],
+    [
+      "Transbordo aéreo",
+      "Un cristal, dos huecos.",
+      "Los puentes no tienen por qué existir a la vez. ¿Dónde puedes cambiar de puente?",
+      "Cruza el primer puente. Gira el tablero a la derecha ante el segundo hueco y cruza. Empuja la llama más cercana una casilla hacia arriba. Colócate debajo de la otra y empújala dos casillas hacia arriba. Cuando se toquen, gira otra vez a la derecha."
+    ],
+    [
+      "Conducto de retorno",
+      "Recorre el mismo hielo en ambos sentidos",
+      "Hay espacio a ambos lados de la cresta. ¿Cómo te pondrás detrás del cristal una vez que se deslice?",
+      "A la ida, usa el cristal y su sombra. Rodea el cristal por las casillas libres y mándalo de vuelta para la caída."
+    ],
+    [
+      "Última entrega",
+      "Un puente, dos cruces.",
+      "Con los dos fuegos en su sitio, ¿quién necesitará el puente?",
+      "Empuja el cristal una casilla a la derecha y cruza. Empuja el fuego de arriba hacia la izquierda, sobre el hielo, y el de abajo hacia arriba. Vuelve por el puente, empuja el cristal otra casilla a la derecha y gira en sentido horario."
+    ],
+    [
+      "Expreso violeta",
+      "El gato y los bloques entran por un aro violeta y salen por el otro.",
+      "Desde el otro portal, ¿quién puede apagar el fuego al otro lado del agua?",
+      "Deja espacio para ponerte junto al cristal antes de enviarlo al portal."
+    ],
+    [
+      "Billete de vuelta",
+      "¿Quién hará el viaje de vuelta?",
+      "El cristal espera en el portal. ¿Qué podría volver de la otra orilla?",
+      "La llama está alineada con el portal lejano. ¿Desde qué lado puedes mandarla de vuelta?"
+    ],
+    [
+      "Reparar el enlace",
+      "Envía al otro lado la llama que falta",
+      "¿Cuánto espacio separa los dos grupos de la otra orilla?",
+      "Un bloque de fuego podría unir los grupos junto al aro. ¿Dónde debería caer la sombra?"
+    ],
+    [
+      "Línea directa",
+      "Prueba la otra puerta",
+      "Mira atrás desde el portal. ¿Qué puerta está alineada con él?",
+      "Sigue la fila de casillas que lleva al aro tras la puerta. ¿Cuántas llamas podría alcanzar allí el cristal?"
+    ],
+    [
+      "Túnel de fibra",
+      "Tras el portal, la sombra avanza otra casilla en línea recta.",
+      "Fíjate en los dos fuegos junto a la salida. ¿Desde qué dos direcciones debe entrar la sombra en el aro?",
+      "Desde lo alto, proyecta la sombra al aro que está a dos casillas. Baja el cristal un nivel y apunta al aro desde una casilla contigua, en otra dirección."
+    ],
+    [
+      "Despeja la salida",
+      "La sombra del agua forma un puente sobre el vacío. Túrnate con ella para cruzar el portal.",
+      "¿Puede salir la sombra si el gato sigue en el aro?",
+      "Empuja el cristal una casilla a la izquierda. Pasa por el portal y apártate a la izquierda. Cruza el puente, empuja la llama aislada una casilla hacia arriba y gira el tablero."
+    ],
+    [
+      "Paso por turnos",
+      "Cruza el aro tras el fuego y antes de su sombra",
+      "Cuando una llama cruce el aro, ¿dónde podrá proyectar su sombra el fuego alto?",
+      "Tras el cruce, una casilla junto a la salida puede recibir la sombra de las llamas altas. ¿Cómo puede llegar allí el cristal?"
+    ],
+    [
+      "Búfer desbordado",
+      "Deja libre el regreso por el aro",
+      "¿Dónde cae la sombra que viene de lo alto?",
+      "Al salir del portal, la sombra avanza una casilla más en la misma dirección."
+    ],
+    [
+      "Doble ruta",
+      "Un faro necesita el aro y el otro, hielo",
+      "¿Qué faro lejano puede proyectar su sombra al otro lado del vacío?",
+      "Despeja la casilla junto al aro y atrapa la sombra que lo atraviesa. Para el otro faro, ve al hielo de la costa y desliza el cristal hacia la plataforma."
+    ],
+    [
+      "Muelle de doble frecuencia",
+      "Cristal a la izquierda, reflejo a la derecha.",
+      "¿Hacia dónde debes empujar el cristal para que el reflejo baje por el otro muelle?",
+      "Empuja el cristal una casilla a la izquierda. Rodéalo por la izquierda y devuélvelo a su sitio. Desde abajo, empújalo dos casillas hacia arriba. Gira el tablero a la derecha para que la sombra del fuego caiga sobre el cristal."
+    ],
+    [
+      "Carga inversa",
+      "Acerca la puerta a la llama atrapada para meterla en el patio.",
+      "La puerta recoge una llama. ¿Puede el muro empujar la siguiente hasta el reflejo?",
+      "Empuja el patio hacia arriba para recoger la llama y luego tres casillas a la derecha. Entra por arriba y lleva la llama al centro. Ponte a su izquierda y empújala por la puerta derecha hasta la sombra de agua."
+    ],
+    [
+      "Vía de carga",
+      "Mueve el patio para cargar la llama y llévala bajo la sombra de agua.",
+      "¿Dónde pondrías las dos llamas de fuera para unir las del patio?",
+      "Empuja el patio dos casillas a la derecha, más allá de la sombra. Ponte debajo de las dos llamas y empuja tres veces hacia arriba. Desde dentro, empuja la pared izquierda para volver a la sombra."
+    ],
+    [
+      "Triple suministro",
+      "Usa el mismo punto de caída para apagar el fuego fuera del patio y luego dentro.",
+      "¿Detrás de qué llama te deja el anillo violeta?",
+      "Capta la sombra de arriba. Cruza el anillo, empuja la llama a la sombra de agua y lleva el patio a esa casilla."
+    ],
+    [
+      "Salida frigorífica",
+      "Desliza la llama por el hielo para que salga por la puerta lateral.",
+      "Con la llama en la puerta, ¿puedes mover la puerta junto al anillo?",
+      "Cruza el anillo y entra por la derecha. Rodea la llama por arriba y deslízala a la derecha hasta la puerta. Pisa el hielo, empuja la pared inferior hacia abajo, vuelve a subir y empuja la llama al anillo."
+    ],
+    [
+      "Doble suministro",
+      "Desde el centro, el agua puede seguir las llamas y salir por ambas puertas.",
+      "Antes de que la sombra de agua llegue al centro, forma una fila de llamas entre las puertas laterales.",
+      "Mueve el cristal una casilla a la derecha. Entra por arriba. Desde la esquina superior derecha avanza tres veces a la derecha. Baja cada llama lateral una casilla. Sube desde la esquina superior izquierda."
+    ],
+    [
+      "Traslado de cápsula",
+      "Empuja una pared desde dentro para que todo el patio cruce el anillo violeta con el cristal.",
+      "Cuando el reflejo toca el fuego en la esquina opuesta, ¿desde cuántas direcciones llegan sombras al cristal?",
+      "Mueve el patio dos veces a la izquierda para cruzar el anillo. Desplaza el cristal y luego el patio una casilla a la derecha. Saca el cristal por la derecha y gira dos veces en sentido antihorario."
+    ],
+    [
+      "Enlace entre barrios",
+      "¿Qué llama debes apagar antes de que parta el patio?",
+      "¿Puede llegar la sombra de esta orilla al centro del patio?",
+      "Capta la sombra en el centro. Deja el cristal en la puerta que da al fuego y apaga el fuego cercano. Cruza con el patio. Apaga el fuego junto a la salida y sigue el camino despejado."
+    ],
+    [
+      "Turno nocturno",
+      "Saca el cristal del patio y cruza a la otra orilla para empujar la llama sobre el hielo.",
+      "¿Qué puerta permite una sombra de dos casillas?",
+      "Centra el cristal y sácalo por abajo. Gira una vez en sentido antihorario para abrir el paso al anillo. Cruza y empuja el fuego al hielo."
+    ],
+    [
+      "Caché óptica",
+      "Al girar queda una sombra de agua. Mover el cristal la borra.",
+      "Haz que la sombra del fuego toque el rastro.",
+      "Elige dónde dejar la huella de agua."
+    ],
+    [
+      "Copia sin conexión",
+      "La sombra de agua forma un puente. Su rastro no se mueve.",
+      "Tras cruzar, busca el rastro junto al hielo.",
+      "Desliza la llama por el hielo hasta unirla a las otras dos. Gira hasta que su sombra toque el rastro que dejaste antes de cruzar."
+    ],
+    [
+      "Solo lectura",
+      "Gira sin mover el cristal para atrapar otra sombra.",
+      "Haz que la sombra del fuego toque el rastro.",
+      "Elige dónde dejar la huella de agua."
+    ],
+    [
+      "Un pulso después",
+      "La gota repite tu último paso. Los giros no cuentan.",
+      "¿Dónde cae la sombra que viene de lo alto?",
+      "La gota imita el último paso que lograste dar. ¿Qué dirección queda pendiente?"
+    ],
+    [
+      "Sincronía remota",
+      "Puedes apagar las dos orillas a la vez.",
+      "Una vez que la gota cruce el aro, ¿qué paso servirá en ambas orillas?",
+      "Guía la gota hasta la llama inferior derecha y luego al aro. Empuja la llama hacia arriba hasta la sombra de agua justo cuando la gota toque la última llama de la otra orilla."
+    ],
+    [
+      "Rastro en la salida",
+      "¿Dónde cae la sombra tras cruzar el aro?",
+      "Al girar, el agua deja un rastro en una casilla libre. Mover el cristal lo borra.",
+      "Haz que la sombra del fuego toque el rastro."
+    ],
+    [
+      "Tres frecuencias",
+      "Gira sin mover el cristal para atrapar otra sombra.",
+      "Elige dónde dejar la huella de agua.",
+      "Haz que la sombra del fuego toque el rastro."
+    ],
+    [
+      "Proxy inferior",
+      "La gota no sube escalones. Las llamas pueden bajar por el hielo.",
+      "¿Puedes acercar a la gota la llama que no alcanza?",
+      "Apaga las llamas de abajo con la sombra del cristal. Desliza la de arriba por el hielo hasta la otra orilla. Guía la gota desde la orilla sur hasta el final del hielo y luego hacia el norte."
+    ],
+    [
+      "Dos hilos",
+      "La gota va un paso por detrás. La sombra de agua se queda en su sitio.",
+      "Cuando el cristal sale del patio, ¿cuántos pasos le faltan a la gota de la orilla norte?",
+      "Empuja el cristal fuera del patio y sal tras él por la abertura. Cuando la gota llegue a las llamas del norte, gira el tablero dos veces para apagar las del este con la sombra nueva y el rastro de la anterior."
+    ],
+    [
+      "Lanzadera de luz",
+      "Al girar, el puente de borde dorado lleva a la gata.",
+      "Sube al puente y gira hacia los remaches dorados.",
+      "Cruza y alinea la llama con el cristal. Gira desde la orilla para que la sombra de agua caiga sobre la llama."
+    ],
+    [
+      "Muelle trasero",
+      "¿Dónde debe estar el cristal para unir los dos muelles?",
+      "Los muelles forman un ángulo recto con el cristal en el vértice.",
+      "Empuja el cristal una casilla a la izquierda. Baja hasta el muelle, sube al puente y gira una vez en sentido antihorario. En la otra orilla, ponte detrás del cristal y empújalo al nivel inferior, hasta la sombra de fuego."
+    ],
+    [
+      "Relevo insular",
+      "Puedes empujar desde el puente. ¿Quién cruza primero el aro?",
+      "Si una llama bloquea la salida, el gato no podrá pasar.",
+      "Cruza en el puente y empuja la llama al hielo. Pasa por el aro y junta la llama central con la de la esquina. Regresa por el aro, empuja la primera llama al aro y gira el tablero."
+    ],
+    [
+      "Enlace circular",
+      "El gato y la sombra de agua pueden usar los mismos aros.",
+      "La sombra cae una casilla más allá de la salida.",
+      "Cruza el puente y pasa por el aro. Desde el camino exterior, empuja las dos llamas una casilla hacia la salida, de una en una. Gira para que la sombra de agua caiga junto a la salida."
+    ],
+    [
+      "Ida y vuelta",
+      "La llama usa el aro. El gato tiene otra ruta.",
+      "Tras enviar la llama, vuelve al muelle.",
+      "Acércate a la llama suelta y empújala por el aro. Vuelve al puente y gira dos veces. Empuja las dos llamas a la vez y vuelve a girar."
+    ],
+    [
+      "Andén elevado",
+      "Quédate en el puente en la primera parada.",
+      "¿Recuerdas la sombra de fuego junto a la primera parada?",
+      "Gira dos veces en el puente. Rodea la llama solitaria y empújala junto al cristal. Sigue en esa dirección y empuja el cristal por el borde. Da media vuelta para atrapar la sombra de fuego."
+    ],
+    [
+      "Puerto ocupado",
+      "Si la llama tapa la salida, puedes pisar el aro.",
+      "Aparta la llama para volver a abrir el paso.",
+      "Desde el puente, desliza la llama hasta el aro. Pisa el aro bloqueado y rodea la orilla. Despeja la salida, vuelve por el aro y empuja la fila hasta la sombra."
+    ],
+    [
+      "Anillo exterior",
+      "Trae el puente dorado a tu orilla y viaja hasta los aros.",
+      "En el primer empujón, mueve las dos llamas juntas.",
+      "Viaja dos veces y empuja la fila una casilla. Usa los aros para empujar de lado la llama más cercana. Vuelve por los aros y coloca la otra a su lado."
+    ],
+    [
+      "Cambio manual",
+      "Solo el gato puede cruzar el puente.",
+      "Mueve el cristal en lo alto para que la sombra cubra el hueco.",
+      "Gira desde la orilla para que el puente vuelva a ser una sombra y apague el fuego."
+    ],
+    [
+      "Voladura controlada",
+      "La bomba estalla una casilla antes del fuego o escalón. El terreno alto baja.",
+      "¿Dónde alcanza la explosión las dos llamas y la base del cristal?",
+      "Empuja la bomba una casilla hacia abajo. Ponte a su izquierda y empuja a la derecha hasta situarla entre las llamas. Empuja de nuevo para detonarla. Mueve el cristal una casilla a la derecha y otra arriba. Gira el tablero a la izquierda."
+    ],
+    [
+      "Nivelación explosiva",
+      "Al bajar el cristal un nivel, su sombra se acorta una casilla. Úsala para formar un puente.",
+      "¿Puedes bajar el cristal y apagar el fuego de la entrada del puente con una sola explosión?",
+      "Sube la bomba una casilla y empújala a la derecha contra el escalón bajo. La explosión en diagonal bajo el cristal despeja el puente. Cruza, empuja la llama una casilla hacia arriba y otra a la izquierda. Gira el tablero a la derecha."
+    ],
+    [
+      "Envío por el anillo",
+      "¿Quién puede cambiar de lado por el aro?",
+      "Hay fuego arriba y abajo del escalón. ¿Dónde alcanzará la explosión a ambos?",
+      "Cruza el aro izquierdo. Empuja la bomba una casilla a la izquierda y luego desde abajo hasta el aro izquierdo. Pisa el aro y empuja a la derecha hasta detonarla en el otro aro. Cruza de nuevo, mueve el cristal una casilla a la derecha y gira el tablero a la izquierda."
+    ],
+    [
+      "Mecha helada",
+      "Cada pista de hielo llega a una parte distinta del escalón.",
+      "¿Qué casillas deben estar al mismo nivel para empujar el cristal al aro violeta?",
+      "Mueve la bomba una casilla a la derecha y empújala hacia abajo por la pista derecha para bajar el aro y el acceso. Empuja el cristal una casilla arriba y gira para captar la sombra de fuego. Sube otra casilla y mételo en el aro desde la izquierda."
+    ],
+    [
+      "Última carga",
+      "Reserva la bomba para la llama junto al muro",
+      "¿Qué llama puede caer al suelo y cuál necesita la explosión?",
+      "Proyecta la sombra de la llama más baja junto al cristal. Empuja la de arriba a esa casilla. Guarda la bomba para la llama junto al muro."
+    ],
+    [
+      "Dirección espejo",
+      "Tanto el reflejo del cristal como la sombra de agua apagan el fuego.",
+      "¿Cómo bajar la llama que está sobre el reflejo y ambos pasos a la vez?",
+      "Empuja la bomba una vez a la derecha y dos hacia abajo para que estalle entre los muros. Empuja la llama que ha bajado hasta el reflejo y lleva la de la izquierda a la misma columna. Gira para captar también la sombra de fuego con el último empujón."
+    ],
+    [
+      "Capa por capa",
+      "Apaga y rebaja con una sola explosión",
+      "Dos llamas junto al muro están a distinta altura. ¿Cuál sobrevivirá a la explosión?",
+      "Desliza la bomba a la última casilla antes del muro. Una llama se apaga y la otra cae cerca del cristal. Luego haz avanzar el cristal."
+    ],
+    [
+      "Primero la señal",
+      "Envía la sombra de agua por el aro antes de la explosión",
+      "¿Qué sombra desaparecerá para siempre cuando caiga el cristal?",
+      "Acerca el cristal al aro y gira dos veces para enviar su sombra. Vuela el escalón desde un lado, capta las dos sombras de fuego y desliza el cristal por el hielo hasta el aro."
+    ],
+    [
+      "Barrio hundido",
+      "Mide la sombra tras la explosión",
+      "Solo tienes una bomba. ¿Desde dónde alcanzará tanto las llamas del suelo como la plataforma en llamas?",
+      "Sube la bomba una casilla. Colócate a su izquierda y empújala a la derecha contra el escalón. Capta la sombra más corta con el cristal, rodea la cresta y deslízalo hacia las dos llamas lejanas."
+    ],
+    [
+      "Freno lunar",
+      "Girar cambia el hielo lunar. Con luz resbala, a oscuras frena.",
+      "El cristal debe girar en el cruce. ¿Qué luna puede detenerlo justo ahí?",
+      "Empuja el cristal hacia arriba hasta el carril de hielo. Oscurece el hielo y desliza el cristal hasta el cruce. Vuelve a la orientación inicial para recoger la sombra de fuego. Empuja hacia abajo sobre la luna iluminada y gira el tablero a la izquierda."
+    ],
+    [
+      "Un solo cambio",
+      "Gira el tablero para cambiar el hielo lunar",
+      "Dos pistas se juntan en una curva. ¿Cuál exige pasos cortos y cuál un solo impulso largo?",
+      "Cruza por el aro violeta. Oscurece la curva y empuja el cristal más allá de la primera llama. Ilumina la recta para volver."
+    ],
+    [
+      "Reloj parado",
+      "El hielo lunar controla la llama. La gota solo sigue tus pasos.",
+      "Si la llama se desliza por el aro, ¿podrá la gota subir hasta ella?",
+      "Frena la llama en el hielo lunar oscuro. Baja por el río helado, rodea el cristal hasta quedar detrás de él y vuelve a subir. Deja que la gota y el cristal terminen juntos."
+    ],
+    [
+      "Anillo refrigerante",
+      "Una sombra, cuatro direcciones.",
+      "Mira alrededor del cristal. ¿En qué dos direcciones se forma un puente? ¿En cuáles se apaga el fuego?",
+      "Desliza una llama por el hielo hasta la otra. Déjalas encendidas. Gira sobre el puente dorado para cruzar. En la otra orilla, empuja la llama hasta la esquina y luego hacia el hielo. Con ambas parejas listas, gira dos veces."
+    ],
+    [
+      "Bloqueo de fase",
+      "El patio está un nivel por debajo de la pista de hielo.",
+      "La llama de la puerta está a una casilla del centro. ¿En qué media luna puedes parar el cristal para que su sombra llegue allí?",
+      "Prueba a empujar la llama al centro. Sal y ponte por encima del cristal. Antes de empujarlo, gira para oscurecer el hielo lunar y dirigir la sombra hacia el patio. Empújalo por el hielo y se detendrá en la bifurcación. Desde allí, llévalo a la media luna junto al patio. Quedan dos fuegos en la pista superior."
+    ],
+    [
+      "Puerto bidireccional",
+      "Una puerta, dos formas de cruzar",
+      "La sombra de agua deja un rastro una casilla a la derecha de la salida. ¿Pueden llegar allí las dos sombras de fuego?",
+      "Desliza la llama de abajo por el aro hasta que se detenga en la salida. Empuja la de arriba hasta el extremo derecho de la pista de hielo. Gira una vez. Su sombra cruza el aro y coincide con la otra sobre el rastro de agua."
+    ],
+    [
+      "Ajuste en cuatro puntos",
+      "Reflejos en una orilla y sombras en la otra",
+      "Las cuatro llamas del otro lado reflejan las cuatro esquinas de las pistas. ¿Dónde más puede detenerse el cristal entre ellas?",
+      "El reflejo debe parar en cada llama. Las dos llamas altas miran en sentidos opuestos. Para en las piedras a su lado antes de volver a empujar."
+    ],
+    [
+      "Reconstruir el hielo",
+      "Un piso menos de hielo, una casilla menos de sombra",
+      "La explosión abre paso, pero reduce el alcance de una llama. ¿Cuál necesita el glaciar a su altura original?",
+      "Usa el hielo alto para proyectar la sombra de una llama sobre el cristal. Tras la caída, comprueba qué sombras llegan a cada parada antes de seguir por el hielo."
+    ],
+    [
+      "Vuelve la luz",
+      "Vale la pena conservar ciertos muros",
+      "El cristal y la bomba tienen pistas propias. El muro donde se cruzan puede detener el cristal entre dos sombras de fuego.",
+      "Atrapa las dos sombras opuestas antes de romper la plataforma. La llama que cae necesita el propio cristal y las lejanas necesitan la luz."
+    ]
+  ],
+  "islands": [
+    [
+      "Puerto Marea",
+      "Agua y luz",
+      "Salamandra de Marea"
+    ],
+    [
+      "Patio de Latón",
+      "Por la ventana",
+      "Tortuga Dorada"
+    ],
+    [
+      "Puente del Ocaso",
+      "Hielo y puentes de sombra",
+      "Zorro de Brasa"
+    ],
+    [
+      "Bahía Remolino",
+      "Cruce de portales",
+      "Raya de Luna"
+    ],
+    [
+      "Astillero Norte",
+      "Transporte entre orillas",
+      "Pájaro Azul"
+    ],
+    [
+      "Isla del Eco",
+      "Rastros y ecos",
+      "Conejo de Pétalos"
+    ],
+    [
+      "Arrecife Aurora",
+      "A lomos de la luz",
+      "Medusa Glacial"
+    ],
+    [
+      "Isla del Horno",
+      "Bombas y caídas",
+      "Cangrejo de Costa"
+    ],
+    [
+      "Vidrio de Hielo",
+      "Hielo lunar e impulso",
+      "Pingüino de Escarcha"
+    ]
+  ],
+  "ui": {
+    "第一滴水": "Primera gota",
+    "完成任意一关": "Resuelve un puzle",
+    "借月": "Borrowed Moonlight",
+    "用影子灭火": "Apaga una llama con una sombra",
+    "叠影": "Punto de encuentro",
+    "让水影和火影相遇": "Junta las sombras del agua y del fuego",
+    "光的捷径": "Atajo de luz",
+    "让影子穿过传送门灭火": "Apaga una llama con una sombra que cruce un portal",
+    "别有洞天": "Un mundo dentro",
+    "走进金色小院": "Entra en un patio dorado",
+    "小院出海": "¡A zarpar!",
+    "从里面推动小院": "Mueve un patio desde dentro",
+    "镜中水": "Agua en calma",
+    "用镜像水晶灭火": "Apaga una llama con un reflejo",
+    "天降一步": "Suelo inestable",
+    "用炸弹炸低地形": "Rebaja una plataforma con una bomba",
+    "破冰": "Rompehielos",
+    "让方块在冰面滑行": "Desliza un bloque por el hielo",
+    "环岛": "Vuelta a la isla",
+    "完成一座岛的全部关卡": "Resuelve todos los puzles de una isla",
+    "归航": "De vuelta a casa",
+    "完成所有关卡": "Resuelve todos los puzles",
+    "海灯 %d/%d": "Faroles %d/%d",
+    "第 %d–%d 关": "Niveles %d–%d",
+    " 任解 %d 关（%d/%d）": "   Resuelve %d a tu elección (%d/%d)",
+    "还没有可以撤销的操作": "Aún no hay nada que deshacer",
+    "本关已更新，已回到最近可用的一步": "Este puzle ha cambiado. Has vuelto al último movimiento válido.",
+    "已回到你的进度": "Has vuelto a tu puzle",
+    "先清出通往缺口的路": "Despeja el camino hasta la abertura",
+    "先走到金墙的缺口旁": "Ponte ante la abertura del muro dorado",
+    "先走到方块旁边再推": "Ponte junto al bloque para empujar",
+    "暂时走不到这里": "No hay camino hasta esa casilla",
+    "墙外没有落脚点": "No hay suelo al otro lado del muro",
+    "有方块挡住了小院": "Un bloque impide mover el patio",
+    "小院无法爬上高台": "El patio no puede subir escalones",
+    "落脚点被方块占住了": "Un bloque ocupa esa casilla",
+    "先进入小院，再推墙": "Entra en el patio para empujar el muro",
+    "贴着实墙向外推": "Ponte junto a un muro y empuja hacia fuera",
+    "请换个方向": "Prueba en otra dirección",
+    "把方块对准金墙的缺口": "Alinea el bloque con la abertura del muro",
+    "前方没有空格，换个方向": "No hay espacio delante",
+    "院内外同高，白猫才能进出": "El gato solo puede pasar si no hay desnivel",
+    "缺口外没有落脚点": "No hay suelo al otro lado de la abertura",
+    "从金墙的缺口走出去": "Sal por la abertura del muro dorado",
+    "到边缘了，换个方向": "Es el borde de la isla",
+    "前面有墙，换个方向推": "Un muro impide el paso",
+    "前面没有路": "No hay camino por ahí",
+    "前后的方块不在同一高度": "Los bloques deben estar a la misma altura para empujarse",
+    "站到和方块一样高的地方再推": "Ponte a la altura del bloque para empujar",
+    "每次只能跨一层台阶": "Solo puedes subir o bajar un escalón a la vez",
+    "方块只能顺着台阶往下推": "Los bloques solo se mueven en plano o cuesta abajo",
+    "右摇杆推至最左或最右再松开": "Lleva la palanca derecha a un lado y suéltala",
+    "按下右摇杆": "Pulsa la palanca derecha",
+    "存档写入失败，原文件已保留": "Error al guardar. Tus archivos están a salvo.",
+    "本关已更新，从起点开始": "El puzle ha cambiado. Se reiniciará.",
+    "Steam 未连接，正在使用本地存档": "Sin conexión a Steam. Usando la partida local.",
+    "已从备份恢复进度": "Progreso recuperado de la copia de seguridad.",
+    "选关": "Niveles",
+    "撤销": "Deshacer",
+    "暂停": "Pausa",
+    "向左转": "Girar a la izquierda",
+    "向右转": "Girar a la derecha",
+    "\n右摇杆 转动视角   ·   R3 回正": "\nPalanca derecha  Girar vista   ·   R3  Centrar",
+    "\nShift + Q/E 转动视角   ·   C 回正": "\nMayús + Q/E  Girar vista   ·   C  Centrar",
+    "继续": "Reanudar",
+    "空格": "Espacio",
+    "演示  %d / %d  %s   ·   %s %s   ·   %s 重播   ·   %s 返回": "Demo  %d / %d  %s   ·   %s %s   ·   %s Repetir   ·   %s Salir",
+    "按 %s 或 %s 旋转棋盘": "Pulsa %s o %s para girar el tablero",
+    "点任一箭头旋转棋盘": "Toca una flecha para girar el tablero",
+    "开发者模式": "Modo desarrollador",
+    "点亮 %d 盏海灯解锁  ·  还差 %d 盏": "Enciende %d faroles  ·  Faltan %d",
+    "进入": "Entrar",
+    "放大": "Acercar",
+    "  ·  已解开": "  ·  Resuelto",
+    "制作人  ·  Finbone": "Creado por Finbone",
+    "  跳过": "  Saltar",
+    "群岛": "Mapa",
+    "返回": "Volver",
+    "重玩": "Reiniciar",
+    "成就": "Logros",
+    "选择要继续的存档": "Elige una partida para continuar",
+    "选择空位，保留已有进度": "Elige un espacio vacío para conservar tus partidas",
+    "存档已满，选择要覆盖的存档": "No hay espacios libres. Elige qué partida sobrescribir.",
+    "存档 %d": "Partida %d",
+    "当前": "Actual",
+    "空位": "Vacío",
+    "海灯 ": "Faroles ",
+    "覆盖存档 %d？": "¿Sobrescribir la partida %d?",
+    "%02d  %s    ·    海灯 %d / %d": "%02d  %s    ·    Faroles %d / %d",
+    "其他存档、成就和设置都会保留": "Se conservarán las demás partidas, los logros y los ajustes.",
+    "取消": "Cancelar",
+    "覆盖并开始": "Sobrescribir y jugar",
+    "无法保存": "Error al guardar",
+    "原有进度已保留。请检查存储空间和写入权限。": "Tu progreso está a salvo. Revisa el espacio libre y los permisos de escritura.",
+    "继续游戏": "Continuar",
+    "观看演示": "Ver solución",
+    "主音量": "Volumen general",
+    "音乐": "Música",
+    "音效": "Efectos de sonido",
+    "语言": "Idioma",
+    "动画速度": "Velocidad de animación",
+    "高清画面": "Alta resolución",
+    "环境光效": "Efectos ambientales",
+    "减少动态效果": "Reducir movimiento",
+    "全屏": "Pantalla completa",
+    "完成": "Listo",
+    "开": "Sí",
+    "关": "No",
+    "上一页": "Anterior",
+    "下一页": "Siguiente",
+    "旋转棋盘": "Girar tablero",
+    "移动": "Mover",
+    "自由观察": "Mirar alrededor",
+    "只转视角": "Girar cámara",
+    "视角复位": "Centrar cámara",
+    "缩放": "Zoom",
+    "第 %02d 关": "NIVEL %02d",
+    "通过": "RESUELTO",
+    "%s回来了": "De vuelta a casa · %s",
+    "全部通过": "¡TODO RESUELTO!",
+    "点亮第 %d 盏海灯": "Farol %d encendido",
+    "   ·   %s已开放": "   ·   Ya puedes ir a %s",
+    "和": " y ",
+    "   ·   第 %d 关已开放": "   ·   Nivel %d disponible",
+    "退出游戏": "Salir",
+    "已连接 %s 手柄": "%s conectado",
+    "%d 步": "Pasos %d",
+    "WASD  /  方向键": "WASD / Flechas",
+    "先走到岸上，再转动棋盘": "Vuelve a tierra antes de girar.",
+    "键盘操作": "Teclado",
+    "手柄操作": "Mando",
+    "返回关卡": "Reanudar nivel",
+    "新游戏": "Nueva partida",
+    "加载游戏": "Cargar partida",
+    "移动（关卡与岛屿）": "Moverse en niveles e islas",
+    "确认 / 进入关卡": "Confirmar / Entrar en un nivel",
+    "你将从序章重新出发。\n这个存档的关卡进度和海灯将永久清除。": "Volverás al prólogo.\nPerderás para siempre el progreso y los faroles de esta partida.",
+    "继续探索": "Continuar",
+    "岛屿 / 群岛": "Isla / Mapa",
+    "返回选关": "Volver a la selección de nivel",
+    "图形": "Gráficos",
+    "声音": "Sonido",
+    "月港的人造月亮，按分钟收费。": "En Puerto Lunar, la luz de la luna artificial se paga por minuto.",
+    "上城买下了整夜。": "La Ciudad Alta compró la noche entera.",
+    "可海里那一轮，谁也没付过钱。": "Pero por la luna del mar nunca pagó nadie.",
+    "下城的摆渡人，用水晶捞起了一小片月光。": "Un barquero de la Ciudad Baja recogió con un cristal un poco de luz de luna.",
+    "从此，水晶的影子里有了潮声。": "Desde entonces, en la sombra del cristal se oye el rumor de las olas.",
+    "天亮了。下城的月光账单上，写着零元。": "Al amanecer, la factura de luz de luna de la ciudad baja marcaba cero."
+  }
+}

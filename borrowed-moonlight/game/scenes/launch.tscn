@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/finbone.gd" id="1_mark"]
+
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="2_game"]
+
+[node name="BorrowedMoonlight" type="Node"]
+
+[node name="Studio" type="CanvasLayer" parent="."]
+layer = 128
+
+[node name="Finbone" type="Control" parent="Studio"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_mark")
+journey = ExtResource("2_game")

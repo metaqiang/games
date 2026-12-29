@@ -22,7 +22,7 @@ const mode = values.mode;
 assert(['playwright','canvas'].includes(mode),'Use --mode playwright or --mode canvas');
 const source = fs.readFileSync(file,'utf8');
 const code = source.match(/<script id="game">([\s\S]*?)<\/script>/)?.[1];
-assert(code && code.includes('function keyboardInput('),'Expected a compatible standalone A Drop of Shadow prototype');
+assert(code && code.includes('function keyboardInput('),'Expected a compatible standalone Borrowed Moonlight prototype');
 const out = values.out ? path.resolve(values.out) : fs.mkdtempSync(path.join(os.tmpdir(),'studio-web-'));
 if (values.out) fs.mkdirSync(out,{mode:0o700});
 console.log('Artifacts:',out);

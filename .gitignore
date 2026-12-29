@@ -56,21 +56,18 @@ node_modules/
 # Local Codex profile, QA captures and runtime scratch
 /.studio-local/
 
-# Optional local copy of the Godot AI editor plugin from voxel-keep.
-/a-drop-of-shadow/game/addons/godot_ai/
+# Local image drafts and optional Godot AI editor plugin
+/generated_images/
+/borrowed-moonlight/game/addons/godot_ai/
 
 # Native exports and the retired HTML character atlas
-/a-drop-of-shadow/build/
-/a-drop-of-shadow/game/assets/sprout/sprout.png
-/a-drop-of-shadow/game/assets/sprout/sprout.png.import
+/borrowed-moonlight/build/
+/borrowed-moonlight/.staging/
+/borrowed-moonlight/game/assets/sprout/sprout.png
+/borrowed-moonlight/game/assets/sprout/sprout.png.import
 
 # Local review drafts. Keep images and videos linked from the design docs.
-/a-drop-of-shadow/docs/island-walk.mp4
-/a-drop-of-shadow/docs/lantern-sea.mp4
-/a-drop-of-shadow/docs/level-flow.mp4
-/a-drop-of-shadow/docs/markers.png
-/a-drop-of-shadow/docs/material-draft.png
-/a-drop-of-shadow/docs/menus.png
-/a-drop-of-shadow/docs/panorama.png
-/a-drop-of-shadow/docs/preview-cpu.png
-/a-drop-of-shadow/docs/shadow-flow.png
+/borrowed-moonlight/docs/island-walk.mp4
+/borrowed-moonlight/docs/lantern-sea.mp4
+/borrowed-moonlight/docs/level-flow.mp4
+/borrowed-moonlight/docs/screens/material-draft.png

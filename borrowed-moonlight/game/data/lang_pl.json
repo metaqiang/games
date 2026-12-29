@@ -1,0 +1,687 @@
+{
+  "levels": [
+    [
+      "Rozruch pomp",
+      "Przesuń kryształ obok ognia. Połączone płomienie zgasną razem.",
+      "Gdy płomień zgaśnie, możesz stanąć na jego polu.",
+      "Przesuń kryształ o dwa pola w prawo, by zgasić górne płomienie. Stań na zwolnionym polu tuż nad kryształem i pchnij go o jedno pole w dół."
+    ],
+    [
+      "Akwedukt",
+      "Możesz pchać oba płomienie naraz. Cień wody je zgasi.",
+      "Po lewej stronie płomieni jest miejsce w sam raz dla kota.",
+      "Idź dwa pola w górę, dwa w lewo i jedno w górę. Pchnij dwa razy w prawo, aż pierwszy płomień dotknie cienia wody."
+    ],
+    [
+      "Zmiana orbity",
+      "Gdy obracasz planszę, światło księżyca nie zmienia kierunku.",
+      "Pchnij kryształ na prawy skraj półki. W których dwóch kierunkach ogień jest o dwa pola od niego?",
+      "Idź o pole w górę i pchnij kryształ o pole w prawo. Obróć planszę dwa razy w prawo. Po każdym obrocie cień padnie na inne ognisko."
+    ],
+    [
+      "Spadek ciśnienia",
+      "Na płaskim gruncie nie ma cienia. Światło opada o poziom na pole i gasi ogień tylko tam, gdzie pada.",
+      "Zanim zepchniesz kryształ niżej, zgaś cieniem ogień odległy o dwa pola.",
+      "Zacznij od dalekich płomieni. Przesuń kryształ wzdłuż grani i zepchnij o stopień niżej. Cień zbliży się o jedno pole."
+    ],
+    [
+      "Zbieg linii",
+      "Możesz ustawić jeden ogień, zanim zgasisz drugi.",
+      "Przed obrotem spójrz dwa pola w lewo od kryształu.",
+      "Przesuń górny płomień o jedno pole w dół, a oba dolne razem o dwa pola w prawo. Obróć planszę raz w kierunku przeciwnym do ruchu wskazówek zegara."
+    ],
+    [
+      "Chłodnia",
+      "Bloki ślizgają się po lodzie. Kot może się zatrzymać wszędzie.",
+      "Kryształ się ślizga, ale czy kot może skręcić w połowie lodu?",
+      "Pchnij kryształ w prawo. Wejdź na lód i obejdź go od góry. Pchnij go w dół. Obróć planszę raz w prawo."
+    ],
+    [
+      "Przepływ wsteczny",
+      "Ślizgający się płomień zatrzyma się na drugim.",
+      "Gdzie płomień na końcu lodu zatrzyma ten, który się ślizga?",
+      "Pchnij płomień w górę. Obejdź go od lewej i pchnij w prawo do drugiego płomienia."
+    ],
+    [
+      "Obwody równoległe",
+      "Gdy promień trafi na stopień lub blok, nie oświetli niczego za nim.",
+      "Czy cień płomienia z góry może paść na kryształ poniżej?",
+      "Przesuń górny rząd w lewo, by cień ognia padł na kryształ. Pozostałe płomienie wsuń kolejno w cień wody."
+    ],
+    [
+      "Zanim zgaśnie światło",
+      "Jeden kryształ, ogień na obu brzegach.",
+      "Zgaś dolne płomienie, by przejść na drugi brzeg. Zostaw kryształ na miejscu. Co może rzucić na niego cień z drugiego brzegu?",
+      "Pchnij kryształ o jedno pole w prawo. Cień wody zgasi dolne płomienie. Przejdź na drugą stronę, stań na prawo od górnego płomienia i pchnij go o pole w lewo. Obróć planszę raz w lewo, by cień sięgnął przez wyrwę do kryształu."
+    ],
+    [
+      "Złożony kwartał",
+      "Kot i bloki mogą przechodzić przez bramy dziedzińca.",
+      "Górna brama jest w jednej linii z cieniem wody.",
+      "Przesuń płomień o pole w lewo. Podejdź od dołu i pchaj go w górę aż do cienia."
+    ],
+    [
+      "Dziewięć na linii",
+      "Cień wody pada na środek dziedzińca.",
+      "Płomienie na zewnątrz sięgają lewej bramy. Na którym polu dziedzińca można zacząć reakcję łańcuchową?",
+      "Pchnij płomień z prawego górnego rogu o jedno pole w lewo. Podejdź do górnej bramy i pchnij go w dół na środek. Woda wypłynie przez lewą bramę."
+    ],
+    [
+      "Przekaźnik mobilny",
+      "Ile pól dzieli płomień na środku dziedzińca od cienia wody?",
+      "Z której bramy możesz pchnąć płomień na środek?",
+      "Wejdź od góry, pchnij płomień na środek, a potem dwa razy pchnij prawy mur."
+    ],
+    [
+      "Przekaźnik na zakręcie",
+      "Kryształ może wjechać jedną bramą i wyjechać drugą.",
+      "Które pole trzeba zwolnić, żeby obejść kryształ od góry?",
+      "Pchnij cztery razy w prawo. Obejdź górą i pchnij w lewo. Wróć na górę, pchnij trzy razy w dół i obróć planszę w lewo."
+    ],
+    [
+      "Kapsuła przesiadkowa",
+      "Trzy ognie, dwa miejsca na ich cienie.",
+      "Które dwa cienie sięgają tego samego pola przed zejściem?",
+      "Wejdź na dziedziniec. W lewym górnym rogu pchnij w górę, w lewym dolnym w lewo. W prawym dolnym obróć planszę w prawo. Pchnij w prawo, dwa razy w dół i w prawo. Obróć planszę o 180 stopni."
+    ],
+    [
+      "Martwy punkt",
+      "Połącz ogień przy bramie z tym na środku.",
+      "Czy płomienie po obu stronach prawej bramy mogą się połączyć w chwili, gdy cień wody pada na środek?",
+      "Przepchnij ogień przez lewą bramę na środek. Idź w prawy dolny róg i pchnij drugi płomień w górę do prawej bramy. W lewym górnym rogu dwukrotnie pchnij ścianę w górę."
+    ],
+    [
+      "Wyrzut rdzenia",
+      "Złap cień ognia na środku, zanim wypchniesz kryształ na zewnątrz.",
+      "Co znajdzie się naprzeciw prawej bramy, gdy cień ognia padnie na środek?",
+      "Wejdź od góry i pchnij kryształ na środek. W lewym górnym rogu dwukrotnie pchnij ścianę w górę. Wróć na lewą stronę kryształu i pchaj go w prawo, aż prześlizgnie się po lodzie. Obróć planszę o pół obrotu."
+    ],
+    [
+      "Zaułek techniczny",
+      "Oczyść drogę kryształem przy bramie, a potem przesuń go na środek, by złapać cień.",
+      "Czy z zewnątrz można zajść kryształ od tyłu?",
+      "Wejdź na dziedziniec. W prawym dolnym rogu pchnij ściany o trzy pola w prawo i trzy w dół. Wyjdź dolną bramą i obejdź dziedziniec do prawej bramy. Pchnij kryształ o dwa pola w lewo i obróć planszę w prawo."
+    ],
+    [
+      "Pełny ładunek",
+      "Nasuń dziedziniec na płomień, by go zabrać. Potem złap cień wody.",
+      "Gdy cień wody padnie na środek, przez którą bramę woda dotrze do ognia na zewnątrz?",
+      "Zrób krok w prawo i pchnij dziedziniec w górę, by zabrać ogień. Wejdź z prawej i pchnij płomień na środek. W prawym dolnym rogu pchaj ścianę do samego dołu, potem raz w prawo. Pchnij dolny płomień o pole w lewo i obróć planszę w prawo."
+    ],
+    [
+      "Most światła",
+      "Cień wody tworzy most nad przepaścią.",
+      "Przesuń cień między mosiężne nity. Gdzie może paść po przeprawie?",
+      "Przesuń kryształ o pole w prawo. Wróć w lewo, zejdź i przejdź przez most. Pchnij płomień o pole w górę i obróć planszę w prawo."
+    ],
+    [
+      "Most rozsuwany",
+      "Obróć planszę, by utworzyć most. Na drugim brzegu możesz skrócić cień.",
+      "Na którym stopniu cień sięga tylko o jedno pole dalej?",
+      "Obróć planszę raz w lewo. Przejdź przez most i wejdź na górę. Zepchnij kryształ o stopień niżej, a jego krótszy cień padnie na płomień."
+    ],
+    [
+      "Ostry zakręt na lodzie",
+      "Most z cienia zajmuje jedno pole. W którą stronę możesz z niego pchnąć płomień?",
+      "Płomień jest blisko kryształu. Po co najpierw go oddalać? Spójrz na dwa lodowe tory przy moście.",
+      "Stań nad płomieniem i pchnij go w dół do mostu. Wejdź na most i pchnij płomień w prawo. Stań pod nim i pchnij go w górę na ostatni lodowy tor. Obróć planszę raz w prawo."
+    ],
+    [
+      "Łącze w górę",
+      "Cień wody tworzy most. A do czego przyda się cień ognia?",
+      "Przejdź przez most i odeślij cień ognia ze szczytu.",
+      "Pchnij kryształ w prawo, by utworzyć most. Przejdź i wejdź na szczyt. Przesuń płomień o pole w lewo, by jego cień padł na kryształ. Obróć planszę w prawo, by zgasić dolny płomień."
+    ],
+    [
+      "Skrzyżowane kable",
+      "Jeden pas lodu, dwa kierunki. Co przesunąć najpierw?",
+      "Czy pchnięcie płomienia w stronę kryształu otworzy kotu drogę?",
+      "Pchnij płomień dwa razy w dół. Przesuń kryształ o pole w lewo, obejdź go od dołu i pchnij dwa razy w górę. Obróć planszę raz zgodnie z ruchem wskazówek zegara."
+    ],
+    [
+      "Światło stopu",
+      "Płomień zgaśnie dopiero wtedy, gdy zatrzyma się w cieniu wody. Sam prześlizg przez cień nie wystarczy.",
+      "Cień wody pada na środek lodowego toru. Co mogłoby zatrzymać tam płomień?",
+      "Pchnij płomień z prawego dolnego rogu o dwa pola w górę, tuż na prawo od cienia. Wróć na lewą stronę i pchnij drugi płomień w prawo na lód."
+    ],
+    [
+      "Przesiadka w chmurach",
+      "Jeden kryształ, dwie wyrwy.",
+      "Nie potrzebujesz obu mostów jednocześnie. Gdzie możesz przejść z jednego na drugi?",
+      "Przejdź przez pierwszy most. Przy drugiej wyrwie obróć planszę w prawo i przejdź. Pchnij bliższy płomień o pole w górę. Podejdź do drugiego od dołu i pchnij go o dwa pola w górę. Gdy się zetkną, znów obróć planszę w prawo."
+    ],
+    [
+      "Przewód powrotny",
+      "Przejedź po tym samym lodzie w obie strony.",
+      "Po obu stronach grani jest miejsce. Jak zajdziesz kryształ od tyłu po ślizgu?",
+      "W drodze tam użyj kryształu i cienia. Obejdź go po wolnych polach i wyślij z powrotem w stronę uskoku."
+    ],
+    [
+      "Ostatnia przesyłka",
+      "Jeden most, dwie przeprawy.",
+      "Komu jeszcze przyda się most, gdy oba płomienie będą na miejscu?",
+      "Przesuń kryształ o pole w prawo i przejdź przez most. Popchnij górny płomień w lewo na lód, a dolny w górę. Wróć przez most, przesuń kryształ o kolejne pole w prawo i obróć planszę zgodnie z ruchem wskazówek zegara."
+    ],
+    [
+      "Fioletowy ekspres",
+      "Kot i bloki wchodzą w jeden fioletowy pierścień i wychodzą z drugiego.",
+      "Kto z drugiego portalu zdoła ugasić ogień po drugiej stronie kanału?",
+      "Zanim wyślesz kryształ do portalu, zostaw sobie miejsce, by stanąć obok niego."
+    ],
+    [
+      "Bilet powrotny",
+      "Podróż powrotna.",
+      "Kryształ czeka przy portalu. Co może wrócić z drugiego brzegu?",
+      "Płomień leży w jednej linii z drugim portalem. Z której strony go odepchnąć, żeby wrócił?"
+    ],
+    [
+      "Naprawa łącza",
+      "Wyślij brakujący płomień za wodę.",
+      "Ile pól dzieli dwie grupy ognia na drugim brzegu?",
+      "Jeden płomień może połączyć dwie grupy przy pierścieniu. Gdzie ma paść cień?"
+    ],
+    [
+      "Bez przesiadek",
+      "Sprawdź drugą bramę.",
+      "Spójrz od strony portalu. Która brama jest na wprost niego?",
+      "Prześledź rząd pól prowadzący do pierścienia za bramą. Ilu płomieni dosięgnie po drodze kryształ?"
+    ],
+    [
+      "Tunel światłowodowy",
+      "Za portalem cień wody przesuwa się o pole prosto przed siebie.",
+      "Spójrz na dwa ogniska przy wyjściu. Z których dwóch stron cień powinien wpaść do pierścienia?",
+      "Z góry skieruj cień do pierścienia odległego o dwa pola. Potem przesuń kryształ o poziom niżej i rzuć cień z innej strony, tuż przy pierścieniu."
+    ],
+    [
+      "Odblokuj wyjście",
+      "Cień wody tworzy most nad przepaścią. Korzystajcie z portalu na zmianę.",
+      "Czy cień może wyjść z portalu, gdy kot stoi w kręgu?",
+      "Przesuń kryształ o pole w lewo. Przejdź przez portal i ustąp w lewo. Przejdź przez most, pchnij samotny płomień o pole w górę i obróć planszę."
+    ],
+    [
+      "Ruch wahadłowy",
+      "Najpierw ogień, potem ty, na końcu cień.",
+      "Gdzie padnie cień górnego ognia, gdy jeden płomień przejdzie przez pierścień?",
+      "Po przeprawie płomienia na jedno z pól przy wyjściu padnie cień górnych ogni. Jak dosięgnie go kryształ?"
+    ],
+    [
+      "Przepełnienie bufora",
+      "Zostaw drogę powrotną przez pierścień.",
+      "Dokąd sięga cień z podwyższenia?",
+      "Za portalem cień wody przesuwa się o jeszcze jedno pole w tym samym kierunku."
+    ],
+    [
+      "Dwie trasy",
+      "Jedna potrzebuje pierścienia, druga lodu.",
+      "Która z dalekich latarni rzuci cień wprost przez przepaść?",
+      "Zwolnij pole obok pierścienia i złap cień przechodzący przez niego. Po drugą latarnię idź na lód u brzegu i ślizgnij się ku półce."
+    ],
+    [
+      "Nabrzeże dwóch pasm",
+      "Kryształ w lewo, odbicie w prawo.",
+      "W którą stronę pchnąć kryształ, żeby odbicie przesunęło się w dół na drugim nabrzeżu?",
+      "Pchnij kryształ o pole w lewo. Obejdź go z lewej i pchnij z powrotem na miejsce. Podejdź od dołu i pchnij go o dwa pola w górę. Obróć planszę w prawo, by cień ognia padł na kryształ."
+    ],
+    [
+      "Odwrócony załadunek",
+      "Przesuń bramę w stronę uwięzionego płomienia, by go zabrać.",
+      "Brama zabiera jeden płomień. Czy ściana może wepchnąć drugi na odbicie?",
+      "Pchnij dziedziniec w górę, by zabrać płomień, potem o trzy pola w prawo. Wejdź od góry i pchnij płomień na środek. Stań po lewej i wypchnij go prawą bramą w cień wody."
+    ],
+    [
+      "Bocznica towarowa",
+      "Przesuń dziedziniec, załaduj płomień i przewieź go pod cień wody.",
+      "Gdzie ustawić dwa zewnętrzne płomienie, by połączyć ogień na dziedzińcu?",
+      "Przesuń dziedziniec o dwa pola w prawo, za cień. Stań pod parą płomieni i pchnij trzy razy w górę. Od środka pchnij lewą ścianę, by wrócić w cień."
+    ],
+    [
+      "Potrójny dopływ",
+      "W tym samym miejscu ugaś najpierw ogień poza dziedzińcem, a potem w środku.",
+      "Za którym płomieniem wyjdziesz z fioletowego pierścienia?",
+      "Złap górny cień. Przejdź przez pierścień, przesuń płomień w cień wody i ustaw dziedziniec na tym samym polu."
+    ],
+    [
+      "Wyjście z chłodni",
+      "Pchnij płomień po lodzie, by wypadł przez boczną bramę.",
+      "Czy możesz przesunąć bramę do pierścienia, gdy płomień czeka w progu?",
+      "Przejdź przez pierścień i wejdź prawą bramą. Obejdź płomień od góry i pchnij go po lodzie w prawo do bramy. Wejdź na lód, pchnij dolną ścianę w dół, wróć wyżej i wypchnij płomień do pierścienia."
+    ],
+    [
+      "Dwa odpływy",
+      "Woda ze środka dziedzińca może popłynąć wzdłuż płomieni przez obie bramy.",
+      "Połącz boczne bramy rzędem płomieni, zanim cień wody dotrze do środka.",
+      "Pchnij kryształ w prawo. Wejdź od góry. Z prawego górnego rogu przesuń dziedziniec trzy razy w prawo. Zsuń oba boczne płomienie o pole w dół. Z lewego górnego rogu pchnij ścianę w górę."
+    ],
+    [
+      "Przewóz kapsuły",
+      "Pchnij ścianę od środka, by cały dziedziniec z kryształem przeszedł przez fioletowy pierścień.",
+      "Kiedy odbicie dotyka ognia w przeciwległym rogu, z ilu stron kryształ może łapać cienie ognia?",
+      "Przesuń dziedziniec dwa razy w lewo przez pierścień. Przesuń kryształ, a potem dziedziniec o pole w prawo. Wypchnij kryształ prawą bramą i obróć planszę dwa razy w lewo."
+    ],
+    [
+      "Łącze między dzielnicami",
+      "Który płomień trzeba ugasić przed wyruszeniem w drogę?",
+      "Czy cień z tego brzegu sięga środka dziedzińca?",
+      "Złap cień na środku. Zostaw kryształ przy bramie od strony ognia, by ugasić pobliski ogień. Przejedź przez pierścień. Ugaś ogień przy wyjściu i rusz odblokowaną drogą."
+    ],
+    [
+      "Nocna zmiana",
+      "Wypchnij kryształ z dziedzińca. Przejdź na drugi brzeg i pchnij płomień na lód.",
+      "Która brama pozwoli rzucić cień na dwa pola?",
+      "Przesuń kryształ na środek i wypchnij dolną bramą. Obróć planszę raz w lewo, by odblokować drogę do pierścienia. Przejdź przez niego i wepchnij ogień na lód."
+    ],
+    [
+      "Pamięć optyczna",
+      "Obrót zostawia cień wody. Przesunięcie kryształu go usuwa.",
+      "Niech cień ognia dotknie śladu.",
+      "Najpierw wybierz pole na ślad wody."
+    ],
+    [
+      "Kopia offline",
+      "Cień wody tworzy most. Jego ślad zostaje na miejscu.",
+      "Po przejściu przez most poszukaj śladu przy lodzie.",
+      "Przesuń płomień po lodzie do dwóch pozostałych. Obróć planszę tak, by jego cień dotknął śladu sprzed przeprawy."
+    ],
+    [
+      "Tylko do odczytu",
+      "Obróć planszę bez ruszania kryształu i złap następny cień.",
+      "Niech cień ognia dotknie śladu.",
+      "Najpierw wybierz pole na ślad wody."
+    ],
+    [
+      "O takt później",
+      "Kropla powtarza twój ostatni krok. Obroty się nie liczą.",
+      "Dokąd sięga cień z podwyższenia?",
+      "Kropla powtarza twój ostatni udany krok. Który kierunek jeszcze czeka?"
+    ],
+    [
+      "Zdalna synchronizacja",
+      "Możesz ugasić ogień na obu brzegach jednocześnie.",
+      "Który krok pomoże na obu brzegach po przejściu kropli przez pierścień?",
+      "Poprowadź kroplę do płomienia na dole po prawej, a potem przez pierścień. Pchnij płomień w górę w cień wody, gdy kropla dotrze do ostatniego płomienia na drugim brzegu."
+    ],
+    [
+      "Ślad przy wyjściu",
+      "Gdzie padnie cień za pierścieniem?",
+      "Obrót zostawia ślad wody na wolnym polu. Przesunięcie kryształu go usuwa.",
+      "Niech cień ognia dotknie śladu."
+    ],
+    [
+      "Trzy częstotliwości",
+      "Obróć planszę bez ruszania kryształu i złap następny cień.",
+      "Najpierw wybierz pole na ślad wody.",
+      "Niech cień ognia dotknie śladu."
+    ],
+    [
+      "Dolny serwer proxy",
+      "Kropla nie wejdzie na stopień, ale płomień może zsunąć się po lodzie.",
+      "Czy możesz przysunąć do kropli płomień, do którego nie sięga?",
+      "Zgaś dolne płomienie cieniem kryształu. Zsuń górny płomień po lodzie na drugi brzeg. Poprowadź kroplę z południowego brzegu do końca lodowej ścieżki, a potem na północ."
+    ],
+    [
+      "Dwa wątki",
+      "Kropla jest o krok za tobą. Cień wody zostaje na miejscu.",
+      "Ile kroków brakuje kropli na północnym brzegu, gdy kryształ opuszcza dziedziniec?",
+      "Wypchnij kryształ z dziedzińca i wyjdź za nim przez bramę. Gdy kropla dosięgnie płomieni na północy, obróć planszę dwa razy. Nowy cień i ślad poprzedniego ugaszą ogień na wschodzie."
+    ],
+    [
+      "Wahadłowiec światła",
+      "Podczas obrotu most ze złotą krawędzią przewozi kota.",
+      "Wejdź na most i obróć planszę w stronę złotych nitów.",
+      "Przepraw się i ustaw płomień w jednej linii z kryształem. Obróć planszę z brzegu, by cień wody padł na płomień."
+    ],
+    [
+      "Tylny dok",
+      "Gdzie ustawić kryształ, by połączyć dwie przystanie?",
+      "Linie od kryształu do obu przystani tworzą kąt prosty.",
+      "Przesuń kryształ o pole w lewo. Zejdź do przystani, wejdź na most i obróć planszę raz w lewo. Po drugiej stronie zajdź kryształ od tyłu i zepchnij go z półki w cień ognia."
+    ],
+    [
+      "Sztafeta wysp",
+      "Możesz pchać z mostu. Kto pierwszy przejdzie przez pierścień?",
+      "Gdy płomień zablokuje wyjście, kot już nie przejdzie.",
+      "Przepłyń mostem i pchnij płomień na lód. Przejdź przez pierścień i dosuń środkowy płomień do tego w rogu. Wróć przez pierścień, wepchnij do niego pierwszy płomień i obróć planszę."
+    ],
+    [
+      "Węzeł na pętli",
+      "Kot i cień wody mogą użyć tej samej pary kręgów.",
+      "Cień pada o jedno pole za wyjściem.",
+      "Przepłyń mostem i przejdź przez pierścień. Z zewnętrznej ścieżki przesuń oba płomienie po kolei o jedno pole w stronę wyjścia. Obróć planszę, by cień wody padł obok wyjścia."
+    ],
+    [
+      "Tam i z powrotem",
+      "Płomień użyje kręgu. Kot ma inną drogę.",
+      "Po wysłaniu płomienia wróć do przystani.",
+      "Dopłyń do samotnego płomienia i pchnij go do kręgu. Wróć na most i obróć planszę dwa razy. Przesuń oba płomienie razem i znów obróć planszę."
+    ],
+    [
+      "Peron nad miastem",
+      "Na pierwszym przystanku zostań na moście.",
+      "Pamiętasz cień ognia przy pierwszym przystanku?",
+      "Obróć planszę dwa razy na moście. Obejdź samotny płomień i pchnij go pod kryształ. Idąc dalej w tę samą stronę, zepchnij kryształ z krawędzi. Obróć planszę o pół obrotu, aby złapać cień ognia."
+    ],
+    [
+      "Port zajęty",
+      "Gdy płomień blokuje wyjście, można przejść po kręgu.",
+      "Przesuń płomień, by odblokować przejście.",
+      "Z mostu pchnij płomień po lodzie do kręgu. Przejdź po zablokowanym kręgu i obejdź wyjście. Przesuń płomień, wróć przez krąg i wsuń cały rząd w cień."
+    ],
+    [
+      "Obwodnica",
+      "Przywołaj złoty most do brzegu i popłyń do kręgów.",
+      "Najpierw przesuń oba płomienie razem.",
+      "Przepraw się dwa razy i przesuń rząd o jedno pole. Przejdź przez kręgi i popchnij bliższy płomień z boku. Wróć przez kręgi i dosuń drugi do pierwszego."
+    ],
+    [
+      "Ręczna zwrotnica",
+      "Tylko kot może przejść po moście.",
+      "Przesuń kryształ na górze, aby jego cień trafił w lukę.",
+      "Obróć planszę na brzegu, by most znów stał się cieniem i zgasił ogień."
+    ],
+    [
+      "Kontrolowany wybuch",
+      "Bomba wybucha pole przed ogniem lub stopniem. Sąsiednie podesty opadają.",
+      "Z którego pola wybuch dosięgnie obu płomieni i podstawy kryształu?",
+      "Pchnij bombę o pole w dół. Podejdź z lewej i pchaj ją w prawo między płomienie. Pchnij jeszcze raz, by wybuchła. Przesuń kryształ o pole w prawo i jedno w górę. Obróć planszę w lewo."
+    ],
+    [
+      "Wyrównanie terenu",
+      "Obniż kryształ o poziom. Jego cień skróci się o jedno pole i utworzy most.",
+      "Czy jeden wybuch może obniżyć kryształ i ugasić ogień przy wejściu na most?",
+      "Pchnij bombę o pole w górę, a potem w prawo na niski stopień. Wybuch po skosie pod kryształem otworzy drogę na most. Przejdź i pchnij ogień o pole w górę i jedno w lewo. Obróć planszę w prawo."
+    ],
+    [
+      "Dostawa przez pierścień",
+      "Kto może zmienić stronę?",
+      "Nad stopniem i pod nim płonie ogień. Gdzie wybuch dosięgnie obu płomieni?",
+      "Przejdź przez lewy pierścień. Pchnij bombę o pole w lewo, potem od dołu do lewego pierścienia. Stań na nim i pchaj w prawo, aż bomba wybuchnie na drugim pierścieniu. Przejdź ponownie, pchnij kryształ o pole w prawo i obróć planszę w lewo."
+    ],
+    [
+      "Zamarznięty lont",
+      "Każdy lodowy tor prowadzi do innej części stopnia.",
+      "Które pola mają być na tym samym poziomie przy ostatnim pchnięciu kryształu do pierścienia?",
+      "Przesuń bombę o pole w prawo i pchnij w dół po prawym torze, by obniżyć pierścień i dojście do niego. Pchnij kryształ w górę i obróć planszę, by złapać cień ognia. Pchnij go jeszcze raz w górę, a potem z lewej strony do pierścienia."
+    ],
+    [
+      "Ostatni ładunek",
+      "Zostaw bombę na mur.",
+      "Który płomień może spaść na dół, a który wymaga wybuchu?",
+      "Niech cień niższego płomienia padnie obok kryształu. Zepchnij wyższy płomień na to pole. Zachowaj bombę na płomień przy murze."
+    ],
+    [
+      "Adres lustrzany",
+      "Odbicie kryształu i cień wody gaszą ogień.",
+      "Jak obniżyć płomień nad odbiciem i oba boczne przejścia jednym wybuchem?",
+      "Pchnij bombę raz w prawo i dwa razy w dół, by wybuchła między murami. Pchnij obniżony płomień na odbicie i przesuń lewy płomień do tej samej kolumny. Obróć planszę, aby ostatnim ruchem złapać też cień ognia."
+    ],
+    [
+      "Warstwa po warstwie",
+      "Zgaś i obniż jednym wybuchem.",
+      "Dwa płomienie przy murze są na różnej wysokości. Który przetrwa wybuch?",
+      "Puść bombę na ostatnie pole przed murem. Jeden płomień zgaśnie, drugi spadnie blisko kryształu. Teraz wyślij kryształ dalej."
+    ],
+    [
+      "Najpierw sygnał",
+      "Przepuść światło przed wybuchem.",
+      "Który cień zniknie na zawsze, gdy kryształ spadnie?",
+      "Przesuń kryształ pod pierścień i obróć planszę dwa razy, by wysłać cień. Wysadź stopień z boku. Złap oba cienie ognia i poślij kryształ po lodzie ku pierścieniowi."
+    ],
+    [
+      "Tonąca dzielnica",
+      "Zmierz cień po wybuchu.",
+      "Masz tylko jedną bombę. Z którego pola dosięgnie płomieni na ziemi i podestu z ogniem?",
+      "Pchnij bombę o pole w górę. Obejdź ją z lewej i pchnij w prawo na stopień. Złap kryształem krótszy cień, obejdź wzgórze i poślij kryształ po lodzie ku dwóm odległym płomieniom."
+    ],
+    [
+      "Księżycowy hamulec",
+      "Obrót zmienia księżycowy lód. Jasny daje poślizg, ciemny zatrzymuje.",
+      "Kryształ musi skręcić na rozwidleniu. Który półksiężyc go tam zatrzyma?",
+      "Pchnij kryształ w górę do lodowej ścieżki. Przyciemnij lód i poślij kryształ do rozwidlenia. Obróć planszę z powrotem, by złapać cień ognia. Pchnij kryształ w dół przez jasny półksiężyc i obróć planszę raz w lewo."
+    ],
+    [
+      "Jedna zmiana toru",
+      "Obróć planszę, by zmienić księżycowy lód.",
+      "Dwa tory spotykają się na zakręcie. Gdzie trzeba drobnych kroków, a gdzie jednego długiego ślizgu?",
+      "Przepraw się przez fioletowy pierścień. Przyciemnij zakręt i przepchnij kryształ obok pierwszego ognia. Rozświetl prosty tor na powrót."
+    ],
+    [
+      "Zegar stanął",
+      "Księżycowy lód kieruje płomieniem. Kropla podąża tylko za twoimi krokami.",
+      "Jeśli płomień prześlizgnie się przez pierścień, czy kropla zdoła się do niego wspiąć?",
+      "Zatrzymaj płomień na ciemnym lodzie księżycowym. Zejdź wzdłuż zamarzniętej rzeki, obejdź kryształ od tyłu i rusz z powrotem w górę. Ostatni krok zostaw kropli i kryształowi."
+    ],
+    [
+      "Obieg chłodzenia",
+      "Jeden cień, cztery kierunki.",
+      "Spójrz wokół kryształu. W których dwóch kierunkach powstaje most, a w których gaśnie ogień?",
+      "Poślij jeden płomień po lodzie do drugiego. Niech oba płoną. Obróć planszę na złotym moście, żeby się przeprawić. Na drugim brzegu przesuń płomień za róg i wepchnij go na lód. Gdy obie pary będą gotowe, obróć planszę dwa razy."
+    ],
+    [
+      "Blokada fazy",
+      "Dziedziniec leży poziom niżej niż lodowy tor.",
+      "Od bramy do środka dziedzińca płomień ma tylko jedno pole. Na którym sierpie zatrzymać kryształ, by jego cień tam sięgnął?",
+      "Spróbuj wepchnąć płomień na środek. Wyjdź i stań powyżej kryształu. Zanim go pchniesz, obróć planszę tak, by lód księżycowy pociemniał, a cień padał w stronę dziedzińca. Pchnij kryształ po lodzie. Zatrzyma się na rozwidleniu. Stąd przesuń go na sierp przy dziedzińcu. Na górnym torze ogień płonie jeszcze w dwóch miejscach."
+    ],
+    [
+      "Port dwukierunkowy",
+      "Jedna brama, dwa sposoby przejścia.",
+      "Cień wody zostawia ślad jedno pole na prawo od wyjścia. Czy dotrą tam oba cienie ognia?",
+      "Pchnij dolny płomień po lodzie przez pierścień, aby zatrzymał się przy wyjściu. Przesuń górny płomień na prawy koniec lodowego toru. Obróć planszę raz. Jego cień przejdzie przez pierścień i spotka się z drugim cieniem na śladzie wody."
+    ],
+    [
+      "Cztery punkty zestroju",
+      "Tu odbicia, na drugim brzegu cienie.",
+      "Cztery płomienie za przepaścią odbijają położenie rogów toru. Gdzie jeszcze między rogami może stanąć kryształ?",
+      "Odbicie musi stanąć na każdym płomieniu. Dwa górne płomienie są zwrócone w przeciwne strony. Przystań na kamieniach obok nich przed kolejnym pchnięciem."
+    ],
+    [
+      "Odbudowa lodu",
+      "Niższy lód to krótszy cień.",
+      "Wybuch otwiera drogę, ale skraca zasięg ognia. Który płomień potrzebuje całej wysokości lodowca?",
+      "Z wysokiego lodu rzuć cień ognia na kryształ. Po upadku sprawdzaj na każdym postoju, które cienie tam sięgają, zanim ruszysz dalej."
+    ],
+    [
+      "Powrót zasilania",
+      "Niektóre mury warto zachować.",
+      "Kryształ i bomba mają osobne tory. Mur na ich przecięciu może zatrzymać kryształ między cieniami dwóch płomieni.",
+      "Złap oba przeciwne cienie przed rozbiciem półki. Spadający płomień potrzebuje samego kryształu, a dalekie ognie światła."
+    ]
+  ],
+  "islands": [
+    [
+      "Port Przypływu",
+      "Woda i światło",
+      "Salamandra morska"
+    ],
+    [
+      "Mosiężny Dwór",
+      "Przez okno",
+      "Złoty żółw"
+    ],
+    [
+      "Most Zmierzchu",
+      "Lód i mosty z cienia",
+      "Ognisty lis"
+    ],
+    [
+      "Zatoka Wirów",
+      "Przejścia przez portale",
+      "Płaszczka księżycowa"
+    ],
+    [
+      "Stocznia Północna",
+      "Transport między brzegami",
+      "Błękitny ptak"
+    ],
+    [
+      "Wyspa Echa",
+      "Ślady i echa",
+      "Wiosenny zając"
+    ],
+    [
+      "Rafa Zorzy",
+      "Na fali światła",
+      "Lodowa meduza"
+    ],
+    [
+      "Wyspa Pieców",
+      "Wybuchy i upadki",
+      "Krab brzegowy"
+    ],
+    [
+      "Mroźne Szkło",
+      "Księżycowy lód i pęd",
+      "Śnieżny pingwin"
+    ]
+  ],
+  "ui": {
+    "第一滴水": "Pierwsza kropla",
+    "完成任意一关": "Rozwiąż dowolną zagadkę",
+    "借月": "Borrowed Moonlight",
+    "用影子灭火": "Zgaś płomień cieniem",
+    "叠影": "Spotkanie cieni",
+    "让水影和火影相遇": "Połącz cienie wody i ognia",
+    "光的捷径": "Skrót dla światła",
+    "让影子穿过传送门灭火": "Zgaś ogień cieniem wysłanym przez portal",
+    "别有洞天": "Świat w środku",
+    "走进金色小院": "Wejdź na złoty dziedziniec",
+    "小院出海": "W morze",
+    "从里面推动小院": "Przesuń dziedziniec od środka",
+    "镜中水": "Cicha woda",
+    "用镜像水晶灭火": "Zgaś płomień odbiciem",
+    "天降一步": "Ruch ziemi",
+    "用炸弹炸低地形": "Obniż półkę za pomocą bomby",
+    "破冰": "Na cienkim lodzie",
+    "让方块在冰面滑行": "Puść blok po lodzie",
+    "环岛": "Wokół wyspy",
+    "完成一座岛的全部关卡": "Rozwiąż wszystkie zagadki na jednej wyspie",
+    "归航": "Do domu",
+    "完成所有关卡": "Rozwiąż wszystkie zagadki",
+    "海灯 %d/%d": "Latarnie %d/%d",
+    "第 %d–%d 关": "Poziomy %d–%d",
+    " 任解 %d 关（%d/%d）": "   Dowolne zagadki · %d (%d/%d)",
+    "还没有可以撤销的操作": "Nie ma jeszcze czego cofnąć",
+    "本关已更新，已回到最近可用的一步": "Zagadka się zmieniła. Przywrócono ostatni poprawny ruch.",
+    "已回到你的进度": "Powrót do twojej zagadki",
+    "先清出通往缺口的路": "Utoruj drogę do przejścia",
+    "先走到金墙的缺口旁": "Stań przy przerwie w złotym murze",
+    "先走到方块旁边再推": "Stań obok bloku, by go pchnąć",
+    "暂时走不到这里": "Nie da się teraz dotrzeć na to pole",
+    "墙外没有落脚点": "Za tym murem nie ma podłoża",
+    "有方块挡住了小院": "Blok zagradza drogę dziedzińcowi",
+    "小院无法爬上高台": "Dziedziniec nie wjedzie na półkę",
+    "落脚点被方块占住了": "Na tym polu stoi blok",
+    "先进入小院，再推墙": "Wejdź na dziedziniec, zanim pchniesz mur",
+    "贴着实墙向外推": "Stań przy pełnej ścianie i pchaj na zewnątrz",
+    "请换个方向": "Spróbuj w inną stronę",
+    "把方块对准金墙的缺口": "Ustaw blok na wprost przerwy w murze",
+    "前方没有空格，换个方向": "Z przodu nie ma wolnego pola",
+    "院内外同高，白猫才能进出": "Kot przejdzie tylko po równym terenie",
+    "缺口外没有落脚点": "Za przejściem nie ma podłoża",
+    "从金墙的缺口走出去": "Wyjdź przez przerwę w złotym murze",
+    "到边缘了，换个方向": "Krawędź wyspy",
+    "前面有墙，换个方向推": "Mur blokuje drogę",
+    "前面没有路": "Dalej nie ma drogi",
+    "前后的方块不在同一高度": "Bloki mogą się pchać tylko na tym samym poziomie",
+    "站到和方块一样高的地方再推": "Stań na wysokości bloku, by go pchnąć",
+    "每次只能跨一层台阶": "Można pokonać tylko jeden stopień naraz",
+    "方块只能顺着台阶往下推": "Bloki przesuwa się po płaskim lub w dół",
+    "右摇杆推至最左或最右再松开": "Wychyl prawy drążek do końca w bok i puść",
+    "按下右摇杆": "Wciśnij prawy drążek",
+    "存档写入失败，原文件已保留": "Błąd zapisu. Zachowano poprzednie pliki.",
+    "本关已更新，从起点开始": "Zagadka się zmieniła. Powrót na początek.",
+    "Steam 未连接，正在使用本地存档": "Brak połączenia ze Steam. Gra na lokalnym profilu.",
+    "已从备份恢复进度": "Przywrócono postęp z kopii zapasowej.",
+    "选关": "Poziomy",
+    "撤销": "Cofnij",
+    "暂停": "Pauza",
+    "向左转": "Obróć w lewo",
+    "向右转": "Obróć w prawo",
+    "\n右摇杆 转动视角   ·   R3 回正": "\nPrawy drążek  Obrót widoku   ·   R3  Wyśrodkuj",
+    "\nShift + Q/E 转动视角   ·   C 回正": "\nShift + Q/E  Obrót widoku   ·   C  Wyśrodkuj",
+    "继续": "Wznów",
+    "空格": "Spacja",
+    "演示  %d / %d  %s   ·   %s %s   ·   %s 重播   ·   %s 返回": "Pokaz  %d / %d  %s   ·   %s %s   ·   %s Od nowa   ·   %s Wyjdź",
+    "按 %s 或 %s 旋转棋盘": "Naciśnij %s lub %s, by obrócić planszę",
+    "点任一箭头旋转棋盘": "Dotknij strzałki, by obrócić planszę",
+    "开发者模式": "Tryb twórcy",
+    "点亮 %d 盏海灯解锁  ·  还差 %d 盏": "Wymagane latarnie %d  ·  Brakuje %d",
+    "进入": "Zacznij",
+    "放大": "Przybliż",
+    "  ·  已解开": "  ·  Rozwiązano",
+    "制作人  ·  Finbone": "Twórca gry  ·  Finbone",
+    "  跳过": "  Pomiń",
+    "群岛": "Mapa",
+    "返回": "Wróć",
+    "重玩": "Od nowa",
+    "成就": "Osiągnięcia",
+    "选择要继续的存档": "Wybierz zapis, by kontynuować",
+    "选择空位，保留已有进度": "Wybierz puste miejsce, aby zachować obecne zapisy",
+    "存档已满，选择要覆盖的存档": "Wszystkie miejsca zajęte. Który zapis zastąpić?",
+    "存档 %d": "Zapis %d",
+    "当前": "Aktywny",
+    "空位": "Puste",
+    "海灯 ": "Latarnie ",
+    "覆盖存档 %d？": "Zastąpić zapis %d?",
+    "%02d  %s    ·    海灯 %d / %d": "%02d  %s    ·    Latarnie %d / %d",
+    "其他存档、成就和设置都会保留": "Pozostałe zapisy, osiągnięcia i ustawienia zostaną zachowane.",
+    "取消": "Anuluj",
+    "覆盖并开始": "Zastąp i zacznij",
+    "无法保存": "Błąd zapisu",
+    "原有进度已保留。请检查存储空间和写入权限。": "Postęp jest bezpieczny. Sprawdź miejsce na dysku i uprawnienia do zapisu.",
+    "继续游戏": "Kontynuuj",
+    "观看演示": "Pokaż rozwiązanie",
+    "主音量": "Głośność ogólna",
+    "音乐": "Muzyka",
+    "音效": "Efekty dźwiękowe",
+    "语言": "Język",
+    "动画速度": "Tempo animacji",
+    "高清画面": "Wysoka rozdzielczość",
+    "环境光效": "Efekty otoczenia",
+    "减少动态效果": "Ogranicz ruch",
+    "全屏": "Pełny ekran",
+    "完成": "Gotowe",
+    "开": "Wł.",
+    "关": "Wył.",
+    "上一页": "Wstecz",
+    "下一页": "Dalej",
+    "旋转棋盘": "Obrót planszy",
+    "移动": "Ruch",
+    "自由观察": "Rozglądanie",
+    "只转视角": "Obrót kamery",
+    "视角复位": "Reset kamery",
+    "缩放": "Zbliżenie",
+    "第 %02d 关": "POZIOM %02d",
+    "通过": "BRAWO",
+    "%s回来了": "Znów z nami · %s",
+    "全部通过": "WSZYSTKO GOTOWE",
+    "点亮第 %d 盏海灯": "Świeci latarnia nr %d",
+    "   ·   %s已开放": "   ·   Dostępna wyspa · %s",
+    "和": " i ",
+    "   ·   第 %d 关已开放": "   ·   Dostępny poziom %d",
+    "退出游戏": "Wyjdź",
+    "已连接 %s 手柄": "Podłączono %s",
+    "%d 步": "Ruchy %d",
+    "WASD  /  方向键": "WASD / Strzałki",
+    "先走到岸上，再转动棋盘": "Wróć na brzeg, zanim obrócisz planszę.",
+    "键盘操作": "Klawiatura",
+    "手柄操作": "Kontroler",
+    "返回关卡": "Wznów poziom",
+    "新游戏": "Nowa gra",
+    "加载游戏": "Wczytaj grę",
+    "移动（关卡与岛屿）": "Ruch na poziomach i wyspach",
+    "确认 / 进入关卡": "Potwierdź / Wejdź na poziom",
+    "你将从序章重新出发。\n这个存档的关卡进度和海灯将永久清除。": "Zaczniesz od prologu.\nPostęp i latarnie z tego zapisu przepadną na zawsze.",
+    "继续探索": "Eksploruj dalej",
+    "岛屿 / 群岛": "Wyspa / Mapa",
+    "返回选关": "Wróć do wyboru poziomu",
+    "图形": "Grafika",
+    "声音": "Dźwięk",
+    "月港的人造月亮，按分钟收费。": "W Księżycowym Porcie za każdą minutę blasku sztucznego księżyca trzeba płacić.",
+    "上城买下了整夜。": "Górne Miasto wykupiło całą noc.",
+    "可海里那一轮，谁也没付过钱。": "Ale za księżyc w morzu nikt nigdy nie zapłacił.",
+    "下城的摆渡人，用水晶捞起了一小片月光。": "Przewoźnik z Dolnego Miasta zaczerpnął kryształem odrobinę księżycowego światła.",
+    "从此，水晶的影子里有了潮声。": "Od tej pory w cieniu kryształu słychać szum fal.",
+    "天亮了。下城的月光账单上，写着零元。": "O świcie rachunek za światło księżyca dla dolnego miasta wyniósł zero."
+  }
+}

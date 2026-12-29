@@ -179,7 +179,7 @@ def main():
             parser.error("Missing local Codex home. Run install_skills.py or use --use-default-home")
         os.environ["CODEX_HOME"] = str(home)
     servers = studio_servers()
-    cmd = [cli()]
+    cmd = [cli(), "-c", 'project_doc_fallback_filenames=["README.md"]']
     for name, server in servers.items():
         cmd += ["-c", "mcp_servers."+name+"="+toml(server)]
     verify(cmd,servers)

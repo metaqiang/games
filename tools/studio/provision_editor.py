@@ -7,9 +7,8 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = "voxel-keep/game/addons/godot_ai"
 TREE = "2ec5d0651f31793306e897057daf455692f52145"  # Godot AI 4.6.2
-GAME = ROOT / "a-drop-of-shadow/game"
+GAME = ROOT / "borrowed-moonlight/game"
 TARGET = GAME / "addons/godot_ai"
 
 
@@ -18,11 +17,14 @@ def git(*args):
 
 
 def load_addon():
-    # Use the committed tree only. Never import untracked scripts or editor caches.
-    if git("rev-parse", "HEAD:" + SOURCE).decode().strip() != TREE:
-        raise SystemExit("Godot AI source changed. Review its version and pin before staging.")
+    # Read the pinned tree from Git history, independent of the current checkout.
+    try:
+        data = git("archive", "--format=tar", TREE)
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit(f"Cannot read the pinned Godot AI tree {TREE}. "
+                         "For a shallow clone, fetch the full repository history first.") from exc
     files = {}
-    with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", TREE))) as archive:
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         for member in archive:
             if member.isdir():
                 continue

@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>借月 · 关卡图鉴</title>
+<style>
+:root{--base:#0a0f19;--card:#111b2a;--stroke:#253449;--txt:#e7f1ff;--dim:#9aaec7;--tint:#7befdc;--gold:#fcd38b;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}html{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--base);color:var(--txt);font-size:14px;line-height:1.55}
+body{margin:0;background:radial-gradient(ellipse 80% 340px at 25% 0,#12344070,transparent),radial-gradient(ellipse 65% 360px at 94% 0,#231b4366,transparent)}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{border:0;background:transparent;padding:0}button:disabled{cursor:default;opacity:.4}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--tint);outline-offset:3px}
+svg{display:block;flex-shrink:0}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.3}strong,b{font-weight:640}i{font-style:normal}small{color:var(--dim)}.num{font-family:var(--mono);font-variant-numeric:tabular-nums}.dim{color:var(--dim)}.flex{display:flex;align-items:center;gap:9px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.wrap{width:min(1520px,94%);margin:auto}
+header{padding:30px 0 24px}.logo{display:flex;align-items:center;gap:17px}.brand{color:var(--tint);font:600 11px var(--mono);letter-spacing:2.5px}.brand:after{content:"";display:inline-block;width:42px;height:1px;background:#50b9ad8a;margin-left:10px;vertical-align:middle}
+h1{font-size:29px;font-weight:660;letter-spacing:.09em;margin-top:5px}h1 span{font-weight:300;color:#7192a5;letter-spacing:0;margin:0 11px}
+.ver{font-size:12px;display:flex;gap:10px;align-items:center;color:#b3c9d9}.ok{color:var(--tint);font-size:13px}.ok:before{content:"";background:var(--tint);display:inline-block;width:6px;height:6px;border-radius:50%;vertical-align:3px;box-shadow:0 0 9px #7befdca8;margin-right:8px}.help,.sub{padding:7px 12px;border:1px solid #34475f;border-radius:7px;background:#142135}.help:hover,.sub:enabled:hover{border-color:#75c9c3;color:var(--tint)}
+.shelf{display:grid;grid-template-columns:190px minmax(0,1fr);gap:32px;padding-bottom:64px}
+aside{align-self:start;position:sticky;top:16px}aside>p{color:#7590ae;font-size:12px;letter-spacing:2px;padding:5px 12px 10px}
+nav{display:grid;gap:4px}nav button{width:100%;border-radius:7px;padding:10px 11px;display:flex;gap:12px;align-items:center;text-align:left;color:#a8bbd4;border:1px solid transparent}
+nav button:hover{background:#172335;color:white}nav button[aria-pressed=true]{border-color:#3a716e;background:linear-gradient(110deg,#143d43,#142835);color:#abf6e9}nav .num{font-size:12px;color:#8ba3c3}nav button[aria-pressed=true] .num{color:var(--tint)}nav .range{margin-left:auto;font-size:11px;color:#8094ad;letter-spacing:-.3px}
+.keymap{font-size:12px;color:var(--dim);border-top:1px solid #28384a;margin:17px 8px 0;padding-top:16px}.keymap p+p{margin-top:9px}.keymap .flex{gap:6px}.keymap span{display:inline-block;width:10px;height:10px;border-radius:2px;background:#384f69}.keymap span:nth-child(2){background:#516e8c}.keymap span:nth-child(3){background:#7e91b0}
+.filterbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.field{background:#101b2a;border:1px solid #2b3d55;border-radius:7px;padding:9px 10px;font-size:13px;outline:none;min-height:39px}.field:hover{border-color:#476682}.find{flex:1;min-width:150px;display:flex;align-items:center;gap:9px;padding-left:12px}.find:focus-within{border-color:var(--tint)}.find input{width:100%;min-width:0;background:none;border:0;outline:none;padding:0}.find input::placeholder{color:#8499b3}.reset{color:var(--tint);font-size:13px;padding:8px}.reset:hover{text-decoration:underline}#total{font-size:13px;color:var(--dim)}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;color:#aebfd9;font-size:12px}.legend span{display:flex;align-items:center;gap:5px}.legend svg{width:20px;height:20px}
+main>.legend{padding:13px 0;border-bottom:1px solid var(--stroke)}
+#trails{border-bottom:1px solid var(--stroke)}
+#trails summary{display:flex;align-items:center;gap:9px;cursor:pointer;padding:11px 2px;list-style:none;color:#cce3f4;font-size:13px}
+#trails summary::-webkit-details-marker{display:none}
+#trails summary svg,#trails summary:hover{color:var(--tint)}
+#trails summary:after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:-3px 5px 0 auto}
+#trails[open] summary:after{transform:rotate(225deg);margin-top:3px}
+#trails summary small{font-size:12px}
+#trails p{font-size:13px;color:var(--dim);padding:0 2px 12px}
+#charts{padding-bottom:16px}
+.trail{margin:0;border:1px solid var(--stroke);border-radius:10px;overflow:hidden}
+.trail figcaption{padding:11px 14px 0;font-size:14px}
+.trail .num{font-size:12px;color:var(--tint);margin-right:8px}
+.trailMap{position:relative;display:grid;grid-template:repeat(5,minmax(0,1fr))/repeat(13,minmax(0,1fr));aspect-ratio:13/5;margin:12px 14px 16px}
+.trailMap svg{position:absolute;width:100%;height:100%;pointer-events:none}
+.lamp{display:grid;place-items:center;position:relative;border-radius:50%;font:600 12px var(--mono);color:#ffe3aa}
+.lamp:before{content:"";position:absolute;width:32px;height:32px;z-index:1}
+.lamp span{position:absolute;display:grid;place-items:center;width:24px;height:24px;background:#332c25;border:1px solid #e1b878;border-radius:50%;box-shadow:0 0 0 2px #0a1826,0 0 12px #ffc77d47}
+.lamp:hover span,.lamp:focus-visible span{background:var(--tint);border-color:#cafff5;color:#0b2227;box-shadow:0 0 12px #7befdc94}
+.chapter{margin:22px 0 16px;display:flex;align-items:center;gap:14px}.chapter h2{font-size:20px;letter-spacing:1px}.chapter .num{font-size:11px;letter-spacing:1.2px;color:var(--tint)}.chapter>span{font-size:13px;color:var(--dim)}.chapter .line{margin-left:auto;background:linear-gradient(90deg,#253249,transparent);height:1px;flex:1}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.cards+.chapter{margin-top:32px}
+.card{position:relative;display:flex;flex-direction:column;text-align:left;border:1px solid var(--stroke);background:var(--card);border-radius:12px;overflow:hidden;transition:border-color .2s,background .2s;min-width:0;width:100%}.card:hover{border-color:#539999;background:#132131}
+.cardHead{padding:15px 16px 13px}.cardHead h3{font-size:17px;letter-spacing:.04em}.id{display:inline-block;font:bold 14px var(--mono);color:var(--tint);line-height:1}.play{font-size:12px;color:#9cb3ca}.play svg{color:var(--tint);width:16px}.card:hover .play{color:var(--tint)}
+.tile{background-color:#0b1320;background-image:radial-gradient(#233a505e 1px,transparent 1px),radial-gradient(ellipse at center,#18344775,transparent 80%);background-size:15px 15px,100% 100%}
+.board{display:flex;align-items:center;justify-content:center;gap:13px;position:relative;padding:12px}.card .board{height:192px;box-shadow:inset 0 1px #35476044,inset 0 -1px #35476044}
+.plane{width:100%;min-width:0;height:100%;position:relative}.plane>svg{height:100%;width:100%}.inner{height:78%;width:56%;padding:20px 6px 6px;border:1px solid #916e37;border-radius:7px;background:#2f261b52}.inner b{position:absolute;top:2px;left:0;right:0;font-size:11px;color:var(--gold);text-align:center;letter-spacing:2px}
+.stats{display:flex;align-items:center;gap:22px;padding:12px 16px 8px}.stats>span{font-size:12px;color:#a8bcd3;white-space:nowrap}.stats b{margin-right:6px;color:#eff6ff;font:600 21px var(--mono)}.stats>span:first-child b{color:var(--tint)}.stats>span:nth-child(2) b{color:var(--gold)}
+.tags{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0 16px}.tags span{font-size:11px;color:#addae7;background:#1a3145;border-radius:4px;padding:2px 6px}
+.notes{padding:10px 16px 16px;display:grid;gap:6px;font-size:13px;line-height:1.6;color:#c7d5e8}.notes>p{display:grid;grid-template-columns:auto 1fr;gap:10px}.notes b{font-weight:500;color:#89a5c1}
+#empty{background:#111d2d;text-align:center;border-radius:10px;padding:32px;margin-top:30px}body:has(dialog[open]){overflow:hidden}
+dialog{color:var(--txt);background:var(--card);border:1px solid #3c5269;padding:0;border-radius:16px;max-height:93dvh;width:min(1100px,94%);max-width:none;box-shadow:0 20px 60px #0309159c}
+dialog::backdrop{background:#020711cb;backdrop-filter:blur(6px)}dialog .head{padding:17px 22px;border-bottom:1px solid var(--stroke)}dialog .head h2{font-size:20px}.close{display:grid;place-content:center;color:#c7dbf0;width:31px;height:31px;background:#26394e;border-radius:50%;font-size:20px}.close:hover{background:#485d74}
+.detail{display:grid;grid-template-columns:1.25fr 1fr}.viewer{min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--stroke)}.viewer>.board{height:clamp(275px,45vh,460px);padding:20px}.contact{font-size:12px;color:#9deede;background:#153239;border-radius:5px;padding:3px 8px;border:1px solid #30625f}.contact[aria-pressed=true]{background:var(--tint);color:#0c1728}.viewer .inner{padding-top:26px}.viewer .inner b{top:5px;font-size:13px}.controls{padding:18px 20px 20px}
+#counter{font-size:12px;color:var(--tint)}#flames{font-size:12px;color:#ffa18a}#event{margin:7px 0;min-height:25px;color:#dae7f9}#pos{display:block;width:100%;margin:8px 0 17px;cursor:pointer;accent-color:var(--tint)}.main{display:flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;background:var(--tint);color:#0b2129;font-weight:650;padding:9px 20px;flex:1}.main:hover{background:#acfff1}.controls .sub{padding:8px 12px;font-size:13px}.info{min-width:0;padding:20px 22px;background:#131f2f}.info .stats,.info .notes,.info .tags{margin:0;padding:0}.info .stats,.info .tags{margin-bottom:12px}.info .notes{font-size:14px}.info h3{font-size:14px;margin-top:19px;padding-top:16px;border-top:1px solid #2b3c51}.info small{display:block;margin:8px 0 0}.route{display:flex;gap:5px;flex-wrap:wrap;margin-top:11px}.route button{min-width:27px;min-height:27px;background:#23334a;border-radius:5px;border:1px solid #344761;font:600 16px var(--mono)}.route button.turn{color:#ffd38b;border-color:#6e583c}.route button:hover,.route button[aria-current=true]{background:var(--tint);border-color:#b3ffe7;color:#0e2236}
+dialog .legend{padding:14px 22px;border-top:1px solid var(--stroke)}#guide{width:min(650px,94%)}.guideBody{padding:0 22px 20px;font-size:14px;color:#bbcee5}.guideBody h3{font-size:15px;color:var(--tint);margin:16px 0 5px}.guideBody p{line-height:1.7}
+@media(min-width:1460px){.card .board{height:215px}}
+@media(max-width:1220px){.shelf{grid-template-columns:1fr;gap:14px}aside{position:static}nav{display:flex;overflow:auto;white-space:nowrap;padding:3px 0}nav button{width:auto;flex-shrink:0;gap:7px;padding:7px 10px}nav .range,aside>p,.keymap{display:none}.cards{gap:12px}}
+@media(max-width:965px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ver>.ok{display:none}.detail{grid-template-columns:1fr}.viewer{border:none}.viewer>.board{height:clamp(235px,38vh,335px)}.info{padding-top:12px}.info h3{margin-top:12px;padding-top:10px}.controls{padding:14px 18px}.notes{font-size:13px}.head .sub{font-size:12px;padding:7px 10px}}
+@media(max-width:710px){.wrap{width:94%}header{padding:20px 0 12px}.logo>svg{width:40px}.brand{font-size:9px;letter-spacing:1.6px}.brand:after{display:none}.logo{gap:9px}h1{font-size:23px}.find{flex-basis:100%}.field{padding:7px 8px}.filterbar{gap:7px}.filterbar select{flex:1;max-width:35%;font-size:12px}.stats{gap:13px}.play span,nav .num,.ver>small{display:none}.sub,.help{padding:7px 8px}dialog .head{padding:12px 14px;gap:4px}dialog .head h2{font-size:16px}dialog .head .flex{gap:6px}.controls .sub{padding:8px}.main{padding:9px}.viewer>.board{padding:14px}.legend{gap:7px 10px}.chapter{margin:17px 0 11px}.chapter h2{font-size:18px}.chapter>span{font-size:12px}.info{padding:14px}.route button{min-width:31px;min-height:31px}}
+@media(max-width:600px){.cards{grid-template-columns:1fr}.card .board{height:205px}.play span{display:block}dialog{border-radius:11px}.info .notes{font-size:13px}.controls .flex{gap:6px}#total{display:none}.cardHead{padding:14px}.chapter{gap:10px}.head small{display:none}.help{font-size:12px}.detail .stats{justify-content:space-between}.main{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}dialog::backdrop{backdrop-filter:none}}
+#lab{margin:13px 0 19px;padding:12px;background:#0b1727;border:1px solid #283e55;border-radius:10px}
+#lab .flex{flex-wrap:wrap;gap:6px}#lab select{flex:1;font-size:13px;padding:6px;background:#182c41}#scenario{flex:1.6!important}
+#section{margin:10px auto 2px;max-width:440px}#lab small{font-size:12px;color:#8fa7c5}
+#lab #explain{margin-top:6px;min-height:3.2em;color:#dcf5f3}
+#beats{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 5px}
+#beats button{background:#182838;color:#c6d5ea;border:1px solid #32455b;border-radius:6px;font-size:13px;padding:7px 10px}
+#beats button:hover,#beats button[aria-current=true]{background:#233b44;border-color:#70dacf;color:#83f1df}
+#beats button span{margin-left:10px;color:#f6b490}
+#focus{color:#bcd0ea;font-size:13px;line-height:1.65;margin:12px 0 2px;border-left:2px solid var(--tint);padding-left:10px}
+#focus b{color:var(--tint);margin-right:8px}
+#comparison{border:1px solid #30445b;background:#101d2d;border-radius:10px;padding:12px;margin-top:14px}
+#comparison .row{flex-wrap:wrap;gap:7px;font-size:14px}
+#comparison button{font-size:12px;border-radius:5px;padding:6px 9px;background:#1b3046;color:#b8cde4}
+#comparison [aria-pressed=true]{background:#24534f;color:#99fff1}
+#turnPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center;margin-top:12px}
+#turnPair figure{margin:0;background:#0a1422;border-radius:7px;font-size:13px;padding:8px 3px}
+#turnPair figcaption{color:var(--tint)}
+#turnPair .plane{height:156px;margin:6px auto}
+#turnPair small{display:block;font-size:12px;line-height:1.5;margin:0;color:#b5cbe5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="row">
+  <div class="logo">
+    <svg width="55" height="55" viewBox="0 0 55 55" aria-hidden="true"><path fill="#80f1da" d="M21 2H35V6H26V10H21V15H17V26H21V31H26V35H39V31H45V26H49V19H53V35H49V41H43V46H37V50H22V46H14V42H9V36H5V29H2V17H6V11H11V6H21Z"/><path fill="#ffdb92" d="M38 5h4v7h7v4h-7v7h-4v-7h-7v-4h7Z"/><path fill="#265970" d="M0 40h11v4H0Zm10 10h14v3H10ZM33 45h21v3H33Z"/></svg>
+    <div><div class="brand">BORROWED MOONLIGHT</div><h1>借月<span>/</span>关卡图鉴</h1></div>
+  </div>
+  <div class="ver"><span class="ok">81 关最短解已验证</span><button class="help" id="how">光路与图例</button></div>
+</header>
+<div class="shelf">
+  <aside>
+    <p>群岛目录</p>
+    <nav id="chapters" aria-label="筛选岛屿"></nav>
+    <div class="keymap"><p class="flex"><span></span><span></span><span></span> 格角数字为台高</p><p>光向屏幕下方，每走一格下降一层。平地不投影。</p><p>点开关卡查看每步变化。</p><p><button class="reset" id="roof">55 · 看火块怎样接光</button></p></div>
+  </aside>
+  <main>
+    <section class="filterbar" aria-label="筛选关卡">
+      <label class="field find"><svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="#8aa3c4" stroke-width="1.7" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11L17 17"/></svg><input type="search" id="search" aria-label="查找关卡" placeholder="搜索关号、关名或机制"></label>
+      <select class="field" id="mechanism" aria-label="机制"><option value="">全部机制</option></select>
+      <select class="field" id="rotation" aria-label="旋转次数"><option value="">全部转数</option><option value="0">无需旋转</option><option value="1">旋转 1 次</option><option value="2">旋转 2 次</option><option value="3">至少 3 次</option></select>
+      <select class="field" id="order" aria-label="排序"><option value="index">按关号</option><option value="steps">步数从少到多</option><option value="long">步数从多到少</option><option value="turns">旋转从多到少</option></select>
+      <button class="reset" id="clear">重置</button>
+      <span id="total" aria-live="polite"></span>
+    </section>
+    <div class="legend" id="quick"></div>
+    <details id="trails">
+      <summary><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 11V4H19V11M11 4V11"/><path stroke="#fcd38b" d="M1 11H5V15H1ZM9 11H13V15H9ZM17 11H21V15H17Z"/></svg><b>九岛步道</b><small>点选海灯查看关卡回放</small></summary>
+      <p>虚线标出白猫能走的栈道。遇到分岔可任选一条路，解开任一侧的前一关就能在汇合处继续。第 81 关另有通行条件。</p>
+      <div id="charts" class="cards"></div>
+    </details>
+    <div id="grid"></div>
+    <div id="empty" hidden>没有符合条件的关卡。<button class="reset" id="emptyReset">清除筛选</button></div>
+  </main>
+</div>
+</div>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="head row"><h2 id="guideTitle">光路、图例与计步</h2><button class="close" aria-label="关闭">×</button></div>
+  <div class="legend" id="allSymbols"></div>
+  <div class="guideBody">
+    <h3>一束光，最多一个落点</h3>
+    <p>格角数字是台面高度，无数字为地面。光固定朝屏幕下方，每前进一格下降一层。水晶和火块在平地不投影。台面和箱顶都能接光。方块推到光束下，顶面可能比地面提前一格接住光。撞到侧壁的光不会穿过去。金院的矮墙不挡光，落在金院这一格就照进院心。越过空隙时，光束本身不算落点。空地只显示影子，异色方块接光才灭火。</p>
+    <div id="lab">
+      <div class="flex">
+        <select id="source" class="field" aria-label="投影方块"><option value="blue">水晶</option><option value="fire">火块</option></select>
+        <select id="elevation" class="field" aria-label="台面高度"><option value="0">平地</option><option value="1">高 1 层</option><option value="2">高 2 层</option><option value="3" selected>高 3 层</option></select>
+        <select id="scenario" class="field" aria-label="前方地形"><option value="flat">连续地面</option><option value="shore" selected>第 27 关石岸</option><option value="piece">第 2 格放方块</option><option value="wall">第 2 格立墙</option><option value="void">前方全空</option></select>
+      </div>
+      <div id="section"></div>
+      <small>侧视示意 · 从左往右数格，0 是光源。可切换方块、高度和地形。</small>
+      <p id="explain" aria-live="polite"></p>
+    </div>
+    <h3>外场与金院</h3>
+    <p>金框缺口表示门。右侧小图展开金院内部，两张图一起转动。门只管进出。光落在金院上时，只在院心标记一格。紫环传光时，从出口沿原方向再走一格。</p>
+    <h3>如何读回放</h3>
+    <p>回放按默认视角显示实际按键。方向箭头表示屏幕方向，Q 逆时针、E 顺时针，各转 90°。点按任一按键可跳到该步结束后的局面。有水流灭火时，可以切换到命中瞬间，查看火块消失前的投影。彩色方框只标当前有效落点，刚熄灭的火用白色闪光标出。</p>
+    <h3>怎样验证最短解</h3>
+    <p>从初局逐层广度优先搜索，遍历四向移动和两种旋转，直到完整检查首次能通关的那一层。同一步数下优先选择旋转更少的路线。每次成功移动或旋转计 1 步，推箱包含在移动内，滑行、连锁与传送不另计步。</p>
+    <p id="proof"></p>
+  </div>
+</dialog>
+<dialog id="detail" aria-labelledby="detailTitle">
+  <div class="head row">
+    <div class="flex"><b class="num id" id="levelNo"></b><h2 id="detailTitle"></h2><small id="chapterName"></small></div>
+    <div class="flex"><button class="sub" id="prior">上一关</button><button class="sub" id="later">下一关</button><button class="close" aria-label="关闭">×</button></div>
+  </div>
+  <div class="detail">
+    <section class="viewer">
+      <div id="map" class="board tile"></div>
+      <div class="controls">
+        <div class="row"><span class="num" id="counter"></span><button class="contact" id="contact" aria-pressed="false" hidden>查看命中瞬间</button><span id="flames"></span></div>
+        <p id="event"></p>
+        <input type="range" id="pos" min="0" step="1" aria-label="回放进度">
+        <div class="flex"><button class="sub" id="home">初局</button><button class="sub" id="prev">上一步</button><button class="main" id="play"></button><button class="sub" id="next">下一步</button><select id="speed" aria-label="播放速度" class="field"><option value="1400">0.5×</option><option value="700" selected>1×</option><option value="350">2×</option></select></div>
+      </div>
+    </section>
+    <section class="info">
+      <div id="readout"></div>
+      <h3>最短路线</h3>
+      <div class="route" id="route"></div>
+      <small>按屏幕方向移动。Q 逆时针，E 顺时针。点按上方按键可跳步。</small>
+      <h3>灭火节点</h3>
+      <div id="beats" aria-label="跳到每次灭火"></div>
+      <div id="focus" hidden></div>
+      <div id="comparison" hidden>
+        <div class="row"><b id="compareTitle">同样按 E，差在哪一格？</b>
+          <div class="flex"><button id="align" aria-pressed="false">转动前</button><button id="turned" aria-pressed="true">转动后</button></div>
+        </div>
+        <div id="turnPair" aria-live="polite"></div>
+      </div>
+      <small id="demo"></small>
+      <small id="checked"></small>
+    </section>
+  </div>
+  <div class="legend" id="symbols"></div>
+</dialog>
+<script>
+'use strict';
+const {levels,islands,profiles}=__DATA__;
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const playIcon='<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" stroke="currentColor" fill="none" stroke-width="1.4"/><path d="M8 5.8V14.2L14 10Z" fill="currentColor"/></svg>';
+const ink={
+  cat:'<path fill="#101827" d="M4 3h6v3h4v3h4V6h4V3h6v20h-3v4H7v-4H4Z"/><path fill="#f5fbff" d="M6 5h3v3h4v3h6V8h4V5h3v17h-3v3H9v-3H6Z"/><path fill="#ffadbe" d="M8 9h2v3H8Zm14 0h2v3h-2Z"/><path fill="#172439" d="M9 15h3v4H9Zm11 0h3v4h-3Zm-6 4h4v2h-4Z"/>',
+  blue:'<path fill="#006376" stroke="#bcfff8" stroke-width="1.2" d="M16 2 28 14 16 30 4 14Z"/><path fill="#37f3e4" d="M16 3 27 14H5Z"/><path fill="#9bfff4" d="M16 3 10 14H5Z"/><path fill="#17bdbd" d="M5 14H16V29Z"/><path fill="#69ffe8" d="M11 14H21L16 26Z"/>',
+  fire:'<rect x="3" y="3" width="26" height="26" rx="5" stroke="#ffae82" stroke-width="1.5" fill="#da4d49"/><path fill="#ffdf9d" d="M14 6h3v4h3v4h3v4h1v3h-3v3H11v-2H8v-6h2v-4h2v3h2Z"/><path fill="#fff6de" d="M14 16h3v3h2v4h-6v-4h1Z"/>',
+  yard:'<rect x="3" y="3" width="26" height="26" rx="3" fill="#745326"/><path fill="none" stroke="#ffdc81" stroke-width="4" d="M10 4H4V28H28V4H22"/><path fill="#ffdf91" d="M11 12H21V22H11Z"/>',
+  ice:'<rect x="2" y="2" width="28" height="28" rx="3" stroke="#95ddff" fill="#36769e"/><path stroke="#b0eaff" stroke-width="2" d="M6 17L17 6M8 26L26 8M16 27L26 17"/>',
+  moon:'<path fill="#e7faff" d="M20 5A11 11 0 1 0 27 20A10 10 0 0 1 20 5"/>',
+  ring:'<circle cx="16" cy="16" r="12" fill="#3d236b" stroke="#e8bfff" stroke-width="2.2"/><circle cx="16" cy="16" r="7" fill="#241939" stroke="#bd84ff" stroke-width="2"/>',
+  bomb:'<circle cx="15" cy="18" r="10.5" fill="#121322" stroke="#ffb960" stroke-width="1.6"/><path fill="none" stroke="#ffb960" stroke-width="2.8" d="M15 7Q15 2 23 4M11 14L19 22M19 14L11 22"/><path fill="#fff7b8" d="M23 1h3v2h3v3h-3v2h-3V6h-2V3h2Z"/>',
+  mirror:'<path fill="#564973" stroke="#f2baff" stroke-width="1.5" d="M16 2 29 16 16 30 3 16Z"/><path stroke="#ffd6fc" stroke-width="2.5" d="M10 16l6-6M14 21l9-9"/>',
+  echo:'<path fill="#438fca" stroke="#a5e7ff" stroke-width="1.5" d="M16 3 Q5 15 6 20A10 10 0 0 0 26 20Q27 15 16 3Z"/><path fill="#e3f9ff" d="M11 17h3v4h-3Zm7 0h3v4h-3Z"/>',
+  trace:'<rect x="5" y="5" width="22" height="22" rx="6" fill="#8bd5fd" fill-opacity=".2" stroke="#b6eaff" stroke-width="2" stroke-dasharray="4 2"/><circle cx="16" cy="16" r="3" fill="#afe7ff"/>',
+  gap:'<rect x="3" y="3" width="26" height="26" rx="3" stroke="#7fa7bd" stroke-dasharray="4 3" stroke-width="1.5" fill="#081729"/><path fill="currentColor" d="M3 3h5v5H3Zm21 0h5v5h-5ZM3 24h5v5H3Zm21 0h5v5h-5Z"/>',
+  bridge:'<rect x="3" y="3" width="26" height="26" rx="3" stroke="#8affe9" stroke-width="1.5" fill="#277882"/><path stroke="#86ffee" stroke-width="2" fill="none" d="M6 11q5-5 10 0t10 0M6 21q5-5 10 0t10 0"/>',
+  sparkle:'<path d="M16 2L19 13L30 16L19 19L16 30L13 19L2 16L13 13Z" stroke="#307b86" stroke-width="1" fill="white"/>'
+};
+// A side view of the same solver trace as the 3D board. Each option
+// selects a snapshot exported by Godot, including blocked and missed rays.
+function section(){
+  const red=$('source').value==='fire', h=Number($('elevation').value || 3), mode=$('scenario').value || 'shore';
+  const {span,kind}=profiles.find(p=>p.red===red && p.h===h && p.mode===mode);
+  const hue=red?'#ff937d':'#64f4de', tile='#415878', floor=152;
+  const x=i=>58+112*i, y=j=>floor-j*36;
+  const rect=(a,b,w,z,c)=>'<rect x="'+a+'" y="'+b+'" width="'+w+'" height="'+z+'" rx="2" fill="'+c+'"/>';
+  const piece=(i,j,f)=>'<g transform="translate('+(x(i)-18)+' '+(y(j)-36)+') scale(1.125)">'+(f?ink.fire:ink.blue)+'</g>';
+  let body='';
+  for(let i=0;i<=3;i++){
+    const base=i===0 || mode==='flat' || (mode!=='void' && i>1);
+    const z=i===0?h:(mode==='wall' && i===2?2:0);
+    if(base){
+      body+=rect(x(i)-54,floor,108,11,'#2c425f');
+      for(let j=1;j<=z;j++)body+=rect(x(i)-54,y(j),108,34,tile);
+      body+=rect(x(i)-54,y(z),108,2,'#8da8ca');
+    }
+    if(i===0)body+=piece(0,h,red);
+    if(i===2 && mode==='piece')body+=piece(i,0,!red);
+    body+='<text x="'+x(i)+'" y="183" text-anchor="middle" font-family="sans-serif" font-size="14" fill="'+(i===span&&span&&kind!=='air'?hue:'#a8bdd5')+'">'+(i||'0')+'</text>';
+  }
+  if(span){
+    let tx=x(span),ty=y(h-span);
+    if(kind==='piece')ty=y(1);
+    if(kind==='wall'){tx-=mode==='piece'?16:54;ty-=mode==='piece'?0:17}
+    // Start at the exposed edge, so the stroke never crosses the pedestal.
+    const path='M'+(x(0)+14)+' '+(y(h)-24)+' L'+tx+' '+ty;
+    const tint=kind==='air'?'url(#vanish)':hue;
+    body+='<defs><linearGradient id="vanish" x1="0" x2="1"><stop offset="0" stop-color="'+hue+'"/><stop offset="1" stop-color="'+hue+'" stop-opacity="0"/></linearGradient></defs>';
+    for(const width of [12,3])body+='<path d="'+path+'" fill="none" stroke="'+tint+'" stroke-width="'+width+'" stroke-opacity="'+(width===12?'.21':'1')+'"/>';
+    if(kind==='floor'||kind==='piece'){
+      const dx=kind==='piece'?16:36;
+      body+=rect(tx-dx,ty-3,2*dx,6,hue)+rect(tx-4,ty-4,8,8,'white');
+    }
+    if(kind==='wall')body+=rect(tx-2,ty-9,4,18,hue);
+  }
+  const explanation={
+    none:'平地没有投影。把同高的水晶和火块推到相邻的位置，仍能接触灭火。',
+    air:'第 '+span+' 格没有承接面。光在空中淡去，不会向后寻找落点。',
+    wall:'光碰到第 2 格的墙面就停住。墙后没有影子，也不会灭火。',
+    piece:(h===3?'第 2 格的箱顶比地面高一层，水平方向提前一格接住光。':'第 2 格正是投影落点。')+(red?'火影碰到水晶，水沿光束返回灭火。':'水影碰到火块，就在这里灭火。'),
+    floor:'影子只落在第 '+span+' 格。'+(mode==='shore'&&h===3?'光从第 2 格上方越过，这块石板不生效。':'空地只显示落点，不会灭火。')
+  }[kind];
+  $('section').innerHTML='<svg role="img" aria-label="光路侧视图" viewBox="0 0 452 192" width="100%">'+body+'</svg>';
+  $('explain').textContent=explanation;
+}
+for(const id of ['source','elevation','scenario'])$(id).onchange=section;
+section();
+function landing(blue){
+  const c=blue?'#5ff7e5':'#ff897d';
+  return '<rect x="3" y="3" width="26" height="26" rx="3" fill="'+c+'" fill-opacity=".35" stroke="'+c+'" stroke-width="2.4"/>';
+}
+ink.water=landing(true);ink.ember=landing(false);
+const names={cat:"白猫",blue:"水晶",fire:"火块",water:"水影",ember:"火影",yard:"金院",ice:"冰面",ring:"紫环",gap:"断口",bridge:"影桥",moon:"月冰",mirror:"菱镜",trace:"残影",echo:"水滴",bomb:"炸弹",sparkle:"刚熄灭"};
+function legend(keys){
+  return keys.map(k=>'<span><svg viewBox="0 0 32 32" aria-hidden="true">'+ink[k]+'</svg>'+names[k]+'</span>').join('');
+}
+const quick=['cat','blue','fire','water','ember','yard','ice','ring','bridge','bomb'];
+$('quick').innerHTML=legend(quick);
+$('allSymbols').innerHTML=legend(Object.keys(names));
+$('proof').textContent='Godot 4.8 使用游戏规则逐步回放了全部 '+levels.length+' 关，共展开 '+levels.reduce((a,l)=>a+l.expanded,0).toLocaleString('zh-CN')+' 个搜索状态。';
+const icon=k=>({U:'↑',R:'→',D:'↓',L:'←'})[k]||k;
+const palette=['#2a3d54','#455f7e','#607ca2','#7994b9','#8ea8cd','#a8beda','#b6cfe2'];
+function plane(level,frame,layer){
+  const m=level.boards[layer],r=frame.rooms[layer],v=frame.view,w=m.w,h=m.h;
+  function coords(i){
+    const x=i%w, y=Math.floor(i/w);
+    const [a,b]=[[x,y],[y,w-1-x],[w-1-x,h-1-y],[h-1-y,x]][v];
+    return [a*32,b*32];
+  }
+  const width=(v%2?h:w)*32, height=(v%2?w:h)*32;
+  const viewBox=[-4,-4,width+8,height+8].join(' ');
+  const doorSides=level.doors.map(d=>(d+4-v)%4);
+  const wall=(side,inward=false)=>'<g transform="rotate('+side*90+' 16 16)"><path stroke="#ffdb82" stroke-width="3.5" d="M1 2H10M22 2H31"/><path fill="#ffdb82" d="'+(inward?'M12 0H20L16 5Z':'M12 6H20L16 1Z')+'"/></g>';
+  let ground='',paint='',objects='',lights='';
+  const colours=level.trait==='ferry'?'#ffda77':'#9ebfd5';
+  const hits=new Map();
+  const cast=(i,j,blue,blocked=false)=>{
+    let [x,y]=coords(i),[a,b]=coords(j);
+    if(x!==a||b<=y)return;
+    const end=b+(blocked?1:7),tint=blue?'#63fbea':'#ff9887';
+    paint+='<path d="M'+(x+16)+' '+(y+22)+'V'+end+'" stroke="'+tint+'" stroke-opacity=".48" stroke-width="4" stroke-linecap="round"/>';
+    if(blocked)paint+='<path stroke="'+tint+'" stroke-width="2.5" d="M'+(a+7)+' '+end+'h18"/>';
+  };
+  if(layer===0){
+    frame.rays.forEach(ray=>{
+      if(ray.via){cast(ray.i,ray.via.entrance,ray.blue);cast(ray.via.exit,ray.j,ray.blue);}
+      else cast(ray.i,ray.j,ray.blue);
+      hits.set(ray.j,ray.blue);
+    });
+    frame.blocked.forEach(hit=>cast(hit.i,hit.j,hit.blue,true));
+    frame.windows.forEach(win=>cast(win.src,r.gold,win.blue));
+  }else frame.windows.forEach(win=>{hits.set(win.dst,win.blue)});
+  for(let i=0;i<w*h;i++){
+    if(m.holes.includes(i))continue;
+    const [x,y]=coords(i),at='<g transform="translate('+x+' '+y+')">';
+    const z=layer?0:(r.z||m.z)[i],gap=m.gaps.includes(i),icy=m.ice.includes(i);
+    const marks=[];
+    let base='',piece='',top='';
+    if(gap){
+      base='<g color="'+colours+'">'+ink.gap+'</g>';
+      if(r.bridge===i){
+        base+=ink.bridge;
+        if(level.trait==='ferry')base+='<path stroke="#ffd26b" stroke-width="3" d="M3 5H29M3 27H29"/>';
+      }
+      marks.push(r.bridge===i?'影桥':'断口');
+    }else{
+      base='<rect x="1" y="1" width="30" height="30" rx="3" fill="'+palette[Math.min(z,palette.length-1)]+'"/><path stroke="#fff" stroke-opacity=".16" d="M3 2H28"/>';
+      if(icy){base+=ink.ice;marks.push("冰面")}
+      if(m.moon.includes(i)){if(v%2)base+='<rect x="2" y="2" width="28" height="28" rx="3" fill="#262949"/>';base+=ink.moon;marks.push(v%2?"暗月":"亮月")}
+      if(m.portals.includes(i)){base+=ink.ring;marks.push("紫环")}
+      if(m.mirror===i){base+=ink.mirror;marks.push("菱镜")}
+      if(r.image===i){base+='<g opacity=".72">'+ink.blue+'</g>';marks.push("镜像")}
+    }
+    if(i===r.gold){
+      marks.push("金院");
+      piece='<rect x="2" y="2" width="28" height="28" rx="3" fill="#74532a"/><rect x="10" y="10" width="12" height="12" rx="2" fill="#ffd980"/>';
+      for(let d=0;d<4;d++)piece+=doorSides.includes(d)?wall(d):'<g transform="rotate('+d*90+' 16 16)"><path d="M1 2H31" stroke="#ffdb82" stroke-width="4"/></g>';
+    }
+    if(layer)for(const d of level.doors)if(level.gates[d]===i)top+=wall((d+4-v)%4,true);
+    if(r.trace?.includes(i)){top+=ink.trace;marks.push("残影")}
+    if(hits.has(i)){const water=hits.get(i);top+=landing(water);marks.push(water?"水影落点":"火影落点")}
+    const k=i===r.p?'cat':i===r.b?'blue':r.fires.includes(i)?'fire':i===r.bomb?'bomb':'';
+    if(k){piece+=ink[k];marks.push(names[k])}
+    if(k==='blue'&&r.fires.includes(i)){piece+='<g transform="translate(15 14) scale(.55)">'+ink.fire+'</g>';marks.push('火块')}
+    if(i===r.echo){piece+=k?'<g transform="translate(15 13) scale(.6)">'+ink.echo+'</g>':ink.echo;marks.push("回声水滴")}
+    if(r.cleared?.includes(i))top+=piece?'<g transform="translate(15 -3) scale(.64)">'+ink.sparkle+'</g>':ink.sparkle;
+    if(z)top+='<rect width="12" height="13" x="0" y="0" fill="#0b1b2e" rx="2"/><text font-family="monospace" x="6" y="11" font-size="12" text-anchor="middle" fill="#e5f6ff" font-weight="bold">'+z+'</text>';
+    ground+=at+base+'</g>';
+    objects+=at+piece+'</g>';
+    const tooltip=(layer?'院内':'台高 '+z)+(marks.length?' · '+marks.join(' · '):'');
+    lights+=at+top+'<rect width="32" height="32" fill="#fff" fill-opacity="0" pointer-events="all"><title>'+tooltip+'</title></rect></g>';
+  }
+  return '<div class="plane'+(layer?' inner':'')+'">'+(layer?'<b>金院内部</b>':'')+'<svg role="img" aria-label="'+(layer?'金院内部':'外场')+'，'+w+' 列 '+h+' 行" viewBox="'+viewBox+'">'+ground+paint+objects+lights+'</svg></div>';
+}
+function mapOf(l,tick,contact=false){
+  const frame=contact?l.states[tick].contact:l.states[tick];
+  return l.boards.map((m,j)=>plane(l,frame,j)).join('');
+}
+function summary(l){
+  return '<div class="stats"><span><b>'+l.keys.length+'</b>最短步数</span><span><b>'+l.turns+'</b>旋转</span><span><b>'+l.pushes+'</b>推动</span></div><div class="tags">'+l.tags.map(t=>'<span>'+t+'</span>').join('')+'</div><div class="notes"><p><b>作用</b>'+l.purpose+'</p><p><b>巧思</b>'+l.idea+'</p></div>';
+}
+const cards=levels.map(l=>{
+  const card=document.createElement('article');card.className='card';
+  card.innerHTML='<div class="cardHead row"><div class="flex"><span class="id">'+pad(l.id)+'</span><h3>'+l.name+'</h3></div><button class="play flex" aria-label="回放 '+pad(l.id)+' '+l.name+'">'+playIcon+'<span>回放</span></button></div><div class="board tile">'+mapOf(l,0)+'</div>'+summary(l);
+  card.tabIndex=-1;
+  card.style.cursor='pointer';
+  card.addEventListener('click',()=>openLevel(l));
+  return card;
+});
+let selected=-1,shown=levels,sequence=levels,current=levels[0],tick=0,timer,contact=false;
+// Trace the walkable edges of the real island grid. The numbered lamps
+// are separate controls so tab order follows the campaign, not row order.
+function islandChart(island,index){
+  const figure=document.createElement('figure');
+  figure.className='trail tile';
+  figure.innerHTML='<figcaption class="row"><b><span class="num">'+pad(index+1)+'</span>'+island.name+'</b><small></small></figcaption><div class="trailMap"></div>';
+  const label=figure.querySelector('small'),map=figure.querySelector('.trailMap');
+  const rows=island.trail,lamps=[];
+  let path='';
+  rows.forEach((row,y)=>Array.from(row).forEach((tile,x)=>{
+    if(tile==='.')return;
+    const point='M'+(x*2+1)+' '+(y*2+1);
+    if(x+1<row.length&&row[x+1]!=='.')path+=point+'h2';
+    if(y+1<rows.length&&rows[y+1][x]!=='.')path+=point+'v2';
+    if(tile!=='#')lamps[Number(tile)-1]=[x,y];
+  }));
+  map.innerHTML='<svg viewBox="0 0 26 10" fill="none" stroke-linecap="round" aria-hidden="true">'+
+    '<path d="'+path+'" stroke="#264862" stroke-width=".68"/><path d="'+path+'" stroke="#75b9c4" stroke-width=".11" stroke-dasharray=".16 .3"/></svg>';
+  function resetLabel(){label.textContent=pad(index*9+1)+' – '+pad(index*9+9)}
+  resetLabel();
+  lamps.forEach(([x,y],local)=>{
+    const level=levels[index*9+local],lamp=document.createElement('button');
+    lamp.className='lamp';
+    lamp.style.gridArea=(y+1)+' / '+(x+1);
+    lamp.innerHTML='<span>'+pad(level.id)+'</span>';
+    lamp.setAttribute('aria-label','回放 '+pad(level.id)+' '+level.name);
+    lamp.onfocus=lamp.onmouseenter=()=>label.textContent=level.name;
+    lamp.onblur=lamp.onmouseleave=resetLabel;
+    lamp.onclick=()=>openLevel(level,levels);
+    map.append(lamp);
+  });
+  return figure;
+}
+$('charts').replaceChildren(...islands.map(islandChart));
+const nav=$('chapters');
+nav.innerHTML=['全部关卡',...islands.map(i=>i.name)].map((label,i)=>'<button data-id="'+(i-1)+'"><span class="num">'+(i?pad(i):'∷')+'</span>'+label+'<span class="range num">'+(i?pad((i-1)*9+1)+'–'+pad(i*9):'81')+'</span></button>').join('');
+nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{selected=+b.dataset.id;filter();scrollTo(0,0)});
+['金院',...new Set(levels.flatMap(l=>l.tags))].sort((a,b)=>a.localeCompare(b,'zh-CN')).forEach(t=>$('mechanism').add(new Option(t,t)));
+function filter(){
+  const q=$('search').value.trim().toLowerCase(),tag=$('mechanism').value,n=$('rotation').value,sort=$('order').value;
+  shown=levels.filter(l=>(selected<0||selected===l.island)&&(!tag||(tag==='金院'?l.boards.length===2:l.tags.includes(tag)))&&(n===''||Math.min(l.turns,3)===+n)&&
+    (/^\d+$/.test(q)?l.id===+q:q==='金院'?l.boards.length===2:[l.name,l.purpose,l.idea,islands[l.island].name,...l.tags].join(' ').includes(q)));
+  if(sort==='steps')shown.sort((a,b)=>a.keys.length-b.keys.length);
+  if(sort==='long')shown.sort((a,b)=>b.keys.length-a.keys.length);
+  if(sort==='turns')shown.sort((a,b)=>b.turns-a.turns||b.keys.length-a.keys.length);
+  const list=document.createDocumentFragment();
+  let group,chapter=-1;
+  shown.forEach(l=>{
+    if(!group||(sort==='index'&&chapter!==l.island)){
+      chapter=l.island;
+      const heading=document.createElement('div');
+      heading.className='chapter';
+      heading.innerHTML=sort==='index'?'<b class="num">ISL. '+pad(chapter+1)+'</b><h2>'+islands[chapter].name+'</h2><span>'+islands[chapter].motif+'</span><div class="line"></div>':'<h2>筛选结果</h2><span>'+shown.length+' 关</span>';
+      list.append(heading);
+      group=document.createElement('div');group.className='cards';list.append(group);
+    }
+    group.append(cards[l.id-1]);
+  });
+  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.id===selected)));
+  $('total').textContent=shown.length+' 关';
+  $('empty').hidden=!!shown.length;
+  $('grid').replaceChildren(list);
+}
+function reset(){
+  selected=-1;
+  $('search').value='';
+  for(const id of ['mechanism','rotation','order'])$(id).selectedIndex=0;
+  filter();
+}
+$('clear').onclick=$('emptyReset').onclick=reset;
+$('search').oninput=filter;
+for(const id of ['mechanism','rotation','order'])$(id).onchange=filter;
+filter();
+const detail=$('detail');
+function button(){
+  $('play').innerHTML=timer?'Ⅱ　暂停':playIcon+(tick===current.keys.length?'重播':'播放');
+}
+function stop(){
+  clearInterval(timer);timer=null;button();
+}
+function drawStep(before){
+  const step=current.states[tick];
+  contact=before&&!!step.contact;
+  const frame=contact?step.contact:step;
+  $('contact').hidden=!step.contact;
+  $('contact').setAttribute('aria-pressed',String(contact));
+  $('contact').textContent=contact?'返回结算后':'查看命中瞬间';
+  $('map').innerHTML=mapOf(current,tick,contact);
+  $('flames').textContent=frame.remaining?'剩余 '+frame.remaining+' 块火':'全部熄灭';
+  $('event').textContent=contact?'命中瞬间 · 灭火前的方块与落点':tick?icon(current.keys[tick-1])+'　'+step.event:'初局 · '+(current.id===1?'同层推箱，靠近火块':'光朝屏幕下方，格角数字表示台高');
+}
+$('contact').onclick=()=>{stop();drawStep(!contact)};
+function seek(t,manual=true){
+  if(manual)stop();
+  tick=Math.max(0,Math.min(t,current.keys.length));
+  drawStep(false);
+  $('counter').textContent='步骤 '+pad(tick)+' / '+pad(current.keys.length);
+  $('pos').value=tick;$('prev').disabled=$('home').disabled=tick===0;
+  $('next').disabled=tick===current.keys.length;
+  Array.from($('route').children).forEach((b,i)=>b.setAttribute('aria-current',String(i+1===tick)));
+  Array.from($('beats').children).forEach(b=>b.setAttribute('aria-current',String(+b.dataset.step===tick)));
+  if(tick===current.keys.length)stop();else button();
+}
+function toggle(){
+  if(timer){stop();return}
+  if(contact)drawStep(false);
+  if(tick===current.keys.length)seek(0);
+  timer=setInterval(()=>seek(tick+1,false),+$('speed').value);
+  button();
+}
+// Shown in the replay only, so reading the catalogue does not reveal every beat.
+const variations={
+  1:'第一推学会相邻，第二次要换到刚刚灭火的位置。两堆火各两块，无法一推全灭。',
+  2:'上一关推实体。这次要看准水晶下方的落点，经过缺口时影子会暂时消失。',
+  3:'第一转后不用降台。保持水晶不动，再转一次，让另一侧的火也转到光束下。',
+  4:'两堆火离台沿的距离不同。先照远处，再把水晶推低一层，水影就会收回一格。',
+  5:'成排的火可以一起推进。空出来的侧道还可以用来换向。',
+  6:'先看水晶会停在哪里，再让白猫绕到背后。第 07 关轮到火块滑行。',
+  7:'和第 06 关相反，这次水晶留在原地。要移动的是火。',
+  10:'过桥后才能收桥。同一束光在过河前后有两种用途。',
+  11:'第 10 关靠转向收桥。这里把唯一一次转向用来架桥，过河后改用落差。',
+  12:'不急着上岸。白猫站在桥上才有位置把火推上冰道。',
+  13:'到对岸后，水影和火影各有一次用处。',
+  15:'冰面上经过水影没有用。挡板也是灭火的目标，停得越准，越能一起熄灭。',
+  16:'第一座桥消失时，第二座才出现。上岸后，两块错开的火要先排到一起，才能用一次转向收尾。',
+  19:'第一次穿过占一格的房间，学会在里面绕到物体另一侧。',
+  20:'第 19 关把火推出去，这里反而要把火留在内部。只移动院内物体就能解开。',
+  21:'火块留在院里。推墙能让院心对准水影。',
+  22:'这次金院可以留在原地。水晶从左门进，下门出，接住两座塔的火影。',
+  23:'先看两处泊位的高低。金院能下台阶，回头却推不上去，高处的火要先处理。',
+  24:'把火送进院心后，留意门内外隔开的两团火。把其中一块留在门槛上，水就有路可走。',
+  25:'院心接到第一束火影时，右门也对准了冰道。接下来要让水晶离开金院，独自滑向对岸。',
+  26:'先让水晶守在右门清路。拐过弯后从外侧回到这扇门，就能把水晶推回院心。',
+  27:'金院下行前先收进一块火。到了低处，先前装货的上门刚好能把水引到岸上。',
+  28:'水晶先穿环，再从出口投下水影。第 29 关反过来，从对岸送火回来。第 32 关才需要让光穿环。',
+  29:'白猫过去，火块回来。两块火排在同一条线上，就能从同一个紫环先后送回水晶旁。',
+  37:'以菱镜为中心，水晶向左，倒影就向右。换到上下方向也一样。最后一处火要靠水晶本身接光。',
+  38:'水晶这次留在原地。院门收进第一块火，院墙将另一块推到倒影上。卸货时再用水影。',
+  39:'金院第一次经过水影时，里面的火还没连起来。先越过落点，装进两块火，再沿原路回来。',
+  40:'第一处火熄灭后，通往紫环的路才打开。低岸的同一格水影可以先接一块火，再接整座金院。',
+  41:'火滑到门口就停了。先让它留在那里，移动整座金院，就能把门送到紫环旁。',
+  42:'高台的水晶决定院子要停在哪里。左右两团火也要和院心排成一线，水才能同时流出两扇门。',
+  43:'穿环后再挪一次金院。水晶离开院门时，倒影在斜对岸灭火，水晶同时接住第一束火影。',
+  44:'上一关把水晶送出门，这次让它留在门口。带着它穿环，先从侧面清掉出口旁的火。',
+  45:'从下门送出水晶后，就让它留在原地。转动棋盘给白猫开路，最后一块火可以沿冰道送回光下。',
+  46:'本关留下水印。第 47 关让水晶一边守着岸上的印记，一边给白猫搭桥。',
+  49:'白猫走出第一步，水滴从第二步开始模仿。',
+  50:'白猫不用转动棋盘。最后一次推火时，水滴可以同时碰到远岸的火。',
+  55:'普通影桥上不能收桥。金边影桥会载着白猫一起转向。下图另取一种走法，观察火块怎样接住光。',
+  56:'横推水晶既架起影桥，也清出对岸的落脚处。乘桥过去站到水晶背后，才有办法把它推低。',
+  57:'猫和火块共用一对紫环。先把火块送过去，会占住白猫要去的出口。',
+  58:'上一关借紫环运火，这次还要送光。',
+  64:'第 64 关借爆炸降低水晶。第 65 关改变的是落点与断口的相对位置。',
+  73:'横着滑来时，要让月冰变暗，水晶才能在岔口停下。转回原向接住火影，下一段月冰也亮了，正好滑到底。'
+};
+// Two Godot snapshots taken at the same turn, before any fire disappears.
+function compareTurn(after){
+  const examples=current.turn_examples, stages=current.interception;
+  $('comparison').hidden=!(examples||stages);
+  if(!examples&&!stages)return;
+  $('compareTitle').textContent=stages?'向右推一格，光落在哪里？':'同样按 E，差在哪一格？';
+  $('align').textContent=stages?'箱顶接光':'转动前';
+  $('turned').textContent=stages?'熄灭后':'转动后';
+  $('align').setAttribute('aria-pressed',String(!after));
+  $('turned').setAttribute('aria-pressed',String(after));
+  if(stages){
+    const captions=['推入前','向右推入','熄灭后'];
+    const notes=['第二格的地面接住水影。','第一格的箱顶高一层，先接住了光。','火块消失，水影回到第二格。'];
+    $('turnPair').innerHTML=[0,after?2:1].map(i=>'<figure><figcaption>'+captions[i]+'</figcaption>'+
+      plane(current,stages[i],0)+'<small>'+notes[i]+'</small></figure>').join('');
+    return;
+  }
+  const descriptions=after?['高台挡光','水影与火块落在同一格']:['水影落在低处的地面','水影落在矮台上'];
+  $('turnPair').innerHTML=examples.map((test,i)=>{
+    const view=after?test.hit:test.before;
+    const keys=(i?'↑ →':'↑')+(after?' E':'');
+    return '<figure><figcaption>'+keys+'</figcaption>'+plane(current,view,0)+
+      '<small>'+descriptions[i]+(after?'<br>随后熄灭 '+test.count+' 块火':'')+'</small></figure>';
+  }).join('');
+}
+$('align').onclick=()=>{stop();compareTurn(false)};
+$('turned').onclick=()=>{stop();compareTurn(true)};
+function openLevel(level,list=shown){
+  if(!level)return;
+  sequence=list;
+  current=level;
+  $('levelNo').textContent=pad(level.id);$('detailTitle').textContent=level.name;
+  $('chapterName').textContent=islands[level.island].name;
+  $('prior').disabled=sequence.indexOf(level)===0;
+  $('later').disabled=sequence.indexOf(level)===sequence.length-1;
+  $('readout').innerHTML=summary(level);
+  compareTurn(!level.interception);
+  $('focus').hidden=!variations[level.id];
+  $('focus').innerHTML=variations[level.id]?'<b>教学变化</b>'+variations[level.id]:'';
+  const beats=[];
+  for(let i=1;i<level.states.length;i++){
+    const d=level.states[i-1].remaining-level.states[i].remaining;
+    if(d<=0)continue;
+    const b=document.createElement('button');
+    b.dataset.step=i;b.innerHTML='第 '+i+' 步<span>灭 '+d+' 块</span>';
+    b.onclick=()=>seek(i);
+    beats.push(b);
+  }
+  $('beats').replaceChildren(...beats);
+  $('checked').textContent='已展开 '+level.expanded.toLocaleString('zh-CN')+' 个局面 · 旋转计入步数';
+  if(level.proof)$('checked').textContent+='。另穷举了 '+level.proof.positions+' 种局面，排查绕过教学的解法。';
+  $('demo').textContent=level.demo?'游戏演示用了 '+level.demo[0]+' 步、'+level.demo[1]+' 转。这里优先展示最短解中转动更少的路线。':'';
+  $('demo').hidden=!level.demo;
+  $('pos').max=level.keys.length;
+  $('route').replaceChildren(...Array.from(level.keys,(k,i)=>{
+    const b=document.createElement('button');b.textContent=icon(k);b.title='第 '+(i+1)+' 步 · '+level.states[i+1].event;
+    b.setAttribute('aria-label',b.title);
+    if('QE'.includes(k))b.className='turn';
+    b.onclick=()=>seek(i+1);
+    return b;
+  }));
+  const b=level.boards[0],use=['cat','blue','fire','sparkle'];
+  if(b.z.some(Boolean))use.push('water','ember');
+  if(level.boards[1])use.push('yard');
+  if(level.boards.some(r=>r.ice.length))use.push('ice');
+  if(b.moon.length)use.push('moon');
+  if(b.portals.length)use.push('ring');
+  if(b.gaps.length)use.push('gap','bridge');
+  if(b.mirror>=0)use.push('mirror');
+  if(level.trait==='memory')use.push('trace');
+  if(level.states[0].rooms[0].echo!==undefined)use.push('echo');
+  if(level.states[0].rooms[0].bomb!==undefined)use.push('bomb');
+  $('symbols').innerHTML=legend(use);
+  seek(0);
+  if(!detail.open)detail.showModal();
+  detail.scrollTop=0;
+}
+$('home').onclick=()=>seek(0);$('prev').onclick=()=>seek(tick-1);$('next').onclick=()=>seek(tick+1);
+$('play').onclick=toggle;$('pos').oninput=e=>seek(+e.target.value);
+$('speed').onchange=()=>{if(timer){stop();toggle()}};
+$('prior').onclick=()=>openLevel(sequence[sequence.indexOf(current)-1],sequence);
+$('later').onclick=()=>openLevel(sequence[sequence.indexOf(current)+1],sequence);
+$('how').onclick=()=>$('guide').showModal();
+detail.addEventListener('close',stop);
+function inspectLevel(n){
+  const level=levels[n-1];
+  if(!level)return;
+  openLevel(level,levels);
+  if(level.interception||level.turn_examples)$('comparison').scrollIntoView({block:'nearest'});
+}
+$('roof').onclick=()=>inspectLevel(55);
+if(/^#\d{1,2}$/.test(location.hash))inspectLevel(Number(location.hash.slice(1)));
+document.querySelectorAll('dialog').forEach(d=>{
+  d.querySelector('.close').onclick=()=>d.close();
+  d.addEventListener('click',e=>{if(e.target===d){const a=d.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)d.close()}});
+});
+detail.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select'))return;
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();seek(tick+(e.key==='ArrowRight'?1:-1))}
+});
+</script>
+</body>
+</html>

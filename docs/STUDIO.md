@@ -1,33 +1,35 @@
 # games 开发与验收
 
-《一滴月影》的主工程位于 `a-drop-of-shadow/game/project.godot`。运行、测试和导出都使用原生 Godot 工程。另一个项目 voxel-keep 使用自己的场景、存档和构建参数。下面的命令从仓库根目录运行。
+[《借月》](../README.md)的主工程位于 `borrowed-moonlight/game/project.godot`。运行、测试和导出都使用原生 Godot 工程。下面的命令从仓库根目录运行。
 
 ## 运行游戏
 
 ```sh
-godot --path a-drop-of-shadow/game
+godot --path borrowed-moonlight/game
 ```
 
-首次克隆或更新资源后先运行 `godot --headless --path a-drop-of-shadow/game --import`。《一滴月影》1.0.0 全屏启动。宽屏首页左侧为标题与菜单，右侧是白猫守望的月港。月亮落下一滴月影，在海面漾开涟漪。未开启「减少动态效果」时，点击白猫可打招呼。首次开始或创建新存档时，播放可跳过的码头序章，镜头推近晴潮岛，白猫在 01 等候。选关先点岛，再点关，右键或 Esc 逐层返回。已有进度后出现「新游戏」，默认选空槽。多个存档可从「切换存档」进入，三个槽位共享成就和设备设置。重启后选择继续游戏会按已保存的操作序列恢复棋局、棋盘朝向与撤销记录，布局变化或序列无效时回到本关起点。
+首次克隆或更新资源后先运行 `godot --headless --path borrowed-moonlight/game --import`。《借月》1.4.1 默认全屏启动。新档从月港石桥出发，按住向右键走到桥尾触发序章，登岛后逐格走到海灯旁确认进入。L 查看群岛，按 Esc 可调整图形、声音和语言，查看键盘和手柄操作，或通过「游戏存档」开始新游戏和载入存档。桌面版隐藏光标，禁用鼠标。Tab 切换语言。重开直接回到所选存档的岛上格子、群岛或棋局，保存朝向与撤销记录。
 
-关卡中按 I 调整高清画面、环境光效和减少动态效果，F 切换全屏。方向键和 WASD 按屏幕方向移动。左键点击可达空格行走，点击相邻方块尝试推动。Q 逆时针转动中央棋盘 90°，E 顺时针转 90°，手柄用左右肩键。开启「减少动态效果」后棋盘瞬间切换朝向。按住左键或右键拖动可观察，短拖松开回弹，横向长拖松开转过 90°，也可用 Shift+Q/E 换面。C 回正，触控板捏合、滚轮或 + / - 缩放。Z 撤销，R 重玩，L 选关，H 打开提示。
+关卡中按 I 调整高清画面、环境光效和减少动态效果，F 切换全屏。方向键和 WASD 按屏幕方向移动。朝相邻的可推方块移动就会推动它。Q 逆时针转动中央棋盘 90°，E 顺时针转 90°，手柄用左右肩键。开启「减少动态效果」后棋盘瞬间切换朝向。Shift+Q/E 单独调整视角，C 回正，+ / - 缩放。Z 撤销，R 重玩，L 选关。撤销成功时场景变灰后恢复，伴随一声倒放的水滴声。手动重玩时波纹向外扩散。开启「减少动态效果」后跳过这两种特效。
 
 ## 试玩进度与关卡
 
-1.0.0 共 10 座岛，每岛 10 关。每道谜题首次解开时点亮一盏海灯。重玩和撤销后再次过关都不重复计数。新存档直接开放晴潮岛和暮照岭。累计 6、16、30 盏时各开放两座岛，46 盏开放烬石岛，59 盏开放霜镜岛。第 100 关需要累计 72 盏，且在第 91～99 关中解开任意四关。这四盏灯计入总数。
+《借月》由 Metaqiang 开发。全图 9 座岛，每岛 9 关。首通每关点亮一盏海灯，重玩或撤销后再次过关都不重复计数。首通岛尾或补齐本岛海灯时，自动前往下一座有可玩谜题的岛，停在海灯旁等待确认。重玩不换岛。第 6 关引入冰面，第 10 关引入普通影桥，第 19 关引入金院。金院中的方块不能向外投影。第 55 关在极光礁引入能载猫转向的金边影桥。终关要求 58 盏海灯和至少 4 道霜镜岛试炼。详见[群岛关卡设计](../borrowed-moonlight/docs/ISLANDS.md)。
 
-从编辑器运行时，「设置 → 开发者模式」每次启动默认关闭。打开后临时开放 100 关，进入任意关按 H 或手柄提示键，选「观看演示」。回放用当前关卡的真实棋盘与动画，底部显示屏幕方向与进度。空格或点击暂停和继续，R 重播，Esc 返回原棋局。测试进度不会覆盖正常存档或上传成就。关闭模式后回到标题，选择「继续游戏」恢复原来的进度。设置了 Steam AppID 或带有 `retail` 特性的构建隐藏测试开关并阻止启动演示。
+第 3、4 关通过水晶降层展示影长变化。光每前进一格下降一层，低台可提前接影，遇到挡光的方块就截停。第 5 关把两团火一同推向水影。有教学的关卡始终在画面下方显示同一条提示。序章和第 81 关归航剧情均为手动翻页的 2D 像素画，空格或回车继续，Esc 跳过。每个存档槽独立记录，体验时关闭开发者模式。
 
-每关只保存是否解开。每次 Q/E 转动与成功移动各计 1 步，Z 依次回退朝向或移动，拖动观察与缩放不计步。旧档的通关记录按所属版本转换。可在[存档迁移](../a-drop-of-shadow/docs/STEAM_SETUP.md)中查看升级细节。
+编辑器、Demo 和正式版每次启动都默认关闭开发者模式。暂停菜单没有公开开关。在暂停菜单依次按 `M O O N` 或手柄肩键 `LB RB RB LB`，相邻按键间隔不超过 2 秒。右下角的鱼标变金表示开启，重复输入即可关闭。关闭时关卡内没有提示按钮，H 和手柄上方面键无效，底部自动教学保留。打开后临时开放 81 关，进入任意关按 H 或手柄上方面键直接播放解法。回放用当前关卡的真实棋盘与动画，底部显示屏幕方向与进度。空格或手柄确认键暂停和继续，R 重播，Esc 返回原棋局。测试进度不会覆盖正常存档或上传成就。关闭模式后直接恢复原来的进度。
 
-第 12 关可以把火块推落到水晶上。高处的水晶也能落到火块上。原方向输入 `UULDRDLLL` 或 `ULLLRRRULDDLL`，两条路线都能完成。核对堆叠时仅上方的方块移动，灭火、撤销和重放时下方物体保持在原格。
+每关只保存是否解开。每次 Q/E 转动与成功移动各计 1 步，Z 依次回退朝向或移动，独立观察与缩放不计步。旧档的通关记录按所属版本转换。可在[存档迁移](../borrowed-moonlight/docs/STEAM_SETUP.md)中查看升级细节。
 
-第 52 至 60 关的地图字符 `T` 表示回声水滴，`B` 仍是真水晶。水滴在小猫成功移动时执行上一次移动的世界方向。第一步只记录，转动和失败输入不推进。水滴遇阻会消耗这一拍，碰到同格火块后触发正常连锁。求解时要区分水滴位置和待执行方向，地图修改后同步检查[关卡表](../a-drop-of-shadow/game/data/levels.json)与[提示表](../a-drop-of-shadow/game/data/routes.json)。
+第 6 关练习落块。可用 `test_push_rules.gd` 里的独立棋局验证火块落到水晶、水晶落到火块两种情况。核对堆叠时仅上方的方块移动，灭火、撤销和重放时下方物体保持在原格。
 
-重算解法与提示时可运行以下只读检查。默认覆盖第 81 至 90 关以及第 95、99、100 关。可在命令末尾加 `-- 81 99` 指定关卡。只有显式附加 `--write` 才会改写关卡和路径数据。
+第 49、50、53、54、75 关的地图字符 `T` 表示回声水滴，`B` 仍是真水晶。水滴在小猫成功移动时执行上一次移动的世界方向。第一步只记录，转动和失败输入不推进。水滴遇阻会消耗这一拍，碰到同格火块后触发正常连锁。求解时要区分水滴位置和待执行方向，地图修改后同步检查[关卡表](../borrowed-moonlight/game/data/levels.json)与[提示表](../borrowed-moonlight/game/data/routes.json)。
+
+重算解法与提示时可运行以下只读检查。默认覆盖第 64 至 72 关以及第 80、81 关。可在命令末尾加 `-- 64 80` 指定关卡。只有显式附加 `--write` 才会改写关卡和路径数据。
 
 ```sh
-godot --headless --path a-drop-of-shadow/game --script "$PWD/a-drop-of-shadow/tools/solve_bombs.gd"
+godot --headless --path borrowed-moonlight/game --script "$PWD/borrowed-moonlight/tools/solve_bombs.gd"
 ```
 
 ## 本机与选型
@@ -61,44 +63,65 @@ python3 tools/studio/blender_bridge.py --out "$out" --accent '#54e8ce' --power 7
 python3 tools/studio/blender_bridge.py --spec "$out/model.json" --out "${out}-warm" --accent '#ff9d55' --power 40
 ```
 
-先用灰盒验证可走区域、尺寸、交互和通关，再修改独立副本的 model.json。桥接器用工厂设置、离线模式和 CPU 渲染，在新输出目录写入 .blend、双视角 PNG、GLB 与碰撞清单。实测样例在 Godot 读回的边界为 2.5 × 3 × 0.75，2676 个三角形、6 个碰撞盒。确认接触面、统一比例、遮挡和材质后，才把验收通过的资产放入各游戏的 assets。样例没有放入正式关卡。
+先用灰盒验证可走区域、尺寸、交互和通关，再修改独立副本的 model.json。桥接器用工厂设置、离线模式和 CPU 渲染，在新输出目录写入 .blend、双视角 PNG、GLB 与碰撞清单。实测样例在 Godot 读回的边界为 2.5 × 3 × 0.75，2676 个三角形、6 个碰撞盒。确认接触面、统一比例、遮挡和材质后，才把验收通过的资产放入 `borrowed-moonlight/game/assets/`。样例没有放入正式关卡。
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P a-drop-of-shadow/tools/build_sprout.py
-blender -b --factory-startup --python-exit-code 1 -P a-drop-of-shadow/tools/build_icon.py
-godot --headless --path a-drop-of-shadow/game --import
+blender -b --factory-startup --python-exit-code 1 -P borrowed-moonlight/tools/build_sprout.py
+blender -b --factory-startup --python-exit-code 1 -P borrowed-moonlight/tools/build_moon_dial.py
+blender -b --factory-startup --python-exit-code 1 -P borrowed-moonlight/tools/build_icon.py
+godot --headless --path borrowed-moonlight/game --import
 ```
 
-仅在重建像素猫或图标时运行以上 Blender 命令。桌面图标以 `a-drop-of-shadow/art/moonwake.png` 为母版，打包尺寸由 macOS 的 Swift 与 Core Graphics 生成。最后一条命令加 `-- --app-only` 只更新 PNG、ICNS 和 ICO，加 `-- --marker-only` 只重建透明选关标记。为兼容现有引用，模型和图标仍使用 `sprout_toy.glb` 和 `sprout_icon.png`。角色动作由 `game/scripts/world/sprout_actor.gd` 驱动，标题页在 `game/scripts/ui/title_screen.gd` 中叠绘月港原画 `moonrise.png`、中英文像素字标 `drop_zh.svg`、`drop_en.svg`、副标题 `drop_caption.svg`、灯火与水纹。
+仅在重建像素猫或图标时运行以上 Blender 命令。桌面图标以 `borrowed-moonlight/art/moonwake.png` 为母版，打包尺寸由 macOS 的 Swift 与 Core Graphics 生成。最后一条命令加 `-- --app-only` 只更新 PNG、ICNS 和 ICO，加 `-- --marker-only` 只重建透明选关标记。模型使用 `sprout_toy.glb`。桌面端统一使用 `rain_icon` 的 PNG、ICNS 和 ICO 资源。角色动作由 `game/scripts/world/sprout_actor.gd` 驱动，开场桥面由 `tools/build_moonwalk.py` 生成， `game/scripts/ui/title_screen.gd` 中叠绘月港原画 `moonrise.png`、中英文像素字标 `drop_zh.svg`、`drop_en.svg`、副标题 `drop_caption.svg`、灯火与水纹。
 
-转动中央棋盘时，外景、镜头和月光保持原位。每个光源只显示一格水影或火影。按台高数出最远一格，优先落到地面。若那格是高台，沿途的箱顶也能接住影子，条件是水平距离等于高差。有多个落点时取最远的一个。没有合适的台面时只留淡光，越界和空洞不显示。在第 3、5、21 关分别检查水影数量及其落点。检查四个朝向的地标稳定性、浅水与石台交界、水火光束落点、穿门分段和镜面短光晕。墙体按单位立方体逐层建模。检查撞击前最后一格的周围八格，只有炸弹同层的火块和石块会被击中。上层方块完整下落一格，撤销时逐层还原。分别复测关闭环境光效和减少动态效果。
+转动中央棋盘时，外景、镜头和月光保持原位。所有关卡的初始布局都应在四个朝向保留每一块火。第 3 关全程提示转动棋盘，第 5 关让水影和火影在同一格重叠。每个高台光源至多投出一格影子。台高几层，沿光照方向数到第几格，地面或比起点低的箱顶都能接住影子。途中低台不改变距离，同高或更高的台面会挡住投影。投影受阻、终点越界或落入空洞时，不绘制光束和落点。第 6 关按 Q、←、↓，左列只应出现一格火影，推火后仍有 9 块火。第 28 关验证水影越过矮台后的落点。检查四个朝向的地标稳定性、浅水与石台交界、水火光束落点、穿门分段和镜面短光晕。墙体按单位立方体逐层建模。检查撞击前最后一格的周围八格，只有炸弹同层的火块和石块会被击中。上层方块完整下落一格，撤销时逐层还原。分别复测关闭环境光效和减少动态效果。
 
-需要重建美术对照图或环形全景时，可单独运行下面的命令。第一条读取游戏的网格截面、符号和 GLB，在 Blender 中近似光照并输出 `material-study.png`。第二条使用已有图集与固定种子，默认输出到工程的背景目录，也可在脚本名后传入临时目录用于校验。系统 Node 在这台 Mac 上缺少动态库，这里使用已安装的独立运行时和 `@napi-rs/canvas`。
+需要重建美术对照图或环形全景时，可单独运行下面的命令。第一条读取游戏的网格截面、符号和 GLB，在 Blender 中近似光照并输出 `borrowed-moonlight/docs/screens/material-study.png`。第二条使用已有图集与固定种子，默认输出到工程的背景目录，也可在脚本名后传入临时目录用于校验。系统 Node 在这台 Mac 上缺少动态库，这里使用已安装的独立运行时和 `@napi-rs/canvas`。
 
 ```sh
-blender -b --factory-startup -t 6 --python-exit-code 1 -P a-drop-of-shadow/tools/render_materials.py -- --final
-"$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node" a-drop-of-shadow/tools/build_panoramas.cjs
+blender -b --factory-startup -t 6 --python-exit-code 1 -P borrowed-moonlight/tools/render_materials.py -- --final
+"$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node" borrowed-moonlight/tools/build_panoramas.cjs
 ```
 
 ## 导出 macOS 和 Windows
 
-Windows 启动器用 Zig 0.14.1 交叉编译，Clang 在本机运行启动参数与错误处理测试。本项目已将编译工具隔离在 .studio-local 下。新环境可在仓库根目录运行 `python3 -m pip install --only-binary=:all: --no-deps --target .studio-local/zig-0.14.1 ziglang==0.14.1`，也可用环境变量 `ZIG` 指定编译器的绝对路径。
-
 在 macOS 上从仓库根目录分别运行两个脚本。它们使用独立副本、隔离存档和 Godot 4.8 stable 模板，先重新导入资源并核对标题和全屏设置。优先查找 `.studio-local/godot/4.8.stable/`，其次查找 Godot 标准模板目录。模板来自 [Godot 4.8 官方下载](https://godotengine.org/download/archive/4.8-stable/)。
 
 ```sh
-python3 a-drop-of-shadow/tools/export_macos.py
-python3 a-drop-of-shadow/tools/export_windows.py
+python3 borrowed-moonlight/tools/export_macos.py
+python3 borrowed-moonlight/tools/export_windows.py
 ```
 
-输出位于 `a-drop-of-shadow/build/`。两份 ZIP 均包含 `Notices.txt`，脚本会打印各自的 SHA-256。两个导出脚本都用 [verify_release.gd](../a-drop-of-shadow/tools/verify_release.gd) 检查解压后的资源包，验证标题、两级选关、全部 100 关加载、第 2～4 关水影距离、降层撤销和水流、第 5 关双影相遇、第 12 关左推后的提示路线、第 32 关门侧推墙和第 35 关高差。
+两个脚本默认使用 `--platform steam --release`。加 `--demo` 或兼容参数 `--playtest` 导出试玩版。脚本只在临时副本中启用 `playtest`，仓库中的正式预设保持不变。
 
-| 平台与模板 | 压缩包 | 脚本检查范围 |
+| 本地分类 | Demo | 正式版 |
 | --- | --- | --- |
-| macOS · `macos.zip` | `A-Drop-of-Shadow-macOS.zip` | 解包检查应用名称、本地签名与 arm64、x86_64 架构，用隔离旧档无界面启动应用，覆盖旧版 80 个关卡索引到新版 100 关的迁移。 |
-| Windows x64 · `windows_release_x86_64.exe` | `A-Drop-of-Shadow-Windows-x64.zip` | 检查模板摘要、ZIP、PE 架构和图标。在本机用无界面 Godot 打开解压出的 PCK，逐关加载 100 关。 |
+| `--platform steam` | `borrowed-moonlight/build/steam/demo/` | `borrowed-moonlight/build/steam/release/` |
+| `--platform taptap-play`（预留） | `borrowed-moonlight/build/taptap-play/demo/` | `borrowed-moonlight/build/taptap-play/release/` |
 
-macOS 另保留 `A Drop of Shadow.app`，采用本地临时签名，尚未使用 Developer ID 签名或公证。Windows 完整解压后双击根目录的 `A Drop of Shadow.exe`。保留 `runtime/engine.exe`、`runtime/engine.pck` 和根目录声明文件。启动器相对自身定位运行时，原样转交参数，等待游戏退出并返回退出码。资源包与运行时同名配对。入口体积降低，完整发行包仍包含原生引擎。Windows 脚本在本机模拟 Win32 API，未运行原生 EXE。发布前需在各目标系统实测启动、图形、输入、音频与存档，并复核签名。
+`--platform` 只决定本地输出目录。两个脚本均不接入平台 SDK，也不会上传游戏。各版本目录只存放 macOS 的 `.app` 和两端的 `.zip`。完整说明见[《借月》项目首页](../README.md)。
+
+```sh
+python3 borrowed-moonlight/tools/export_macos.py --demo
+python3 borrowed-moonlight/tools/export_windows.py --demo
+```
+
+内测时按操作系统分发 `-Demo.zip`。双语试玩信单独分发，运行 `python3 borrowed-moonlight/tools/demo_letter.py` 生成 `borrowed-moonlight/docs/playtest/README.pdf`，需要 ReportLab 和 macOS 自带的宋体、Baskerville。剧情短片保存在 `borrowed-moonlight/media/prologue.mp4`，关卡图鉴保存在 `borrowed-moonlight/docs/level_atlas.html`。
+
+Demo 和正式版都会验证开发者模式默认关闭、暂停菜单隐藏快捷键可用、临时解锁全部关卡、终关演示可用，以及关闭后恢复原进度。
+
+macOS 压缩包只含应用程序。引擎、第三方库与字体声明随两端的游戏资源打入 `res://Notices.txt`，脚本会打印各自的 SHA-256。两个导出脚本都用 [verify_release.gd](../borrowed-moonlight/tools/verify_release.gd) 检查解压后的资源包，验证标题、暂停快捷键、两级选关、全部 81 关加载、第 2～4 关水影距离、降层撤销和水流、第 5 关双影相遇、第 6 关落块、第 11 关箱内场景、通关留在原地、第 29 关穿环和第 47～51 关的留影与回声。
+
+| 平台与模板 | 正式版压缩包 | 脚本检查范围 |
+| --- | --- | --- |
+| macOS · `macos.zip` | `Borrowed-Moonlight-macOS.zip` | 解包检查应用名称、本地签名与 arm64、x86_64 架构，用隔离旧档无界面启动应用，覆盖旧版 80 个关卡索引到新版 81 关的迁移。 |
+| Windows x64 · `windows_release_x86_64.exe` | `Borrowed-Moonlight-Windows-x64.zip` | 检查模板摘要、ZIP 根目录清单、CRC、PE 架构、产品信息及六种尺寸的图标。用本机无界面 Godot 打开解压出的 PCK，逐关加载 81 关。 |
+
+macOS 另保留 `Borrowed Moonlight.app`，采用本地临时签名，尚未使用 Developer ID 签名或公证。导出脚本在临时模板中把图标文件名与 ICNS 内容关联，同步更新 CFBundleIconFile 后再由 Godot 签名。更换图标时递增 macOS 构建号，保留包标识和存档目录。实机开启游戏模式，检查通知、程序坞与访达显示的都是深蓝底的白猫抱月图标。
+
+Windows x64 独立版使用 Godot 标准导出模板。ZIP 根目录只有 `Borrowed Moonlight.exe` 和 `Borrowed Moonlight.pck`。完整解压后双击 EXE 启动。移动游戏时请一起移动这两个文件，保持 EXE 和 PCK 同名、同目录。Steam 版需要额外的原生库，见 [Steam 专用工程](../borrowed-moonlight/docs/STEAM_SETUP.md)。
+
+本机对 Windows EXE 只做静态检查。发布前需在各目标系统实测启动、图形、输入、音频与存档，并复核签名。
 
 ## 音频
 
@@ -114,13 +137,12 @@ macOS 另保留 `A Drop of Shadow.app`，采用本地临时签名，尚未使用
 ## 自动化回归与视觉检查
 
 ```sh
-python3 tools/studio/native_check.py --project a-drop-of-shadow
 python3 tools/studio/native_check.py
-python3 tools/studio/native_check.py --project a-drop-of-shadow --visual --output .studio-local/captures
+python3 tools/studio/native_check.py --project borrowed-moonlight --visual --output .studio-local/captures
 ```
 
-- 原生检查在临时副本中隔离进度、音频及编辑器插件。《一滴月影》逐项核对导入、编译、100 关解法与提示、取景、拾取、撤销和回放。`test_slots.gd` 和 `test_profiles_ui.gd` 核对三存档、失败恢复和标题操作，`test_campaign.gd` 与 `test_archipelago.gd` 核对终关门槛、分支与地图输入。另用 `check_physics.gd` 检查实体占位、逐层爆破、金院和终岛分支，用 `test_pagination.gd` 检查中英分页与连续操作。`test_push_rules.gd` 检查双向落块和堵门，`test_echo_rules.gd` 检查回声延迟、穿门、连锁和存档。涉及自动加载单例的脚本以干净工程内的 `test_compile_all` 与场景测试为准。
-- `test_menus.gd` 检查标题、设置、选关、暂停与继续，复核历史、方向、通关标记、第三关转向提示和旧档迁移。`test_motion.gd` 检查正式操作、进出途中撤销、自动开图、白猫前进和地图撤销。运行器同时检查错误文本与成功标记。
+- 原生检查在临时副本中隔离进度、音频及编辑器插件。《借月》逐项核对导入、编译、81 关解法与提示、取景、拾取、撤销和回放。`test_slots.gd` 和 `test_profiles_ui.gd` 核对三存档、失败恢复和标题操作，`test_campaign.gd` 与 `test_archipelago.gd` 核对终关门槛、分支与地图输入。另用 `check_physics.gd` 检查实体占位、逐层爆破、金院和终岛分支，用 `test_pagination.gd` 检查中英分页与连续操作。`test_push_rules.gd` 检查双向落块和堵门，`test_echo_rules.gd` 检查回声延迟、穿门、连锁和存档。涉及自动加载单例的脚本以干净工程内的 `test_compile_all` 与场景测试为准。
+- `test_menus.gd` 检查标题、设置、选关、暂停与继续，复核历史、方向、通关标记、第三关转向提示和旧档迁移。`test_motion.gd` 检查正式操作、进出途中撤销、自动开图、原地停留和地图撤销。`test_story.gd` 检查翻页、跳过和剧情记录。运行器同时检查错误文本与成功标记。
 - `--visual` 需要可用的桌面图形会话。复核标题、选关、设置、胜利、金院、镜面和爆破，观察不同画质与减少动态效果。无界面测试、离线预览和 PCK 检查无法验证 GPU 显示、实机帧率或 Windows 原生启动。
 
 ## 可选的历史原型对照
@@ -132,8 +154,8 @@ NODE="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/no
 HTML="/absolute/path/to/trusted-prototype.html"
 "$NODE" tools/studio/web_check.cjs --html "$HTML" --mode playwright
 "$NODE" tools/studio/web_check.cjs --html "$HTML" --mode canvas
-"$NODE" a-drop-of-shadow/tools/export_backdrops.cjs --html "$HTML"
-"$NODE" a-drop-of-shadow/tools/export_sprout.cjs --html "$HTML"
+"$NODE" borrowed-moonlight/tools/export_backdrops.cjs --html "$HTML"
+"$NODE" borrowed-moonlight/tools/export_sprout.cjs --html "$HTML"
 ```
 
 Playwright 使用临时浏览器上下文，阻止外部请求。Canvas 只检查旧原型逻辑、触控和绘制。两项导出脚本只提取旧洞窟图集和二维角色帧。默认结果写入独立临时目录，可用 `--out` 指定尚未创建的输出目录。这些结果不替换原生全景或三维角色。

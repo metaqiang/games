@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="312" viewBox="0 0 64 26" shape-rendering="crispEdges">
+  <title>借月</title>
+  <defs>
+    <linearGradient id="moon" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="26">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".54" stop-color="#f9fcff"/>
+      <stop offset="1" stop-color="#e7f8ff"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#moon)">
+    <path d="M10 .5H13V4.5H11V7.5H10V25.5H7V11.5H4V8.5H6V6.5H8V3.5H10Z"/>
+    <path d="M17 .5H20V3H24V.5H27V3H30V5.5H27V8.5H32V11H12V8.5H17V5.5H15V3H17Z M20 5.5V8.5H24V5.5Z" fill-rule="evenodd"/>
+    <path d="M14 13H30V25.5H14Z M17 15.5V18H27V15.5Z M17 20.5V23H27V20.5Z" fill-rule="evenodd"/>
+    <path d="M41 .5H60V25.5H53V22.5H57V16H44V19.5H42V22.5H40V25.5H36V22.5H38V19.5H40V16.5H41Z M44 3.5V6.5H57V3.5Z M44 9.5V13H57V9.5Z" fill-rule="evenodd"/>
+  </g>
+</svg>

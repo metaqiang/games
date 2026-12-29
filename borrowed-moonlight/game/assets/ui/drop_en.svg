@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="156" viewBox="0 0 128 26" shape-rendering="crispEdges">
+<title>Borrowed Moonlight</title>
+<defs><linearGradient id="amber" x2="0%" y2="100%"><stop stop-color="#ffe4a8"/><stop offset="1" stop-color="#fffef1"/></linearGradient><linearGradient id="aqua" x2="0%" y2="100%"><stop stop-color="#f0fff6"/><stop offset="1" stop-color="#84dadf"/></linearGradient></defs>
+  <path transform="translate(9 0)" fill="url(#amber)" fill-rule="evenodd" d="M0 0H8V1H10V2H11V5H10V6H11V10H10V11H9V12H0Z M3 2V5H8V2Z M3 7V10H8V7Z"/>
+  <path transform="translate(23 0)" fill="url(#amber)" fill-rule="evenodd" d="M2 0H9V1H10V2H11V10H10V11H9V12H2V11H1V10H0V2H1V1H2Z M3 2V10H8V2Z"/>
+  <path transform="translate(37 0)" fill="url(#amber)" fill-rule="evenodd" d="M0 0H9V1H10V2H11V6H10V7H8V8H9V9H10V10H11V12H8V11H7V10H6V9H5V8H4V7H3V12H0Z M3 2V5H8V2Z"/>
+  <path transform="translate(51 0)" fill="url(#amber)" fill-rule="evenodd" d="M0 0H9V1H10V2H11V6H10V7H8V8H9V9H10V10H11V12H8V11H7V10H6V9H5V8H4V7H3V12H0Z M3 2V5H8V2Z"/>
+  <path transform="translate(65 0)" fill="url(#amber)" fill-rule="evenodd" d="M2 0H9V1H10V2H11V10H10V11H9V12H2V11H1V10H0V2H1V1H2Z M3 2V10H8V2Z"/>
+  <path transform="translate(79 0)" fill="url(#amber)" fill-rule="evenodd" d="M0 0H3V8H4V6H5V4H8V6H9V8H10V0H13V10H12V12H9V11H8V9H7V8H6V9H5V11H4V12H1V10H0Z"/>
+  <path transform="translate(95 0)" fill="url(#amber)" fill-rule="evenodd" d="M0 0H10V2H3V5H9V7H3V10H10V12H0Z"/>
+  <path transform="translate(108 0)" fill="url(#amber)" fill-rule="evenodd" d="M0 0H8V1H9V2H10V3H11V9H10V10H9V11H8V12H0Z M3 2V10H7V9H8V3H7V2Z"/>
+  <path transform="translate(4 14)" fill="url(#aqua)" fill-rule="evenodd" d="M0 12V0H3V1H4V3H5V4H6V6H7V4H8V3H9V1H10V0H13V12H10V5H9V7H8V8H7V9H6V8H5V7H4V5H3V12Z"/>
+  <path transform="translate(20 14)" fill="url(#aqua)" fill-rule="evenodd" d="M2 0H9V1H10V2H11V10H10V11H9V12H2V11H1V10H0V2H1V1H2Z M3 2V10H8V2Z"/>
+  <path transform="translate(34 14)" fill="url(#aqua)" fill-rule="evenodd" d="M2 0H9V1H10V2H11V10H10V11H9V12H2V11H1V10H0V2H1V1H2Z M3 2V10H8V2Z"/>
+  <path transform="translate(48 14)" fill="url(#aqua)" fill-rule="evenodd" d="M0 12V0H3V2H4V3H5V4H6V5H7V7H8V0H11V12H8V11H7V10H6V8H5V7H4V6H3V12Z"/>
+  <path transform="translate(62 14)" fill="url(#aqua)" fill-rule="evenodd" d="M0 0H3V10H10V12H0Z"/>
+  <path transform="translate(75 14)" fill="url(#aqua)" fill-rule="evenodd" d="M0 0H7V2H5V10H7V12H0V10H2V2H0Z"/>
+  <path transform="translate(85 14)" fill="url(#aqua)" fill-rule="evenodd" d="M2 0H10V2H3V10H8V7H6V5H11V11H10V12H2V11H1V10H0V2H1V1H2Z"/>
+  <path transform="translate(99 14)" fill="url(#aqua)" fill-rule="evenodd" d="M0 0H3V5H8V0H11V12H8V7H3V12H0Z"/>
+  <path transform="translate(113 14)" fill="url(#aqua)" fill-rule="evenodd" d="M0 0H11V2H7V12H4V2H0Z"/>
+</svg>
