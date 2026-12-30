@@ -61,8 +61,8 @@ node_modules/
 /borrowed-moonlight/game/addons/godot_ai/
 
 # Native exports and the retired HTML character atlas
-/borrowed-moonlight/build/
-/borrowed-moonlight/.staging/
+/*/build/
+/*/.staging/
 /borrowed-moonlight/game/assets/sprout/sprout.png
 /borrowed-moonlight/game/assets/sprout/sprout.png.import
 
