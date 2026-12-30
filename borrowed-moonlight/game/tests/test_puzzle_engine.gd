@@ -472,8 +472,8 @@ func _check_shadow_lessons(levels: Array, failures: Array[String]) -> void:
 		if not visible_pool:
 			failures.append("L%d needs an empty water landing %d tiles away" % [idx + 1, span])
 	for idx: int in [3, 4, 5, 6, 7]:
-		if levels[idx].teach != (idx == 5):
-			failures.append("L4–8 should only explain ice on L6")
+		if levels[idx].teach != (idx in [3, 5, 6, 7]):
+			failures.append("L4–8 must introduce height, each ice branch and red shadows")
 
 	# A flood can include several flames in one move. Count the initiating
 	# actions, not the number of flames or the number of wave frames.
@@ -485,7 +485,7 @@ func _check_shadow_lessons(levels: Array, failures: Array[String]) -> void:
 		failures.append("L3 must aim twice from a fixed-height platform")
 	# Even a mistaken push or an early quarter-turn must leave a way back
 	# to a solution on these early puzzles, without using Undo.
-	for idx: int in [1, 4, 5, 6, 8, 18, 21]:
+	for idx: int in [0, 1, 2, 4, 5, 6, 8, 18, 19, 21]:
 		_check_recoverable(levels[idx], failures)
 	var lessons := {3: ["one"], 4: ["row"], 5: ["slide_blue"], 6: ["slide_red"]}
 	for idx: int in lessons:

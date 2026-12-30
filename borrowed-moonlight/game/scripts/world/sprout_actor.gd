@@ -16,6 +16,7 @@ var _tail: Node3D
 var _eyes: Node3D
 var _pupils: Array[Node3D] = []
 var _smile: MultiMeshInstance3D
+var _effort: MultiMeshInstance3D
 var _ears: Array[Node3D] = []
 var _feet: Array[Node3D] = []
 var _hands: Array[Node3D] = []
@@ -26,6 +27,7 @@ var _stride := 1.0
 var _step_t := 0.0
 var _rise := 0.0
 var _push := false
+var _load_factor := 1.0
 var _won := false
 var _dance_time := 0.0
 var _move := Vector3.ZERO
@@ -48,13 +50,14 @@ func _ready() -> void:
 		_ears.append(_part("Ear" + side))
 		_feet.append(_part("Foot" + side))
 		_hands.append(_part("Hand" + side))
-	_smile = _make_smile()
+	_smile = _make_lids(false)
+	_effort = _make_lids(true)
 	_process(0.0)
 
 
 # A single six-block mesh draws two happy, closed eyes. Its centres follow
 # the model, so a new head sculpt needs no hard-coded face coordinates.
-func _make_smile() -> MultiMeshInstance3D:
+func _make_lids(straining: bool) -> MultiMeshInstance3D:
 	var ink := StandardMaterial3D.new()
 	ink.albedo_color = Color("#191928")
 	ink.roughness = 0.9
@@ -70,9 +73,14 @@ func _make_smile() -> MultiMeshInstance3D:
 			var top := j == 1
 			var pos := centre + Vector3(float(j - 1) * 0.057, 0.02 if top else -0.018, 0)
 			var dim := Vector3(0.076 if top else 0.038, 0.038, 0.038)
+			if straining:
+				# Mirrored chevrons. Keep the shape legible at one tile high.
+				var side := -1.0 if i == 0 else 1.0
+				pos = centre + Vector3((-0.025 if top else 0.029) * side, (j - 1) * 0.048, 0.01)
+				dim = Vector3(0.082, 0.052, 0.038)
 			lids.set_instance_transform(i * 3 + j, Transform3D(Basis.from_scale(dim), pos))
 	var smile := MultiMeshInstance3D.new()
-	smile.name = "HappyEyes"
+	smile.name = "EffortEyes" if straining else "HappyEyes"
 	smile.multimesh = lids
 	smile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	smile.visible = false
@@ -104,13 +112,14 @@ func follow_trail(velocity: Vector3, gait: float) -> void:
 
 
 func set_motion(dx: float, dz: float, moving: bool, phase: float, pushing: bool, won: bool,
-		rise := 0.0, leading_paw := 1.0) -> void:
+		rise := 0.0, leading_paw := 1.0, load_factor := 1.0) -> void:
 	_step_t = clampf(phase, 0.0, 1.0) if moving else 0.0
 	_rise = rise if moving else 0.0
 	_stride = leading_paw
 	_step = maxf(0.0, sin(PI * _step_t))
 	_move = Vector3(dx, 0, dz)
 	_push = pushing
+	_load_factor = load_factor
 	if won and not _won:
 		_dance_time = 0.0
 	_won = won
@@ -167,12 +176,18 @@ func _process(delta: float) -> void:
 	var brace := sin(PI * minf(t / 0.28, 1.0)) if _rise > 0 else 0.0
 	var land := sin(PI * clampf((t - 0.77) / 0.23, 0.0, 1.0)) if _rise != 0 else 0.0
 	var push := focus if _push else 0.0
-	var lean_in := 0.062 * walk + 0.076 * push + 0.077 * climb
-	var squash := 0.11 * brace + 0.18 * land + 0.085 * push + 0.034 * walk
+	# Load the hind legs, plant both paws, then flick the tail as the weight
+	# comes off. Pure phase samples also give undo the same contact poses.
+	var effort := _load_factor if _push and is_zero_approx(_rise) and not reduced else 0.0
+	var crouch := effort * sin(PI * minf(t / 0.44, 1.0))
+	var heave := effort * sin(PI * clampf((t - 0.16) / 0.61, 0.0, 1.0))
+	var spring := effort * sin(PI * clampf((t - 0.60) / 0.40, 0.0, 1.0))
+	var lean_in := 0.062 * walk + 0.076 * push + 0.077 * climb + 0.079 * heave - 0.065 * spring
+	var squash := 0.11 * brace + 0.18 * land + 0.085 * push + 0.034 * walk + 0.11 * crouch - 0.085 * spring
 	var turn := sideways * focus * (0.08 if _heading != 0.0 else 0.32)
 	_toy.rotation = Vector3(0, yaw + turn + 0.22 * side_step, -sideways * lean_in - 0.13 * side_step)
 	_toy.position = local_camera.x * (0.095 * side_step) + Vector3.UP * (0.045 * absf(side_step) + 0.22 * leap)
-	_toy.position += _move * (0.055 * walk + 0.052 * push - 0.049 * brace)
+	_toy.position += _move * (0.055 * walk + 0.052 * push - 0.049 * brace - 0.053 * crouch - 0.068 * spring)
 	_toy.scale = Vector3(1.0 + squash * 0.39, 1.0 + breath * 0.013 - squash + 0.061 * dive, 1.0)
 	var forward := Basis(Vector3.UP, -_toy.rotation.y) * _move
 
@@ -183,15 +198,16 @@ func _process(delta: float) -> void:
 	var lean := idle * (smoothstep(1.29, 1.68, cycle) - smoothstep(2.98, 3.45, cycle))
 	var blink := 0.0 if reduced else 1.0 - smoothstep(0.012, 0.09, absf(fposmod(_age, 4.17) - 3.32))
 	var hello := idle * (smoothstep(5.24, 5.53, cycle) - smoothstep(6.12, 6.48, cycle))
-	_smile.visible = _won or splash > 0.4 or hello > 0.76
-	_eyes.visible = not _smile.visible
+	_effort.visible = heave > 0.52 and not _won
+	_smile.visible = not _effort.visible and (_won or splash > 0.4 or hello > 0.76)
+	_eyes.visible = not _smile.visible and not _effort.visible
 	_eyes.scale.y = 1.0 - 0.89 * blink + 0.07 * surprise
 	_roll(_head, -0.09 * lean + 0.16 * shake + 0.08 * surprise + 0.05 * joy - 0.16 * side_step + 0.085 * hello)
 	_head.rotate_object_local(Vector3.RIGHT, toward * 0.24 * focus - 0.25 * climb + 0.23 * dive + 0.08 * land)
 	_head.rotate_object_local(Vector3.UP, sideways * 0.16 * focus)
-	_head.position.y = (_rest[_head] as Transform3D).origin.y + 0.023 * surprise - 0.026 * splash
+	_head.position.y = (_rest[_head] as Transform3D).origin.y + 0.023 * surprise - 0.026 * splash + 0.032 * spring
 	var swish := 0.0 if reduced else 0.13 * sin(3.8 * _age) + 0.25 * walk * _stride + 0.24 * dive - 0.17 * climb
-	_roll(_tail, swish + 0.16 * surprise - 0.22 * joy)
+	_roll(_tail, swish + 0.16 * surprise - 0.22 * joy - 0.41 * crouch + 0.48 * heave - 0.26 * spring)
 
 	for i in range(2):
 		var sign_x := -1.0 if i == 0 else 1.0
@@ -200,7 +216,7 @@ func _process(delta: float) -> void:
 		pupil.position = (_rest[pupil] as Transform3D).origin + Vector3(offset, 0.009 * glance + 0.018 * surprise - 0.022 * toward * focus, 0)
 		pupil.scale = Vector3(1.0 + 0.1 * surprise, 1.0, 1.0)
 		var flick := idle * pow(maxf(0.0, sin(2.64 * _age + i * 0.7)), 26.0)
-		_roll(_ears[i], sign_x * (0.13 * flick + 0.12 * splash + 0.14 * joy - 0.07 * surprise + 0.19 * land + 0.095 * push))
+		_roll(_ears[i], sign_x * (0.13 * flick + 0.12 * splash + 0.14 * joy - 0.07 * surprise + 0.19 * land + 0.095 * push + 0.26 * crouch - 0.13 * spring))
 
 		var foot := _feet[i]
 		var hand := _hands[i]
@@ -209,11 +225,14 @@ func _process(delta: float) -> void:
 		var lift_foot := maxf(gait, 0.0) * (0.102 + 0.135 * climb)
 		foot.position = (_rest[foot] as Transform3D).origin + stride * (gait * 0.116 + 0.05 * dive)
 		foot.position.y += lift_foot - 0.041 * dive
+		foot.position -= stride * (0.060 * crouch + 0.084 * heave)
 		# Plant both forepaws to push. At a ledge the leading paw reaches
 		# over the lip, the rear feet gather, then both arms open to land.
 		var reach := stride * (-gait * 0.076 * (1.0 - push) + 0.081 * push + 0.136 * climb)
 		reach += Vector3.UP * (0.223 * climb + 0.067 * maxf(-gait, 0.0) - 0.028 * push - 0.086 * dive)
 		reach += Vector3.RIGHT * sign_x * (0.085 * dive + 0.056 * land)
+		reach += stride * (0.046 * crouch + 0.078 * heave)
+		reach.y += 0.074 * push + 0.051 * spring
 		var lifted := maxf(0.0, side_step * sign_x) + leap + paw_up
 		var lift := 0.18 * lifted + 0.012 * breath + 0.054 * surprise + 0.03 * splash
 		# A short, double paw wave, interrupted immediately by movement.

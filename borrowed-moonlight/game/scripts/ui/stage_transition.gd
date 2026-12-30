@@ -64,6 +64,8 @@ func introduce(level: int) -> void:
 	_begin(Phase.INTRO, level)
 	heading = GameData.level_name(level)
 	caption = GameData.loc("第 %02d 关", "LEVEL %02d") % GameData.level_number(level)
+	if GameData.is_bonus(level):
+		caption = GameData.demo_copy("future") + "   ·   " + GameData.puzzle_label(level)
 	_title_size = 72
 	while _title_size > 36 and _width(heading, _title_size, _tracking()) > 880:
 		_title_size -= 12
@@ -84,29 +86,48 @@ func celebrate(level: int, homecoming: bool, new_light: bool = false) -> void:
 	heading = GameData.island_name(shore)
 	caption = GameData.level_name(level) + "   ·   " + GameData.loc("通过", "CLEAR")
 	_notice = ""
+	var lights := GameData.cleared_count()
+	var total := GameData.edition_level_count()
+	# The last lamp on the second shore can precede a skipped side path.
+	# Celebrate each milestone once, including when both happen together.
+	var demo_end := _new_light and GameData.is_public_demo() and (GameData.level_number(level) == total or lights == total)
 	if homecoming:
 		_notice = GameData.loc("%s回来了", "%s has returned") % GameData.island_resident(shore)
-		if GameData.cleared_count() == GameData.levels.size():
+		if lights == total and not GameData.is_public_demo():
 			heading = GameData.loc("全部通过", "ALL CLEAR")
 	var opened: bool = false
-	if _new_light:
-		caption = GameData.loc("点亮第 %d 盏海灯", "Lantern %d lit") % GameData.cleared_count()
+	if demo_end:
+		heading = GameData.demo_complete_text()
+		caption = GameData.loc("海灯 %d/%d", "Lanterns %d/%d") % [lights, total]
+		if lights == total:
+			caption = GameData.loc("全部通过", "ALL CLEAR") + "   ·   " + caption
+	elif _new_light:
+		caption = GameData.loc("点亮第 %d 盏海灯", "Lantern %d lit") % lights
 		var shores: PackedStringArray = PackedStringArray()
 		for island: int in GameData.islands.size():
-			if GameData.just_opened_island(island, level):
+			if GameData.is_in_edition(island * GameData.PER_ISLAND) and GameData.just_opened_island(island, level):
 				shores.append(GameData.island_name(island))
-		opened = not shores.is_empty() or GameData.just_opened_finale(level)
+		opened = not shores.is_empty() or (not GameData.is_public_demo() and GameData.just_opened_finale(level))
 		if not shores.is_empty():
 			var suffix: String = GameData.loc("   ·   %s已开放", "   ·   %s is open" if shores.size() == 1 else "   ·   %s are open")
 			caption += suffix % GameData.loc("和", " & ").join(shores)
 		elif opened:
-			caption += GameData.loc("   ·   第 %d 关已开放", "   ·   Level %d is open") % GameData.levels.size()
-	if not opened and not _notice.is_empty():
+			caption += GameData.loc("   ·   第 %d 关已开放", "   ·   Level %d is open") % total
+	if GameData.is_bonus(level):
+		heading = GameData.demo_copy("future")
+		_lamps.clear()
+		for i in GameData.bonus_levels.size():
+			_lamps.append(GameData.bonus_cleared(i))
+	elif _new_light and GameData.is_public_demo() and lights == GameData.BONUS_UNLOCK:
+		var key := InputGlyphs.glyph("hint") if InputGlyphs.using_gamepad else "T"
+		_notice = key + "   ·   " + GameData.demo_copy("future")
+		opened = true
+	if not demo_end and not opened and not _notice.is_empty():
 		caption += "   ·   " + _notice
 		_notice = ""
 	_title_size = 48 if _width(heading, 48, _tracking()) < 640 else 36
 	accessibility_name = (heading + "  " + caption + "  " + _notice).strip_edges()
-	handoff = 1.95 if opened else (1.68 if homecoming else 1.36)
+	handoff = 2.35 if demo_end else (1.95 if opened else (1.68 if homecoming else 1.36))
 	duration = handoff + (0.12 if _still else 0.26)
 
 
@@ -277,7 +298,7 @@ func _clear(centre: Vector2) -> void:
 	_line(heading, title_at + Vector2(0, 4), _title_size, _tracking(), Color(_light.darkened(0.62), a))
 	_line(heading, title_at, _title_size, _tracking(), Color(PAPER, a))
 	for stop: int in _lamps.size():
-		var x: float = (stop - (GameData.PER_ISLAND - 1) * 0.5) * LAMP_PITCH
+		var x: float = (stop - (_lamps.size() - 1) * 0.5) * LAMP_PITCH
 		_sea_lamp(at + Vector2(x, 16), stop, a)
 	var reveal: float = a if _still or not _new_light else a * smoothstep(0.45, 0.60, elapsed)
 	_line(caption, at + Vector2(0, 74), 24, 1, Color(INK, reveal))

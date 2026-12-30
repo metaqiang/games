@@ -8,7 +8,7 @@
     ],
     [
       "Aqueduc aérien",
-      "Tu peux pousser les deux flammes à la fois. L’ombre d’eau les éteint.",
+      "Pousse les flammes en bloc jusqu’à l’ombre turquoise du cristal.",
       "Il y a juste assez de place pour un chat à gauche des flammes.",
       "Monte de deux cases, va de deux cases à gauche et monte encore d’une case. Pousse deux fois à droite pour amener la première flamme dans l’ombre d’eau."
     ],
@@ -20,7 +20,7 @@
     ],
     [
       "Chute de pression",
-      "Pas d’ombre au sol. La lumière descend d’un niveau par case. Seul son point de chute éteint le feu.",
+      "Chaque niveau entre le cristal et sa cible allonge l’ombre d’une case.",
       "Avant de faire descendre le cristal, éteins les flammes à deux cases de lui avec son ombre.",
       "Éteins d’abord les flammes lointaines avec la longue ombre. Déplace le cristal sur la terrasse, puis descends d’un cran pour viser la première case."
     ],
@@ -38,13 +38,13 @@
     ],
     [
       "Flux inversé",
-      "Une flamme qui glisse s’arrête contre une autre.",
+      "Sur la glace, une flamme peut en arrêter une autre.",
       "Où la flamme au bout de la glace arrêtera-t-elle l’autre ?",
       "Fais glisser la flamme vers le haut. Passe à sa gauche et pousse-la à droite contre l’autre."
     ],
     [
       "Circuits parallèles",
-      "Si le rayon heurte une marche ou un bloc, il n’éclaire rien au-delà.",
+      "Une flamme s’éteint aussi si son ombre rouge tombe sur le cristal.",
       "L’ombre d’une flamme en hauteur peut-elle tomber sur le cristal en contrebas ?",
       "Pousse la rangée du haut vers la gauche pour que l’ombre du feu touche le cristal. Pousse les autres flammes une à une dans l’ombre d’eau."
     ],
@@ -68,7 +68,7 @@
     ],
     [
       "Relais mobile",
-      "Une fois la flamme au centre, à combien de cases se trouve l’ombre d’eau ?",
+      "Pousse un mur de l’intérieur pour déplacer toute la cour.",
       "Par quelle porte pousser la flamme au centre ?",
       "Entre par le haut. Pousse la flamme vers le centre, puis le mur de droite deux fois."
     ],
@@ -164,7 +164,7 @@
     ],
     [
       "Express violet",
-      "Le chat et les blocs entrent par un anneau violet et sortent par l’autre.",
+      "Si la sortie est libre, le chat et les blocs passent d’un anneau violet à l’autre.",
       "Depuis l’anneau d’en face, qui peut éteindre le feu de l’autre côté de l’eau ?",
       "Avant de pousser le cristal jusqu’à la rive, cherche une case libre pour changer de direction."
     ],
@@ -255,13 +255,13 @@
     [
       "Transfert de capsule",
       "Pousse un mur de l’intérieur pour faire passer la cour et son cristal dans l’anneau violet.",
-      "Quand le reflet touche le feu dans le coin opposé, de combien de côtés le cristal peut-il capter les ombres de feu ?",
+      "La cour peut traverser l’anneau en entier. Si le reflet touche le feu en face, de combien de côtés viennent les ombres de feu ?",
       "Décale la cour deux fois à gauche pour traverser l’anneau. Pousse le cristal puis la cour d’une case à droite. Sors le cristal par la droite et tourne deux fois dans le sens antihoraire."
     ],
     [
       "Relais interquartier",
       "Quelle flamme éteindre avant le départ de la cour ?",
-      "Le centre de la cour peut-il recevoir l’ombre de cette rive ?",
+      "Toute la cour peut passer par un anneau. Quelle flamme faut-il éteindre avant le départ ?",
       "Capte l’ombre au centre. Laisse le cristal à la porte face au feu pour éteindre le feu proche. Traverse l’anneau avec la cour. Éteins le feu près de la sortie et suis le chemin dégagé."
     ],
     [
@@ -272,7 +272,7 @@
     ],
     [
       "Cache optique",
-      "Tourner laisse une ombre d’eau. Déplacer le cristal l’efface.",
+      "En tournant, seule la première ombre d’eau au sol reste. Bouge le cristal pour l’effacer.",
       "Fais tomber l’ombre du feu sur la trace.",
       "Choisis d’abord la case où laisser la trace."
     ],
@@ -682,6 +682,11 @@
     "可海里那一轮，谁也没付过钱。": "Mais la lune dans la mer, personne ne l’a jamais payée.",
     "下城的摆渡人，用水晶捞起了一小片月光。": "Un passeur de la ville basse a puisé un peu de clair de lune dans l’eau avec un cristal.",
     "从此，水晶的影子里有了潮声。": "Depuis, on entend le ressac dans l’ombre du cristal.",
-    "天亮了。下城的月光账单上，写着零元。": "À l’aube, la facture de clair de lune de la ville basse affichait zéro."
+    "天亮了。下城的月光账单上，写着零元。": "À l’aube, la facture de clair de lune de la ville basse affichait zéro.",
+    "本关线索": "Indice",
+    "以开局时的方向为准": "Les directions se réfèrent à la vue de départ.",
+    "按住 %s 前进": "Maintiens %s pour avancer",
+    "下一关": "Énigme suivante",
+    "撤销重玩": "Annuler le redémarrage"
   }
 }

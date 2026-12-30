@@ -8,7 +8,7 @@
     ],
     [
       "Aqueduto elevado",
-      "Dá para empurrar as duas chamas juntas. A sombra da água as apaga.",
+      "Empurre as chamas em fila até a sombra turquesa do cristal.",
       "À esquerda das chamas há espaço certinho para uma gata.",
       "Suba duas casas, vá duas para a esquerda e suba mais uma. Empurre duas vezes para a direita até a primeira chama tocar a sombra da água."
     ],
@@ -20,7 +20,7 @@
     ],
     [
       "Queda de pressão",
-      "Não há sombra no chão plano. A luz desce um nível por casa e só apaga o fogo onde cai.",
+      "A cada nível de altura entre o cristal e o alvo, a sombra alcança uma casa a mais.",
       "Antes de baixar o cristal, use a sombra para apagar o fogo a duas casas de distância.",
       "Comece pelas chamas distantes. Leve o cristal pela crista e desça um andar para trazer a sombra uma casa mais perto."
     ],
@@ -38,13 +38,13 @@
     ],
     [
       "Fluxo inverso",
-      "Uma chama que desliza para ao tocar outra chama.",
+      "No gelo, uma chama pode parar outra que está deslizando.",
       "Onde a chama no fim do gelo vai parar a outra?",
       "Deslize a chama para cima. Vá para a esquerda dela e empurre-a à direita até a outra chama."
     ],
     [
       "Circuitos paralelos",
-      "Se o feixe atingir um degrau ou um bloco, a luz não chega ao outro lado.",
+      "A chama também se apaga se a sombra vermelha dela cair no cristal.",
       "Dá para fazer a sombra de uma chama cair sobre o cristal lá embaixo?",
       "Empurre a fileira de cima para a esquerda até a sombra do fogo cair sobre o cristal. Leve as outras chamas até a sombra da água, uma de cada vez."
     ],
@@ -68,7 +68,7 @@
     ],
     [
       "Repetidor móvel",
-      "Com a chama no centro, quantas casas faltam até a sombra de água?",
+      "Empurre uma parede por dentro para mover o pátio inteiro.",
       "Por qual portão dá para empurrar a chama até o centro?",
       "Entre por cima e empurre a chama até o centro. Empurre a parede da direita duas vezes."
     ],
@@ -164,7 +164,7 @@
     ],
     [
       "Expresso violeta",
-      "O gato e os blocos entram por um aro roxo e saem pelo outro.",
+      "Com a saída livre, o gato e os blocos passam de um aro roxo para o outro.",
       "Do outro portal, quem consegue apagar o fogo do outro lado da água?",
       "Deixe espaço para ficar ao lado do cristal antes de mandá-lo ao portal."
     ],
@@ -255,13 +255,13 @@
     [
       "Transporte de cápsula",
       "Empurre uma parede por dentro para que o pátio inteiro atravesse o anel roxo com o cristal.",
-      "Quando o reflexo toca o fogo no canto oposto, de quantas direções o cristal pode captar sombras de fogo?",
+      "O pátio inteiro pode atravessar um aro. Quando o reflexo toca o fogo do outro lado, de quantas direções o cristal pode captar sombras de fogo?",
       "Mova o pátio duas vezes para a esquerda para atravessar o anel. Desloque o cristal e depois o pátio uma casa para a direita. Empurre o cristal para fora pela direita e gire duas vezes no sentido anti-horário."
     ],
     [
       "Elo entre bairros",
       "Que chama precisa apagar antes de o pátio partir?",
-      "A sombra desta margem alcança o centro do pátio?",
+      "Todo o pátio pode passar pelo aro. Que chama precisa se apagar antes da partida?",
       "Capte a sombra no centro. Deixe o cristal no portão voltado para o fogo para apagar o fogo próximo. Atravesse o anel com o pátio. Apague o fogo junto à saída e siga pelo caminho aberto."
     ],
     [
@@ -272,7 +272,7 @@
     ],
     [
       "Cache óptico",
-      "Girar deixa uma sombra da água. Mover o cristal apaga a sombra.",
+      "Ao girar, só a primeira sombra de água numa casa livre permanece até o cristal se mover.",
       "Faça a sombra do fogo tocar o rastro.",
       "Escolha a casa onde deixar o rastro."
     ],
@@ -682,6 +682,11 @@
     "可海里那一轮，谁也没付过钱。": "Mas pela lua no mar ninguém nunca pagou.",
     "下城的摆渡人，用水晶捞起了一小片月光。": "Um barqueiro da Cidade Baixa pescou com um cristal um pedacinho de luar.",
     "从此，水晶的影子里有了潮声。": "Desde então, dá para ouvir o som das ondas na sombra do cristal.",
-    "天亮了。下城的月光账单上，写着零元。": "Ao amanhecer, a conta de luar da cidade baixa veio zerada."
+    "天亮了。下城的月光账单上，写着零元。": "Ao amanhecer, a conta de luar da cidade baixa veio zerada.",
+    "本关线索": "Dica",
+    "以开局时的方向为准": "As direções seguem a visão inicial.",
+    "按住 %s 前进": "Segure %s para andar",
+    "下一关": "Próximo desafio",
+    "撤销重玩": "Desfazer reinício"
   }
 }

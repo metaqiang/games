@@ -687,6 +687,115 @@ func check_walk_interruptions() -> void:
 	print("Auto-walk, buffered push, focus and menu interruptions checked")
 
 
+func check_input_safety() -> void:
+	game.start_level(0)
+	var key := InputEventKey.new()
+	key.keycode = KEY_RIGHT
+	key.pressed = true
+	get_viewport().push_input(key, true)
+	key.echo = true
+	for repeat in 12:
+		get_viewport().push_input(key, true)
+	key.echo = false
+	key.pressed = false
+	get_viewport().push_input(key, true)
+	settle()
+	game._process(0.5)
+	check(game.state.steps == 1 and not game._busy and game._input_queue.is_empty(), "OS repeat outlived key-up")
+	game.start_level(0)
+	key.pressed = true
+	get_viewport().push_input(key, true)
+	for tick in 110:
+		game._process(1.0 / 60.0)
+	check(game.state.steps == 2 and game._walk_dir == Vector2i.ZERO and PuzzleEngine.remaining(game.state) == 2, "hold should stop at first cascade")
+	key.pressed = false
+	get_viewport().push_input(key, true)
+	game.start_level(0)
+	game.execute_world_key("R")
+	game._handle_action("reset")
+	game._handle_action("undo")
+	check(game.state.steps == 1 and game.history.size() == 1, "restart lost a push in flight")
+	for i in [2, 11, 27, 48, 63]:
+		game.start_level(i)
+		var route := String(GameData.get_level(i).solution)
+		for command in route.left(-1):
+			game.execute_world_key(command)
+			settle()
+		var snapshot: Dictionary = game.state.duplicate(true)
+		var sequence: Array = game.history.duplicate(true)
+		var turn: float = game.continuous_turn
+		game._handle_action("reset")
+		check(game.state.steps == 0 and game.history.is_empty(), "restart did not reset")
+		game._handle_gamepad_button(JOY_BUTTON_B)
+		check(game.state == snapshot and game.history == sequence and game.continuous_turn == turn, "undo restart lost state L%d" % i)
+		game._handle_action("reset")
+		game.execute_world_key(route[0])
+		settle()
+		check(game._before_restart.is_empty(), "fresh move retained obsolete restart")
+	game._handle_action("reset")
+	game.start_level(1)
+	check(game._before_restart.is_empty(), "restart crossed levels")
+	print("Keyboard repeat, mid-push restart and controller recovery checked")
+
+
+func tap_key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.pressed = down
+		get_viewport().push_input(key, true)
+
+
+func check_input_timing() -> void:
+	var reduced := bool(GameData.prefs.reduced)
+	var speed := float(GameData.prefs.anim_speed)
+	GameData.prefs.reduced = false
+	GameData.prefs.anim_speed = 1.0
+
+	# L58: tap Right and E during the same orbit. Right becomes world Down
+	# only after that turn commits. An extra tap must not evict either key.
+	game.start_level(57)
+	tap_key(KEY_DOWN)
+	settle()
+	tap_key(KEY_Q)
+	for key: Key in [KEY_RIGHT, KEY_E]:
+		for tick in 9:
+			game._process(1.0 / 60.0)
+			game.camera_rig._process(1.0 / 60.0)
+		tap_key(key)
+	check(game._cur_phase.get("type") == "orbit" and game._input_queue == ["R", "E"], "L58 lost buffered taps during turn")
+	tap_key(KEY_Q)
+	check(game._input_queue == ["R", "E"], "L58 overflow replaced a buffered tap")
+	settle()
+	var expected := PuzzleEngine.replay(GameData.get_level(57), "DEDQ")
+	check(not expected.has("error") and game.state == expected.state and game._input_queue.is_empty(), "L58 buffered turn order")
+	check(game.history.size() == 4 and GameData.prefs.session.get("moves") == "DEDQ", "L58 wrong buffered history")
+
+	# L3: the last turn has solved the puzzle but the first clear is unsaved.
+	GameData.prefs.record.erase("2")
+	game.start_level(2)
+	for command in "URQ":
+		game.execute_world_key(command)
+		settle()
+	var before: Dictionary = game.state.duplicate(true)
+	game.execute_world_key("Q")
+	game._process(0.15)
+	check(game._busy and not game._phases.is_empty() and PuzzleEngine.remaining(game._phases.back().commit) == 0
+			and not GameData.is_cleared(2), "L3 expected pending first clear")
+	tap_key(KEY_R)
+	check(game._busy and game.history.size() == 4 and game._before_restart.is_empty(), "L3 restart interrupted pending win")
+	settle()
+	check(game.is_win and GameData.is_cleared(2) and game.transition.phase == StageTransition.Phase.CLEAR, "L3 lost first clear")
+	check(GameData.store.read(GameData.Store.PROGRESS).get("record", {}).get("2", false), "L3 first clear missing from disk")
+	tap_key(KEY_Z)
+	settle()
+	check(not game.is_win and game.state == before and game.history.size() == 3, "L3 could not rewind protected win")
+	check(GameData.is_cleared(2) and GameData.prefs.session.get("moves") == "URQ", "L3 undo lost first clear or route")
+	GameData.prefs.reduced = reduced
+	GameData.prefs.anim_speed = speed
+	print("Buffered screen taps and restart during an unsaved win checked")
+
+
 func check_far_bank() -> void:
 	# In L29 the landing is on the far bank beyond the starting portal.
 	# Go through actual screen picking, warp animation and command history.
@@ -1475,6 +1584,8 @@ func _ready() -> void:
 	check_moon()
 	check_memory_window()
 	check_walk_interruptions()
+	check_input_safety()
+	check_input_timing()
 	check_far_bank()
 	check_mouse_blocked()
 	check_trackpad_zoom()

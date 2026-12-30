@@ -95,14 +95,17 @@ func _test_hundred_format() -> void:
 	dormant.progression_version = Store.PROGRESSION_VERSION
 	dormant.passage = Store.ISLAND_AND_FINALE_MASK
 	check(not store._valid_progress(profile), "missing dormant story flags")
-	dormant["seen"] = Store.ISLAND_AND_FINALE_MASK + 1
-	check(not store._valid_progress(profile), "unknown story flags accepted")
 	dormant["seen"] = Store.ISLAND_AND_FINALE_MASK
 	check(not store._valid_progress(profile), "missing dormant trail access")
 	dormant["reopen"] = {"48": 1}
 	check(not store._valid_progress(profile), "malformed dormant trail access")
 	dormant["reopen"] = {"48": true}
 	check(store._valid_progress(profile), "all transferred passage flags rejected")
+	dormant.seen = Store.STORY_MASK + 1
+	check(not store._valid_progress(profile), "unknown story flags accepted")
+	dormant.seen = Store.STORY_MASK
+	check(store._valid_progress(profile), "valid island scenes rejected")
+	check(not store._valid_campaign_flags(dormant, 7), "unknown flags in legacy save accepted")
 	profile.passage = Store.ISLAND_AND_FINALE_MASK + 1
 	check(not store._valid_progress(profile), "unknown passage flags accepted")
 
@@ -170,6 +173,7 @@ func _check_layout(current: Dictionary, former: Dictionary, moves: String, expec
 func _test_surface_upgrades(levels: Dictionary) -> void:
 	var retained := {
 		3: ["RQQ"],
+		15: ["UULDRDLL"],
 		17: ["UQRURRRDL"],
 		20: ["UURDLDQ"],
 		12: ["RUUU", "ULLUUU"],
@@ -540,6 +544,8 @@ func _test_level_upgrades() -> void:
 		check(restored.get("state") == PuzzleEngine.replay(current, step).state, "new L%d restore" % (current.id + 1))
 	# Keep the old layouts as fixtures for the earlier, compatible upgrades.
 	levels[11] = chase.duplicate(true)
+	levels[11].map[5] = "##..#..#"
+	levels[11].relief = ["00022000", "02222220", "00122222", "00022222", "00001110", "00000000"]
 	levels[11].previous_id = 11
 	levels[11].id = ice.id
 	levels[15] = ridge

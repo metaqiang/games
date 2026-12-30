@@ -99,7 +99,8 @@ func check_turn(target: int) -> void:
 	if not GameData.prefs.reduced and absf(before - target) >= 1.0:
 		check(story._entered[target] == elapsed, "Scene action started before entry")
 	var words: Array = Story.DIALOGUE[target]
-	check(story.page == target and story.accessibility_name == GameData.loc(words[0], words[1])
+	var caption: String = Story.IslandDialogue.LINES[GameData.prefs.lang][0][1] if target == Story.TIDEPORT_PAGE else GameData.loc(words[0], words[1])
+	check(story.page == target and story.accessibility_name == caption
 			and story._narration.text == story.accessibility_name, "Narration did not follow the input")
 	check(story.clock == elapsed, "Page turn restarted the sea animation")
 	if GameData.prefs.reduced:
@@ -113,7 +114,7 @@ func check_turn(target: int) -> void:
 func check_story_cuts() -> void:
 	story.begin(false)
 	story.advance(0.1)
-	for target: int in [1, 2, 3, 4, 3, 2, 1, 0]:
+	for target: int in [1, 2, 3, 4, 5, 4, 3, 2, 1, 0]:
 		var origin: float = story._shot
 		var old_line: String = story._narration.text
 		check_turn(target)
@@ -169,7 +170,7 @@ func check_story_cuts() -> void:
 
 
 func check_opening() -> void:
-	check(Story.PROLOGUE_PAGES == 5 and Story.DIALOGUE.size() == 6, "Expected five opening pages and a one-page ending")
+	check(Story.DIALOGUE.size() - Story.PROLOGUE_PAGES == 1, "Expected a one-page ending")
 	check(game.title_screen.active and not story.visible, "First launch did not open on the quay")
 	for i in TitleScreen.STEPS:
 		key(KEY_RIGHT)
@@ -215,7 +216,7 @@ func check_opening() -> void:
 	await wait_on_page(3)
 	key(KEY_RIGHT)
 	await wait_on_page(4)
-	check(story.is_last_page(), "Missing final prologue illustration")
+	check(not story.is_last_page() and story._page_count() == 6, "Missing pier after the cabin")
 	var elapsed: float = story.clock
 	click(story.size * 0.2, true)
 	check(story.page == 3 and story.clock == elapsed, "Going back restarted the scene")
@@ -225,17 +226,96 @@ func check_opening() -> void:
 	click(story.size * 0.5)
 	check(story.visible and story.page == 4 and not GameData.story_seen("prologue"), "Mouse bypassed the first map")
 	key(KEY_RIGHT)
+	await wait_on_page(5)
+	check(story.story_key() == "prologue" and story.is_last_page() and not game.picker.visible
+			and story.accessibility_name == Story.IslandDialogue.LINES[GameData.prefs.lang][0][1],
+			"Tideport must finish the prologue before the chart")
+	check(not GameData.story_seen("prologue") and not GameData.story_seen("island_0"), "Arrival acknowledged too early")
+	pad(JOY_BUTTON_DPAD_LEFT)
+	await wait_on_page(4)
+	key(KEY_RIGHT)
+	await wait_on_page(5)
+	key(KEY_RIGHT)
 	check(not story.visible and game.picker.visible and game.picker.selected_level == 0, "Right arrow bypassed the first map")
 	check(GameData.story_seen("prologue") and not GameData.prefs.session.has("level"), "Prologue started a board")
+	game._process(0.05)
+	check(not story.visible and game.picker.island_canvas.first_flight, "Story covered the opening flight")
+	key(KEY_ENTER)
+	for tick in 30:
+		game._process(0.1)
+	check(not story.visible and not game.transition.visible and game.picker.station_level() == 0
+			and GameData.story_seen("island_0"), "Landing opened another story or entered 01")
 	game._save_before_quit()
 	GameData.load_save()
 	game._resume_journey()
+	game._process(0.05)
 	check(not story.visible and game.picker.is_zoomed(), "Prologue repeated on returning to the chart")
+	# 1.6.13 could be closed between the opening and the first landing.
+	var seen: int = GameData.prefs.seen
+	GameData.prefs.seen = 1
+	game._resume_journey()
+	game.picker.island_canvas._process(1.0)
+	game._process(0.4)
+	check(not story.visible and not GameData.island_story_due(0) and game.picker.station_level() == 0,
+			"Old prologue-only checkpoint replayed Tideport")
+	GameData.prefs.seen = seen
+	key(KEY_ENTER)
+	check(game.transition.visible and game.transition.index == 0, "First confirm after landing must open 01")
+	finish_transition()
+	check(game.level_idx == 0 and game.hud.visible and game.history.is_empty(), "Leaked a move into 01")
 	game.picker.close_picker()
 
 
+func check_landfall(id: int) -> void:
+	var chapter := "island_%d" % id
+	var before: Dictionary = game.picker.snapshot()
+	game._process(0.05)
+	check(story.visible and story.story_key() == chapter and story.page == 0, "Missing " + chapter)
+	if not story.visible:
+		return
+	key(KEY_ENTER)
+	pad(JOY_BUTTON_B)
+	check(story.visible and story.page == 0, "Arrival input dismissed " + chapter)
+	game._process(0.25)
+	if id == 2:
+		key(KEY_SPACE)
+		check(story.is_last_page() and not GameData.story_seen(chapter), "Page turn acknowledged chapter")
+		game._save_before_quit()
+		GameData.load_save()
+		game._resume_journey()
+		game._process(0.05)
+		check(story.visible and story.story_key() == chapter and story.page == 0, "Interrupted story did not resume")
+		game._process(0.25)
+	if id % 2 == 0:
+		pad(JOY_BUTTON_A)
+		check(story.is_last_page(), "No second illustration for " + chapter)
+		key(KEY_LEFT)
+		check(story.page == 0 and story.visible, "Cannot reverse " + chapter)
+		key(KEY_SPACE)
+		key(KEY_ENTER)
+	else:
+		key(KEY_ESCAPE)
+	game._process(0.05)
+	check(not story.visible and GameData.story_seen(chapter), "Story loop after " + chapter)
+	check(game.picker.visible and game.picker.snapshot() == before and not game.transition.visible, "Lost landing at " + chapter)
+
+
 func check_arrivals() -> void:
+	for i in GameData.lights_required(2):
+		GameData.prefs.record[str(i)] = true
+	check(GameData.island_story_due(2), "New harbour missing after unlock")
+	GameData._public_demo = true
+	check(not GameData.island_story_due(2), "Demo offers chapter")
+	GameData._public_demo = false
+	var previous: Dictionary = GameData.prefs.session
+	GameData.prefs.session = {"level": 18}
+	check(not GameData.island_story_due(2), "Interrupted old puzzle with a new story")
+	GameData.prefs.session = previous
+	GameData.prefs.record["18"] = true
+	check(not GameData.island_story_due(2), "Interrupted a previously solved island")
+	GameData.prefs.record.erase("18")
 	GameData.developer_mode = true
+	check(not GameData.island_story_due(2), "Developer preview offers chapter")
 	game._request_level(GameData.PER_ISLAND)
 	check(game.transition.visible and not story.visible, "Developer preview triggered an arrival")
 	game.transition.cancel()
@@ -246,11 +326,25 @@ func check_arrivals() -> void:
 		for earlier in GameData.levels.size():
 			if GameData.level_number(earlier) < GameData.level_number(first):
 				GameData.prefs.record[str(earlier)] = true
-		game.picker.open_for_level(first, true)
+		if island == 2:
+			# The pier, the island overview and an automatic voyage all
+			# deliver the player to the first available lamp.
+			game._open_chart(8, true)
+			key(KEY_RIGHT)
+			game._process(0.05)
+			check(not story.visible, "Chapter triggered on the first plank")
+			key(KEY_RIGHT)
+		else:
+			game._open_chart(first, false)
+			game._process(0.05)
+			check(not story.visible and not game.picker.is_zoomed(), "Preview started a chapter")
+			game.picker.confirm_selected()
+			game.picker.island_canvas._process(1.0)
+		check_landfall(island)
 		await get_tree().process_frame
 		game.picker.confirm_selected()
 		check(not story.visible and game.transition.visible and game.transition.index == first,
-				"First arrival did not lead straight to level %d" % GameData.level_number(first))
+				"Confirmation did not start level %d after landing" % GameData.level_number(first))
 		finish_transition()
 		check(game.level_idx == first and game.history.is_empty() and game.state.steps == 0, "Story input reached puzzle")
 		game._handle_action("levels")
@@ -261,6 +355,9 @@ func check_arrivals() -> void:
 		game._request_level(first + 1)
 		check(not story.visible and game.transition.visible, "Repeated chapter at the next node")
 		finish_transition()
+	GameData.load_save()
+	for island: int in GameData.CHAPTERS:
+		check(GameData.story_seen("island_%d" % island), "Lost island scene after reload")
 
 
 func check_finale() -> void:
@@ -303,17 +400,22 @@ func check_layout() -> void:
 		await get_tree().process_frame
 		for lang: String in GameData.Store.LANGUAGE_NAMES:
 			GameData.prefs.lang = lang
-			for page in Story.DIALOGUE.size():
-				if page in [0, Story.PROLOGUE_PAGES]:
-					story.begin(page == Story.PROLOGUE_PAGES)
+			story.begin(false)
+			var opening_pages := story._page_count()
+			for frame in opening_pages + 1:
+				if frame == opening_pages:
+					story.begin(true)
 				else:
-					story._set_page(page)
+					story._set_page(frame)
+				var page := story.page
 				if lang == "zh":
 					check_scene(page)
 				var caption := story._narration
 				var words: Array = Story.DIALOGUE[page]
 				var expected := GameData.loc(words[0], words[1])
-				var context := "%s page %d at %s" % [lang, page, dims]
+				if not story.ending and page == Story.TIDEPORT_PAGE:
+					expected = Story.IslandDialogue.LINES[lang][0][1]
+				var context := "%s page %d at %s" % [lang, frame, dims]
 				check(caption.is_visible_in_tree() and not caption.text.is_empty() and caption.text == expected,
 						"Missing caption " + context)
 				check(caption.get_theme_font_size("font_size") <= 24 and caption.get_theme_constant("shadow_offset_y") == 2,
@@ -329,6 +431,82 @@ func check_layout() -> void:
 			check(bounds.position.x > story.size.x * 0.75 and Rect2(Vector2.ZERO, story.size).encloses(bounds), "Skip layout " + lang)
 			check(bounds.size.x >= story._font.get_string_size(story._skip_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 20,
 					"Skip label clipped " + lang)
+
+
+# Exercise a standalone story so repeated skips cannot update a campaign slot.
+func check_island_dialogue() -> void:
+	var original_language: String = GameData.prefs.lang
+	var original_motion: bool = GameData.prefs.reduced
+	var original_size := get_window().size
+	var book := Story.new()
+	add_child(book)
+	var done: Array[bool] = []
+	book.finished.connect(func(is_ending: bool) -> void: done.append(is_ending))
+	var confirm := InputEventKey.new()
+	confirm.pressed = true
+	confirm.keycode = KEY_SPACE
+	var back := InputEventKey.new()
+	back.pressed = true
+	back.keycode = KEY_LEFT
+	var lines := Story.IslandDialogue.LINES
+	check(lines.size() == GameData.Store.LANGUAGE_NAMES.size(), "Wrong island language count")
+	for lang: String in GameData.Store.LANGUAGE_NAMES:
+		check(lines.has(lang) and lines[lang].size() == GameData.islands.size(), "Missing islands in " + lang)
+		var missing := ""
+		for pair: Array in lines.get(lang, []):
+			check(pair.size() == 2 and pair[0] != pair[1], "Missing island page in " + lang)
+			for line: String in pair:
+				for ch: String in line:
+					var code := ch.unicode_at(0)
+					if not book._font.has_char(code) and not book._font.fallbacks.any(
+							func(font: Font) -> bool: return font.has_char(code)) and not missing.contains(ch):
+						missing += ch
+		check(missing.is_empty(), "Missing island glyphs %s: %s" % [lang, missing])
+	for dims: Vector2i in [Vector2i(1280, 720), Vector2i(1280, 960), Vector2i(2560, 1080), Vector2i(1920, 1080)]:
+		get_window().size = dims
+		await get_tree().process_frame
+		for reduced: bool in [true, false]:
+			GameData.prefs.reduced = reduced
+			for lang: String in GameData.Store.LANGUAGE_NAMES:
+				GameData.prefs.lang = lang
+				for id: int in GameData.CHAPTERS:
+					book.begin_island(id)
+					done.clear()
+					var context := "%s island %d at %s" % [lang, id, dims]
+					check(book.visible and book.story_key() == "island_%d" % id and not book.ending, context)
+					for step in 4:
+						var p := step % 2
+						var label := book._narration
+						var rect := label.get_rect()
+						check(book.page == p and book.is_last_page() == (p == 1) and book._shot == float(p),
+								"Wrong island page " + context)
+						check(not label.text.is_empty() and label.text == lines[lang][id][p]
+								and label.text == book.accessibility_name, "Wrong caption " + context)
+						check(label.get_line_count() in [1, 2] and rect.size.y >= label.get_minimum_size().y
+								and Rect2(Vector2.ZERO, book.size).encloses(rect)
+								and rect.position.y >= book.size.y * 0.5 + 48 * book._pixel_scale()
+								and rect.end.y < book.skip_rect().get_center().y - 44, "Caption clipped " + context)
+						book.accept(back if step == 1 else confirm)
+						book.advance(0.1)
+						if book.visible:
+							check((book.clock == 0.0 and book._shot == float(book.page)) if reduced
+									else (book._shot > 0.0 and book._shot < 1.0), "Wrong motion " + context)
+							for tick in 10:
+								book.advance(0.1)
+					check(not book.visible and done == [false], "Wrong island exit " + context)
+	GameData._public_demo = true
+	book.begin(false)
+	book._set_page(4)
+	check(book.is_last_page() and book._page_count() == 5, "Demo gained a retail page")
+	GameData._public_demo = false
+	book.begin(false)
+	check(book.story_key() == "prologue" and book.page == 0, "Island replaced prologue")
+	book.begin(true)
+	check(book.story_key() == "ending" and book.is_last_page(), "Island replaced ending")
+	book.free()
+	GameData.prefs.lang = original_language
+	GameData.prefs.reduced = original_motion
+	get_window().size = original_size
 
 
 func _ready() -> void:
@@ -355,6 +533,7 @@ func _ready() -> void:
 		check_story_cuts()
 		await check_layout()
 	game.free()
+	await check_island_dialogue()
 	GameData.store = store
 	GameData.prefs = previous
 	print("Story checks %d, failures %d" % [checks, failures])

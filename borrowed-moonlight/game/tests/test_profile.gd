@@ -350,7 +350,11 @@ func _check_pad() -> void:
 	_pad(JOY_BUTTON_B)
 	_check(game.picker.visible and game.picker.is_zoomed() and game.picker.island_id == 0 and game.picker.selected_level == 0,
 			"first controller press should focus the first island at 01")
-	_check(GameData.story_seen("prologue"), "skipping did not acknowledge prologue")
+	_check(GameData.story_seen("prologue") and GameData.story_seen("island_0"),
+			"one pad skip should acknowledge the whole opening")
+	game._process(0.3)
+	_check(not game.story.visible and game.picker.station_level() == 0 and not game.modals.is_open(),
+			"pad skip should leave the first lamp ready to select")
 	_check(game.state.is_empty() and not game.transition.visible and not GameData.prefs.session.has("level"),
 			"opening the chart started the puzzle")
 	_pad(JOY_BUTTON_START)
@@ -379,9 +383,15 @@ func _check_pad() -> void:
 	_check(game.modals.current_modal == "achievements" and game.modals._help_page == 1, "achievement pages")
 	_pad(JOY_BUTTON_B)
 	_check(game.modals._focused_name() == "levels", "parent focus")
-	for i in 3:
+	for item: String in ["clue", "language", "graphics", "sound"]:
 		_pad(JOY_BUTTON_DPAD_DOWN)
-	_check(game.modals._focused_name() == "sound", "cannot reach audio controls")
+		_check(game.modals._focused_name() == item, "Cannot reach " + item)
+		if item == "clue":
+			_pad(JOY_BUTTON_A)
+			var label := game.modals.card.find_child("ClueText", true, false) as Label
+			_check(label and label.text == GameData.level_nudge(0), "Wrong controller clue")
+			_pad(JOY_BUTTON_B)
+			_check(game.modals._focused_name() == item and game.state == snapshot, "Clue lost board or focus")
 	_pad(JOY_BUTTON_A)
 	_pad(JOY_BUTTON_DPAD_LEFT)
 	_check(game.modals.current_modal == "sound" and GameData.prefs["master_vol"] < 0.9, "slider")

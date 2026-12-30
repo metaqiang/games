@@ -78,7 +78,16 @@ func check_arrival(context: String) -> void:
 		check(game.story._narration.is_visible_in_tree() and not game.story._narration.text.is_empty(),
 				context + " missing prologue caption")
 		check(not game.picker.visible and game.state.is_empty(), "gameplay beneath prologue")
-		if context == "empty slot":
+		if context == "first confirm":
+			# Finish the quay handoff before reading the six-page opening.
+			for frame in 20:
+				game._process(0.1)
+			for page_index in 6:
+				check(game.story.visible and game.story.story_key() == "prologue"
+						and game.story.page == page_index and game.story.is_last_page() == (page_index == 5)
+						and not game.picker.visible, "wrong opening page %d" % (page_index + 1))
+				key(KEY_ENTER)
+		elif context == "empty slot":
 			pad(JOY_BUTTON_B)
 		elif context == "retry":
 			for frame in 180:
@@ -87,7 +96,12 @@ func check_arrival(context: String) -> void:
 			key(KEY_ESCAPE)
 		else:
 			key(KEY_ESCAPE)
-	check(game.picker.visible and game.picker.is_zoomed() and game.picker.island_id == 0 and game.picker.selected_level == 0,
+	# Allow a deferred landfall to fire, including after a reload or slot change.
+	game._process(0.3)
+	check(not game.story.visible and GameData.story_seen("prologue") and GameData.story_seen("island_0"),
+			context + " did not finish the opening in one visit")
+	check(game.picker.visible and game.picker.is_zoomed() and game.picker.island_id == 0
+			and game.picker.selected_level == 0 and game.picker.station_level() == 0,
 			context + " did not open the first stop")
 	check(not game.title_screen.active and not game.modals.is_open() and not game.transition.visible,
 			context + " left an overlay or skipped the chart")
@@ -168,7 +182,30 @@ func run_profile(language: String, window: Vector2i) -> void:
 	key(KEY_A)
 	check_arrival("return before first puzzle")
 	check(GameData.story_seen("prologue") and GameData.cleared_count() == 0, "browsing altered progress")
-	for i in [0, 1, 2, 3, 4, 18, 19]:
+	for i in [0, 1, 2, 3, 4]:
+		GameData.record_win(i, 7)
+	# Returning to the overview must cancel the repeat from the local walk.
+	var held := InputEventKey.new()
+	held.keycode = KEY_RIGHT
+	held.pressed = true
+	get_viewport().push_input(held, true)
+	key(KEY_BACKSPACE)
+	game._process(0.35)
+	held.pressed = false
+	get_viewport().push_input(held, true)
+	check(not game.picker.is_zoomed() and game.picker.island_id == 0, "held walk changed overview focus")
+	key(KEY_RIGHT)
+	key(KEY_ENTER)
+	# Both presses may arrive in the same frame as the zoom. The western
+	# jetty must not ferry us straight back before the first island story.
+	pad(JOY_BUTTON_DPAD_LEFT)
+	pad(JOY_BUTTON_DPAD_LEFT)
+	game._process(0.05)
+	check(game.story.visible and game.story.story_key() == "island_2"
+			and game.picker.station_level() == 18, "left Duskbridge before its story")
+	game._process(0.25)
+	pad(JOY_BUTTON_B)
+	for i in [18, 19]:
 		GameData.record_win(i, 7)
 	game.start_level(20)
 	game.execute_world_key("Q")
@@ -186,6 +223,7 @@ func run_profile(language: String, window: Vector2i) -> void:
 	check(game.picker.is_zoomed() and game.picker.island_id == 0, "overview action started puzzle")
 	reboot()
 	check(game.picker.is_zoomed() and game.picker.island_id == 0 and game.state.is_empty(), "reboot lost preview")
+	check(GameData.slot_summaries()[0].level == 20, "chart cursor displaced suspended puzzle in save picker")
 	page("resume_level")
 	finish()
 	check(game.biome_env.rim_light.light_color == rim, "preview lighting leaked")
@@ -247,10 +285,12 @@ func run_profile(language: String, window: Vector2i) -> void:
 	await frames()
 	check(menu.current_modal == "slot_error" and GameData.store.active_slot == 0, "failure changed slot")
 	check(GameData.is_cleared(0) and GameData.slot_summaries()[2].used == false, "failure reset progress")
-	GameData.store.blocked.clear()
 	key(KEY_ESCAPE)
+	check(game._save_warning.is_visible_in_tree(), "slot error dismissed the persistent save warning")
+	GameData.store.blocked.clear()
 	activate("slot_2")
 	check_arrival("retry")
+	check(not game._save_warning.visible, "slot retry left the save warning visible")
 	check(GameData.store.active_slot == 2 and GameData.cleared_count() == 0, "retry")
 	page("new_game")
 	check(menu._focused_name() == "back", "full profile defaults to overwrite")

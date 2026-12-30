@@ -28,6 +28,8 @@ var step_index := 0
 var _frozen := false
 var _arrived := false
 var _walked := 0.0
+var _idle_time := 0.0
+var _guide := Label.new()
 var _clock := 0.0
 var _vista: Rect2
 var _stage := Stage.new()
@@ -69,12 +71,46 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 	resized.connect(_layout)
-	GameData.language_changed.connect(func(_lang: String) -> void: queue_redraw())
+	_guide.name = "WalkPrompt"
+	_guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guide.add_theme_font_override("font", UITheme.get_font())
+	_guide.add_theme_font_size_override("font_size", 24)
+	_guide.add_theme_color_override("font_color", CREAM)
+	_guide.add_theme_color_override("font_outline_color", Color("#04142c"))
+	_guide.add_theme_constant_override("outline_size", 5)
+	add_child(_guide)
+	_guide.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_guide.offset_top = -74
+	_guide.offset_bottom = -24
+	GameData.language_changed.connect(func(_lang: String) -> void:
+		_refresh_guide()
+		queue_redraw()
+	)
+	InputGlyphs.device_changed.connect(func(_pad: bool, _style: String) -> void: _refresh_guide())
+
+
+func _refresh_guide() -> void:
+	var key := "LS →" if InputGlyphs.using_gamepad else "→"
+	var walk := GameData.loc("按住 %s 前进", "Hold %s to walk") % key
+	var menu := InputGlyphs.glyph("menu") + "  " + GameData.loc("暂停", "Pause")
+	_guide.text = walk + "      ·      " + menu
+	if not InputGlyphs.using_gamepad:
+		_guide.text += "      ·      Tab  " + GameData.language_name()
+
+
+# Confirm never bypasses the bridge. It reveals the control immediately.
+func show_walk_prompt() -> void:
+	if active and not _frozen:
+		_idle_time = 3.0
 
 
 func present() -> void:
 	step_index = 0
 	_walked = 0.0
+	_idle_time = 0.0
+	_guide.hide()
+	_refresh_guide()
 	_clock = 0.0
 	_arrived = false
 	active = true
@@ -94,6 +130,8 @@ func freeze(value: bool) -> void:
 	if value != _frozen:
 		queue_redraw()
 	_frozen = value
+	if value:
+		_guide.hide()
 	set_process(active and not value and not _arrived)
 	_stage.cat.set_process(active and not value and not _arrived)
 
@@ -104,6 +142,8 @@ func move_step(direction: Vector2i) -> void:
 	var target := clampi(step_index + signi(direction.x), 0, STEPS)
 	if target != step_index:
 		step_index = target
+		_idle_time = 0.0
+		_guide.hide()
 		AudioManager.play_sfx("step")
 
 
@@ -111,6 +151,10 @@ func _process(delta: float) -> void:
 	if not active or _frozen or _arrived:
 		return
 	_clock += delta
+	_idle_time += delta
+	_guide.visible = _idle_time >= 2.0 and not InputGlyphs.using_touch
+	if _guide.visible:
+		_guide.modulate.a = 1.0 if GameData.prefs.reduced else smoothstep(2.0, 2.4, _idle_time)
 	_walked = move_toward(_walked, float(step_index), delta / STEP_SECONDS)
 	_pose()
 	if _walked >= STEPS:

@@ -55,15 +55,17 @@ func _initialize() -> void:
 			_fail(i + 1, "Mechanic appeared before its island")
 		if terrain.contains("M") and not level.get("moon", []).is_empty():
 			_fail(i + 1, "Keep moon ice separate from mirror puzzles")
-		# Let the paired rings speak for themselves. A caption is needed
-		# later, when light crosses them in a way the player cannot see yet.
-		var teaching := i + 1 in [1, 2, 3, 6, 10, 11, 19, 32, 37, 46, 49, 55, 64, 73]
+		# Stable data IDs. Both ice branches can be a player's first slide.
+		# Introduce moving through the rings before aiming light through them.
+		var teaching := i + 1 in [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 19, 28, 32, 37, 46, 49, 55, 64, 73]
 		if bool(level.get("teach", false)) != teaching:
 			_fail(i + 1, "Unexpected teaching caption or missing new rule")
 		if i < 2 and ("Q" in level.solution or "E" in level.solution):
 			_fail(i + 1, "Opening solution must work before the turn lesson")
 		if i == 2 and _can_skip(level, "turn"):
 			_fail(i + 1, "The first rotation lesson must actually require turning")
+		if i == 7:
+			_check_parallel_circuits(level)
 		if i + 1 in [6, 23, 48]:
 			if _can_skip(level, "blue"):
 				_fail(i + 1, "A shortest route can bypass the crystal slide")
@@ -78,6 +80,22 @@ func _initialize() -> void:
 func _fail(number: int, message: String) -> void:
 	printerr("L%d %s" % [number, message])
 	failures += 1
+
+
+# These detours used to leave a stranded flame. Replay a known recovery
+# from each one, including the long walk back around the left bank.
+func _check_parallel_circuits(level: Dictionary) -> void:
+	var detours := {
+		"ULEL": "DDLDLULULUURQ",
+		"UUQLL": "RRDLLDLE",
+		"ULLLD": "URRRULLLLLLDDRDDRQULULUURRRRDDDLE",
+	}
+	for approach: String in detours:
+		var opening := Rules.replay(level, approach)
+		var finish := Rules.replay(level, approach + String(detours[approach]))
+		if opening.has("error") or Rules.remaining(opening.state) == 0 \
+				or finish.has("error") or Rules.remaining(finish.state) != 0:
+			_fail(8, "Lost the recovery after " + approach)
 
 
 # Compare each pair of boards under the eight rotations/reflections of the

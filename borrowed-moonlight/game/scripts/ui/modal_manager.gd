@@ -188,8 +188,12 @@ func go_back() -> void:
 
 func open_modal(modal_id: String, level_idx: int) -> void:
 	_code_step = 0
+	if modal_id == "clue" and (context != "level" or current_modal != "pause"):
+		return
 	if modal_id not in ["pause", "graphics", "sound", "keyboard", "gamepad", "language",
-			"achievements", "new_game", "load_game"]:
+			"achievements", "new_game", "load_game", "clue", "future", "demo_end"]:
+		return
+	if modal_id in ["future", "demo_end"] and (context != "map" or not GameData.bonus_available()):
 		return
 	if GameData.developer_mode and modal_id in ["new_game", "load_game"]:
 		if current_modal != "pause":
@@ -281,6 +285,15 @@ func _rebuild(restore: String = "") -> void:
 	card.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if current_modal == "pause" else UITheme.make_panel_style("modal", 24, 24))
 	match current_modal:
 		"pause": _build_pause()
+		"future":
+			_build_future()
+			if restore.is_empty():
+				for i in GameData.bonus_levels.size():
+					if not GameData.bonus_cleared(i):
+						restore = "bonus_%d" % i
+						break
+		"demo_end": _build_demo_end()
+		"clue": _build_clue()
 		"new_game", "load_game":
 			var preferred: String = _build_slots(current_modal == "new_game")
 			if restore.is_empty():
@@ -299,7 +312,7 @@ func _rebuild(restore: String = "") -> void:
 	center_box.queue_sort()
 	if _focus_buttons.is_empty():
 		return
-	var target := _focus_buttons[1 if current_modal == "achievements" else 0]
+	var target := _focus_buttons[1 if current_modal == "achievements" and _page_count() > 1 else 0]
 	for i in _focus_buttons.size():
 		var item := _focus_buttons[i]
 		item.focus_previous = item.get_path_to(_focus_buttons[i - 1])
@@ -380,9 +393,15 @@ func _build_pause() -> void:
 	stack.add_theme_constant_override("separation", 18)
 	column.add_child(stack)
 	var crest := VBoxContainer.new()
+	crest.name = "PauseTitle"
 	crest.add_theme_constant_override("separation", 10)
-	stack.add_child(crest)
 	var chinese: bool = GameData.prefs.lang in ["zh", "zh_TW"]
+	# The two-line English wordmark ends flush against its last pixel.
+	# Keep the title gap independent of the gaps between action groups.
+	var title_margin := MarginContainer.new()
+	title_margin.add_theme_constant_override("margin_bottom", 14 if chinese else 28)
+	stack.add_child(title_margin)
+	title_margin.add_child(crest)
 	var logo := _mark(crest, TitleScreen.LOGO_ZH if chinese else TitleScreen.LOGO_EN, 1.0 / 3.0)
 	logo.accessibility_name = "借月" if chinese else "Borrowed Moonlight"
 	if chinese:
@@ -391,7 +410,7 @@ func _build_pause() -> void:
 			TitleScreen.draw_crescent(logo, Vector2(294, 125), 1.0)
 		)
 		_mark(crest, TitleScreen.CAPTION, 0.25).modulate = PALE
-	var edition := ("Demo  " if OS.has_feature("playtest") else "") + "v" + str(ProjectSettings.get_setting("application/config/version"))
+	var edition := (GameData.demo_label() + "   " if GameData.is_public_demo() else "") + "v" + str(ProjectSettings.get_setting("application/config/version"))
 	var credit := HBoxContainer.new()
 	credit.name = "StudioCredit"
 	sheet.add_child(credit)
@@ -411,7 +430,7 @@ func _build_pause() -> void:
 	var shortcuts := HBoxContainer.new()
 	shortcuts.name = "Shortcuts"
 	sheet.add_child(shortcuts)
-	shortcuts.add_theme_constant_override("separation", 18)
+	shortcuts.add_theme_constant_override("separation", 34)
 	shortcuts.grow_horizontal = Control.GROW_DIRECTION_END
 	shortcuts.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	shortcuts.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 32)
@@ -423,8 +442,13 @@ func _build_pause() -> void:
 	_pause_item(actions, resume, "close")
 	if context == "level":
 		_pause_item(actions, GameData.loc("选关", "Levels"), "levels")
+		_pause_item(actions, GameData.loc("本关线索", "Puzzle clue"), "clue")
 	elif context == "map" and can_resume:
 		_pause_item(actions, GameData.loc("返回关卡", "Resume puzzle"), "resume_level")
+	if context == "map" and GameData.bonus_available():
+		_pause_item(actions, GameData.demo_copy("future"), "future")
+	if context != "level" and not GameData.store_url().is_empty():
+		_pause_item(actions, GameData.store_label(), "store")
 	actions = _action_group(stack)
 	_pause_item(actions, GameData.language_name(), "language")
 	_pause_item(actions, GameData.loc("图形", "Graphics"), "graphics")
@@ -437,6 +461,64 @@ func _build_pause() -> void:
 	_pause_item(actions, GameData.loc("新游戏", "New game"), "new_game")
 	_pause_item(actions, GameData.loc("退出游戏", "Quit game"), "quit")
 	_refresh_pause_shortcuts()
+
+
+func _build_future() -> void:
+	_title(GameData.demo_copy("future") + "    %d / 3" % GameData.bonus_count(), 710)
+	_label(GameData.demo_copy("choose"), 19, UITheme.MINT, true)
+	_rule(content_vb, 320)
+	for i in GameData.bonus_levels.size():
+		var idx := GameData.BONUS_BASE + i
+		var title := "%s    %s    ·    %s" % [GameData.puzzle_label(idx), GameData.level_name(idx),
+				GameData.preview_title(GameData.island_for(idx))]
+		var row := _button(title, "bonus_%d" % i)
+		row.custom_minimum_size.y = 64
+		row.add_theme_font_size_override("font_size", 22)
+		if GameData.bonus_cleared(i):
+			row.text = title + "    ·    " + GameData.loc("通过", "CLEAR")
+			row.add_theme_color_override("font_color", GOLD)
+	_rule(content_vb, 320)
+	_button(GameData.loc("返回", "Back"), "back")
+
+
+func _build_demo_end() -> void:
+	card.custom_minimum_size = Vector2(696, 0)
+	_label(GameData.demo_complete_text(), 19, GOLD)
+	_label(GameData.demo_copy("ending"), 32)
+	_rule(content_vb, 320)
+	_label(GameData.demo_copy("more"), 22, UITheme.MINT, true)
+	if not GameData.save_failed and not GameData.steam.offline_notice:
+		_label(GameData.demo_copy("carry"), 18, PALE, true)
+	var linked := not GameData.store_url().is_empty()
+	if linked:
+		_button(GameData.store_label(), "store", true)
+	_button(GameData.demo_copy("preview"), "preview_full", not linked)
+	_button(GameData.demo_copy("future") + "    %d / 3" % GameData.bonus_count(), "future")
+	_button(GameData.demo_copy("continue"), "back")
+
+
+func show_store_url(url: String) -> void:
+	for button in _focus_buttons:
+		if button.name == &"store":
+			button.text = url
+			button.add_theme_font_size_override("font_size", 17)
+
+
+# One observation from the starting position, never the walkthrough or a
+# replay. The paused board, including a pending animation, stays untouched.
+func _build_clue() -> void:
+	card.custom_minimum_size = Vector2(696, 336)
+	var heading := "%s   %s" % [GameData.puzzle_label(_level_idx), GameData.level_name(_level_idx)]
+	_label(heading, 26, GOLD, true)
+	_rule(content_vb, 300)
+	var reminder := GameData.missed_lesson(_level_idx)
+	if not reminder.is_empty():
+		_label(reminder, 23, Color("#9be9dd"), true).name = "RuleReminder"
+	var clue := _label(GameData.level_nudge(_level_idx), 26, Color("#f1f7ff"), true)
+	clue.name = "ClueText"
+	clue.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_label(GameData.loc("以开局时的方向为准", "Directions refer to the starting view."), 18, PALE)
+	_button(GameData.loc("返回", "Back"), "back")
 
 
 func _action_group(stack: VBoxContainer) -> VBoxContainer:
@@ -475,7 +557,7 @@ func _rule(parent: Container, width: int) -> void:
 
 func _pause_item(parent: Container, caption: String, id: String, handler: Callable = Callable()) -> Button:
 	var button := _button(caption, id, false, parent, handler)
-	button.custom_minimum_size.y = 40
+	button.custom_minimum_size.y = 36 if context != "level" and not GameData.store_url().is_empty() else 40
 	button.add_theme_font_size_override("font_size", 24)
 	button.add_theme_color_override("font_color", PALE)
 	button.add_theme_color_override("font_focus_color", Color("#fff3d6"))
@@ -514,7 +596,7 @@ func _footer_item(parent: HBoxContainer, caption: String, id: String) -> void:
 	button.add_theme_color_override("font_outline_color", Color("#05142b"))
 	button.add_theme_constant_override("outline_size", 4)
 	var style := StyleBoxEmpty.new()
-	style.content_margin_left = 42
+	style.content_margin_left = 48
 	for state: String in ["normal", "hover", "pressed", "focus"]:
 		button.add_theme_stylebox_override(state, style)
 
@@ -534,7 +616,7 @@ func _refresh_pause_shortcuts() -> void:
 			cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			cap.add_theme_stylebox_override("normal", UITheme.make_9slice(UITheme.TEX_BTN_NORM, 5, 6, 0))
+			cap.add_theme_stylebox_override("normal", UITheme.make_9slice(UITheme.TEX_BTN_NORM, 5, 8, 2))
 			cap.add_theme_color_override("font_color", Color("#d7e5f5"))
 			button.add_child(cap)
 		cap.text = shortcut
@@ -593,7 +675,7 @@ func _slot_button(index: int, info: Dictionary, fresh: bool) -> void:
 	var lamps: String = ""
 	if used:
 		stage = "%02d  %s" % [GameData.level_number(info.level), GameData.level_name(info.level)]
-		lamps = "%d / %d" % [info.lanterns, GameData.levels.size()]
+		lamps = "%d / %d" % [info.lanterns, GameData.edition_level_count()]
 	var button: Button = _button("", "slot_%d" % index, false, null, _choose_slot.bind(index))
 	button.custom_minimum_size.y = 68
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -609,7 +691,7 @@ func _slot_button(index: int, info: Dictionary, fresh: bool) -> void:
 	row.offset_left = 22
 	row.offset_right = -22
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 16)
 	var slot := VBoxContainer.new()
 	slot.alignment = BoxContainer.ALIGNMENT_CENTER
 	slot.custom_minimum_size.x = 112
@@ -624,6 +706,7 @@ func _slot_button(index: int, info: Dictionary, fresh: bool) -> void:
 	divider.color = Color("#7facc376")
 	row.add_child(divider)
 	var details := VBoxContainer.new()
+	details.add_theme_constant_override("separation", 6)
 	details.alignment = BoxContainer.ALIGNMENT_CENTER
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(details)
@@ -669,7 +752,7 @@ func _build_overwrite() -> void:
 	var info: Dictionary = GameData.slot_summaries()[_chosen_slot]
 	_label(GameData.loc("覆盖存档 %d？", "Replace save %d?") % (_chosen_slot + 1), 30)
 	var details := GameData.loc("%02d  %s    ·    海灯 %d / %d", "%02d  %s    ·    Lanterns %d / %d")
-	_label(details % [GameData.level_number(info.level), GameData.level_name(info.level), info.lanterns, GameData.levels.size()], 20, UITheme.MINT)
+	_label(details % [GameData.level_number(info.level), GameData.level_name(info.level), info.lanterns, GameData.edition_level_count()], 20, UITheme.MINT)
 	var warning := _label(GameData.loc("你将从序章重新出发。\n这个存档的关卡进度和海灯将永久清除。",
 			"You will return to the prologue.\nThis save’s progress and lanterns will be lost forever."), 22, Color("#ffdaae"), true)
 	warning.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -802,7 +885,7 @@ func _slider(caption: String, id: String) -> void:
 	panel.add_theme_stylebox_override("panel", normal)
 	content_vb.add_child(panel)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 20)
 	panel.add_child(row)
 	var label := _label(caption, 18)
 	label.reparent(row)
@@ -842,14 +925,16 @@ func _build_pager() -> void:
 	content_vb.add_child(_page_body)
 	_page_number = _label("", 16, Color("#bacde7"))
 	var nav := _row()
-	_button(GameData.loc("上一页", "Previous"), "previous", false, nav, _page.bind(-1))
-	_button(GameData.loc("下一页", "Next"), "next_page", true, nav, _page.bind(1))
+	_page_number.visible = _page_count() > 1
+	if _page_number.visible:
+		_button(GameData.loc("上一页", "Previous"), "previous", false, nav, _page.bind(-1))
+		_button(GameData.loc("下一页", "Next"), "next_page", true, nav, _page.bind(1))
 	_button(GameData.loc("返回", "Back"), "back", false, nav)
 	_refresh_page()
 
 
 func _page_count() -> int:
-	return ceili(float(GameData.Awards.BOOK.size()) / AWARDS_PER_PAGE)
+	return ceili(float(GameData.achievement_ids().size()) / AWARDS_PER_PAGE)
 
 
 func _refresh_page() -> void:
@@ -888,8 +973,11 @@ func _build_bindings(gamepad: bool) -> void:
 		controls.erase("peek")
 		controls["language"] = GameData.loc("语言", "Language")
 		controls["fullscreen"] = GameData.loc("全屏", "Fullscreen")
+	elif GameData.prefs.reduced:
+		controls.erase("peek")
 	for key: String in controls:
 		var row := _row(bindings)
+		row.add_theme_constant_override("separation", 32)
 		row.name = key
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var label := _label(controls[key], 20, Color("#f1f7ff"), false, row)
@@ -913,7 +1001,7 @@ func _build_bindings(gamepad: bool) -> void:
 
 
 func _build_achievements() -> void:
-	var ids: Array = GameData.Awards.BOOK.keys()
+	var ids: Array = GameData.achievement_ids()
 	var unlocked: Dictionary = GameData.prefs["achievements"]
 	var earned: int = 0
 	for id: String in ids:
@@ -935,6 +1023,7 @@ func _build_achievements() -> void:
 			mark.draw.connect(func() -> void:
 				mark.draw_rect(Rect2((mark.size * 0.5).round() - Vector2(2, 2), Vector2(4, 4)), Color("#8194af")))
 		var pair: VBoxContainer = VBoxContainer.new()
+		pair.add_theme_constant_override("separation", 6)
 		pair.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_child(pair)
 		var name_label: Label = _label(GameData.loc(entry[0], entry[1]), 22, UITheme.MINT if done else Color("#c3cde0"), false, pair)
@@ -944,6 +1033,8 @@ func _build_achievements() -> void:
 
 
 func _page(delta: int) -> void:
+	if _page_count() <= 1:
+		return
 	_help_page = posmod(_help_page + delta, _page_count())
 	_refresh_page()
 	_focus_buttons[1 if delta > 0 else 0].grab_focus()

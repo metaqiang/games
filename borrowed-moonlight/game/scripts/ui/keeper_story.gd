@@ -19,13 +19,19 @@ var _reveal: Rect2 = Rect2()
 # Echo the port's two working lights on the skiff, the skyline and the train.
 # At dawn the sky warms, but the quay, bridge and windows keep their colours.
 const Grid := preload("res://scripts/world/district_lights.gd")
+const IslandArt := preload("res://scripts/ui/island_art.gd")
+const IslandDialogue := preload("res://scripts/ui/island_dialogue.gd")
 const NIGHT := Color("#091533")
 const NEAR: Color = Grid.DEEP[0]
 const STONE := Color("#305285")
 const TEAL: Color = Grid.BUS[0]
 const PEARL := Color("#fff7df")
 const HONEY: Color = Grid.RELAY[0]
+# The Demo and retail editions share the first five captions. The final
+# line in DIALOGUE belongs to the separate homecoming sequence. Retail
+# borrows its last opening page from Tideport's localized illustrations.
 const PROLOGUE_PAGES: int = 5
+const TIDEPORT_PAGE := PROLOGUE_PAGES
 const DIALOGUE := [
 	["月港的人造月亮，按分钟收费。", "In Moonport, light from the artificial moon is sold by the minute."],
 	["上城买下了整夜。", "The upper city bought the whole night."],
@@ -48,6 +54,7 @@ var _outgoing_alpha: float = 0.0
 var page := 0
 var clock := 0.0
 var ending := false
+var island_id := -1
 var _font: Font
 var _narration := Label.new()
 var _still := false
@@ -83,8 +90,18 @@ func _ready() -> void:
 
 
 func begin(is_ending: bool) -> void:
+	island_id = -1
 	ending = is_ending
 	_set_page(PROLOGUE_PAGES if ending else 0)
+	show()
+
+
+func begin_island(id: int) -> void:
+	if id < 0 or id >= IslandDialogue.LINES.zh.size():
+		return
+	island_id = id
+	ending = false
+	_set_page(0)
 	show()
 
 
@@ -96,6 +113,8 @@ func begin_from_quay(bow_uv: Vector2) -> void:
 
 
 func story_key() -> String:
+	if island_id >= 0:
+		return "island_%d" % island_id
 	return "ending" if ending else "prologue"
 
 
@@ -116,7 +135,12 @@ func _set_page(i: int) -> void:
 
 func _show_line(i: int) -> void:
 	page = i
-	accessibility_name = GameData.loc(DIALOGUE[i][0], DIALOGUE[i][1])
+	if island_id >= 0:
+		accessibility_name = IslandDialogue.LINES[GameData.prefs.lang][island_id][i]
+	elif not ending and i == TIDEPORT_PAGE:
+		accessibility_name = IslandDialogue.LINES[GameData.prefs.lang][0][1]
+	else:
+		accessibility_name = GameData.loc(DIALOGUE[i][0], DIALOGUE[i][1])
 	_narration.text = accessibility_name
 	_layout_narration()
 	queue_redraw()
@@ -166,7 +190,11 @@ func _first_page() -> int:
 
 
 func _page_count() -> int:
-	return DIALOGUE.size() - PROLOGUE_PAGES if ending else PROLOGUE_PAGES
+	if island_id >= 0:
+		return IslandDialogue.LINES.zh[island_id].size()
+	if ending:
+		return DIALOGUE.size() - PROLOGUE_PAGES
+	return PROLOGUE_PAGES if GameData.is_public_demo() else PROLOGUE_PAGES + 1
 
 
 func is_last_page() -> bool:
@@ -1243,6 +1271,39 @@ func _quartz(t: float, bloom: float) -> void:
 
 # A sloping window of light, the crystal on the cabin's battered table
 # and a little sea moving *inside* its shadow.
+# The stowaway hears the tide before the ferryman notices the prints.
+# Mask the kitten with the logbooks so the ears break the silhouette first.
+func _cabin_kitten(age: float) -> void:
+	var rise := 1.0 if _still else smoothstep(1.08, 1.88, age)
+	if rise <= 0.0:
+		return
+	var x := 139 - roundi(4.0 * rise)
+	var y := 11 - roundi(31.0 * rise)
+	var fur := Color("#cbe5fb")
+	var rim := Color("#f2fbff")
+	var shade := Color("#7099c3")
+	var pink := Color("#ed9290")
+	for side: int in [-1, 1]:
+		var ear := x + 11 * side
+		for j in 11:
+			var a := ear - (j if side > 0 else 0)
+			_bar(a, y - 18 + j, j + 2, 1, rim)
+			if j > 2:
+				_bar(a + 1, y - 18 + j, j - 1, 1, pink if j < 9 else fur)
+	for j: int in range(-10, 12):
+		var span := mini(15, 20 - absi(j))
+		_bar(x - span, y + j, span * 2, 1, rim)
+		_bar(x - span + 2, y + j, span * 2 - 2, 1, fur if j < 7 else shade)
+	var blink := not _still and fposmod(age - 2.8, 4.7) < 0.13
+	for eye: int in [x - 10, x + 2]:
+		_bar(eye, y + (3 if blink else -1), 4, 1 if blink else 6, NIGHT)
+		if not blink:
+			_bar(eye + 1, y, 1, 1, PEARL)
+			_bar(eye, y + 4, 3, 1, Color("#218f9a"))
+		_bar(eye, y + 6, 3, 1, pink)
+	_bar(x - 5, y + 5, 2, 1, Color("#9b4e66"))
+
+
 func _cabin(width: int, t: float) -> void:
 	var wood: Color = Color("#253962")
 	var copper: Color = Color("#c97948")
@@ -1310,6 +1371,7 @@ func _cabin(width: int, t: float) -> void:
 	_bar(-146, -69, 1, 29, STONE)
 	_bar(-147, -70, 3, 2, HONEY)
 	_halo(-125, -26, 33, HONEY)
+	_cabin_kitten(t - _entered[4])
 	# The ferry log with a loose ticket between the covers.
 	for i: int in 3:
 		var x: int = 115 + [0, 9, -6][i]
@@ -1320,6 +1382,11 @@ func _cabin(width: int, t: float) -> void:
 		_bar(x + 6, y + 6, 62, 1, Color("#86524d"))
 	_bar(140, -4, 12, 15, Color("#e89957"))
 	_bar(140, -4, 12, 2, HONEY)
+	if _still or t - _entered[4] > 1.83:
+		for paw: int in [123, 143]:
+			_bar(paw, -9, 8, 4, Color("#82aacf"))
+			_bar(paw + 1, -11, 6, 6, Color("#e5f5ff"))
+			_bar(paw + 3, -7, 1, 2, Color("#97c5e1"))
 	# The moon outside the port lights the quartz first and then the desk.
 	var bloom: float = 1.0 if _still else smoothstep(0.66, 2.08, t - _entered[4])
 	var swing: float = sin(0.92 * t) * 2
@@ -1436,10 +1503,29 @@ func _boat(x: int, y: int, zoom: float, t: float, lift: float) -> void:
 	_boat_origin = Vector2(x, y + sin(t * 1.46))
 	_boat_zoom = zoom
 	_ferryman(t, lift)
+	if ending:
+		# Home, asleep next to the mast. Bob with the same hull as the boat.
+		var fur := Color("#f0faff")
+		_bar(-4, -15, 12, 3, Color("#96c8e8"))
+		_bar(-3, -17, 9, 4, fur)
+		_bar(3, -18, 6, 5, fur)
+		_bar(3, -20, 1, 3, fur)
+		_bar(8, -20, 1, 3, fur)
+		_bar(4, -16, 1, 1, NIGHT)
+		_bar(7, -16, 1, 1, NIGHT)
+		_bar(2, -14, 2, 1, BEACON)
+		_bar(-5, -14, 2, 3, fur)
+		_bar(-5 + roundi(sin(t * 1.8)), -11, 2, 2, fur)
 	_boat_zoom = 0.0
 
 
 func _scene(index: int, width: int, t: float) -> void:
+	if not ending and index == TIDEPORT_PAGE:
+		# The paw prints, pickup and first steps now share a single page.
+		# Reveal the pier first, then let the kitten move once the mist clears.
+		var walk := 1.0 if _still else smoothstep(0.72, 1.92, t - _entered[TIDEPORT_PAGE])
+		IslandArt.paint(self, 0, walk, width, t)
+		return
 	match index:
 		0, PROLOGUE_PAGES:
 			_bay(width, t)
@@ -1471,7 +1557,7 @@ func _turn_scene(index: int, part: float, width: int, height: int, t: float) -> 
 		_bar(-width, -height, 2 * width, 2 * height, NIGHT)
 		_scene(index + 1, width, t)
 	_revealing = false
-	var shade: Color = [Color("#365993"), Color("#245f9c"), Color("#112c57"), Color("#194578")][index]
+	var shade: Color = [Color("#365993"), Color("#245f9c"), Color("#112c57"), Color("#194578"), Color("#173957")][index]
 	for i: int in range(-radius, radius, 2):
 		var opacity: float = 1.0 - smoothstep(3.0, radius, absi(i))
 		var ink: Color = Color(shade.lerp(NIGHT, smoothstep(0, radius, absi(i))), opacity)
@@ -1547,10 +1633,13 @@ func _illustration(centre: Vector2, scale_px: float) -> void:
 	var width := ceili(centre.x / scale_px) + 2
 	draw_rect(Rect2(Vector2.ZERO, size), NIGHT)
 	draw_set_transform(centre, 0.0, Vector2.ONE * scale_px)
-	var index: int = floori(_shot)
-	_scene(index, width, t)
-	if not ending and _shot > index:
-		_turn_scene(index, _shot - index, width, ceili(centre.y / scale_px) + 2, t)
+	if island_id >= 0:
+		IslandArt.paint(self, island_id, _shot, width, t)
+	else:
+		var index: int = floori(_shot)
+		_scene(index, width, t)
+		if not ending and _shot > index:
+			_turn_scene(index, _shot - index, width, ceili(centre.y / scale_px) + 2, t)
 	_footer(centre, scale_px)
 
 

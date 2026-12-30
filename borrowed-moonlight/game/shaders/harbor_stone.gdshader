@@ -14,6 +14,7 @@ uniform vec4 lanterns[24];
 varying float amber;
 uniform float phase = 0.0;
 uniform float relit = 0.0;
+uniform bool outer_quay = false;
 varying vec3 stone_pos;
 varying vec3 pigment;
 
@@ -128,5 +129,13 @@ void fragment() {
 	float rain = smoothstep(0.66, 0.96, sin(dot(grain, vec2(1.74, 4.76)) + 0.96 * phase + grit));
 	EMISSION += vec3(0.063, 0.071, 0.067) * rain * up * light * pools.x * (1.0 - lamp);
 	EMISSION *= 1.0 - foreground * 0.65;
+	// Leave the turntable and playable courtyard at full exposure. The
+	// outer stone steps emerge from blue shade as the port lights up.
+	if (outer_quay) {
+		vec3 dusk = mix(vec3(0.34, 0.42, 0.50), vec3(0.70), step(0.65, COLOR.a));
+		vec3 gain = mix(dusk, vec3(1.0), answer);
+		ALBEDO *= gain;
+		EMISSION *= gain;
+	}
 	ROUGHNESS = 0.96 - 0.17 * wet;
 }

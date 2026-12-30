@@ -124,6 +124,7 @@ func configure(room: Dictionary, island: int, level: int = 0, inner: Dictionary 
 	var stop := posmod(level, GameData.PER_ISLAND)
 	var court := COURT.new()
 	_quay.mesh = court.build(room, theme, stop)
+	(_quay.get_active_material(0) as ShaderMaterial).set_shader_parameter("outer_quay", true)
 	_watch.transform = court.keeper_pose
 	_water.set_shader_parameter("tide_lamps", court.tide_lamps)
 	_edging.mesh = COURT.new().build(room, theme, stop, true)

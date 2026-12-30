@@ -310,7 +310,7 @@ func _arrange_captions(mid: float, width: float, bottom: float) -> void:
 	var headline := 30 if GameData.wide_glyphs() else 28
 	var reading := _caption_size(lbl_banner, available, 28 if _is_demo else headline, 26)
 	var controls := _caption_size(lbl_subtitle, available, 24, 22)
-	var gap := 2.0 if lbl_subtitle.visible else 0.0
+	var gap := 10.0 if lbl_subtitle.visible else 0.0
 	var bounds := Vector2(maxf(reading.x, controls.x), reading.y + controls.y + gap)
 	# Keep a quiet margin above the bottom edge at every screen density.
 	var bottom_inset: float = 24.0 if _is_demo else 52.0
@@ -446,7 +446,7 @@ func update_hud(level_idx: int, state: Dictionary, turn_steps: float, is_demo: b
 	if state.is_empty():
 		return
 	var steps: int = int(state["steps"])
-	btn_levels.number = "%02d" % GameData.level_number(level_idx) if level_idx >= 0 else ""
+	btn_levels.number = GameData.puzzle_label(level_idx) if level_idx >= 0 else ""
 	btn_levels.caption = GameData.level_name(level_idx)
 	btn_undo.visible = steps > 0 and not is_demo
 	lbl_steps.visible = btn_undo.visible
@@ -577,6 +577,18 @@ func _refresh_banner() -> void:
 # A single glint on entry catches the eye without animating the text
 # or replaying every time the player moves, turns or changes device.
 func _draw() -> void:
+	# Ease the harbour into shadow behind small type. Follow the lesson
+	# height so longer translations get the same contrast as short ones.
+	var dusk := Color("#06132b")
+	var clear := Color(dusk, 0.0)
+	for lower: bool in [false, true]:
+		if lower and (not lbl_banner.visible or _is_demo):
+			continue
+		var edge := size.y if lower else 0.0
+		var inner := _caption_rect.position.y - 56.0 if lower else 94.0
+		var shade := Color(dusk, 0.73 if lower else 0.47)
+		draw_polygon(PackedVector2Array([Vector2(0, edge), Vector2(size.x, edge),
+				Vector2(size.x, inner), Vector2(0, inner)]), PackedColorArray([shade, shade, clear, clear]))
 	if not lbl_banner.visible or _is_demo:
 		return
 	var line := lbl_banner.get_rect()

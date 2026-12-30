@@ -1072,6 +1072,20 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 	var before_state: Dictionary = anim_info.get("before", state)
 	var before_m: Dictionary = before_state["worlds"][layer_index] if layer_index < (before_state["worlds"] as Array).size() else m
 	var ease_t: float = anim_t * anim_t * (3.0 - 2.0 * anim_t)
+	var cargo: Array = anim_info.get("moves", [])
+	var load_factor := 1.25 if cargo.size() > 1 or a_type == "drive" else 1.0
+	if a_type in ["push", "slide"] and not cargo.is_empty() and not GameData.prefs.reduced:
+		# Share the travel curve so the paws and the block stay together.
+		# Let ice, falls and threshold crossings keep their own timing.
+		var grounded: bool = before_m.p >= 0 and m.p >= 0 and before_m.z[before_m.p] == m.z[m.p]
+		for piece: Dictionary in cargo:
+			if piece.get("glide", 0) > 0:
+				load_factor = 0.65
+				grounded = false
+			if piece.l != layer_index or piece.tl != layer_index or before_m.z[piece.from] != m.z[piece.to]:
+				grounded = false
+		if grounded:
+			ease_t = smoothstep(0.12 * load_factor, 0.95, anim_t)
 
 	var blast: Dictionary = anim_info.get("blast", {}) if a_type == "blast" else {}
 	var local_blast := int(blast.get("layer", -1)) == layer_index
@@ -1216,7 +1230,7 @@ func sync_state(state: Dictionary, anim_info: Dictionary, anim_t: float, is_win:
 			direction = Vector2(PuzzleEngine.DX[d_step], PuzzleEngine.DY[d_step])
 		# Cell parity chooses the leading paw independently of frame rate.
 		var paw := 1.0 if ((p_cell % int(m.w)) + floori(float(p_cell) / int(m.w))) % 2 == 0 else -1.0
-		_bud_node.set_motion(direction.x, direction.y, is_step, cat_t, pushing, is_win, rise, paw)
+		_bud_node.set_motion(direction.x, direction.y, is_step, cat_t, pushing, is_win, rise, paw, load_factor)
 		var foot: Vector3 = p_pose.pos
 		var ground := float(p_pose.get("ground", foot.y))
 		_bud_shadow.position = Vector3(foot.x, ground, foot.z) + Vector3(0, 0.028, 0.065) * stance.w

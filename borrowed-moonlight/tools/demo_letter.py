@@ -23,17 +23,17 @@ W, H = A4
 LEFT, RIGHT = 60, W - 60
 PAPER, INK, RED, GREY, RULE = "#FEFCF7", "#222B32", "#8B282B", "#5F5C54", "#C9C3B6"
 
-# First encounters, in campaign order. No solutions or late-game highlights.
+# Use player numbers, including the first and last stops on Duskbridge.
 LESSONS = [
-    (6, "冰面出现", "Ice"),
+    (1, "相邻灭火", "Linked flames"),
+    (2, "水影", "Water shadows"),
+    (3, "转动棋盘", "Board rotation"),
+    (4, "落差与影长", "Shadow length"),
+    (6, "冰面滑行", "Ice"),
+    (7, "冰上截停", "Stopping on ice"),
+    (8, "火影", "Fire shadows"),
     (10, "水影成桥", "Shadow bridges"),
-    (19, "走进金院", "The golden court"),
-    (28, "传送环", "Portals"),
-    (37, "菱镜倒影", "Reflections"),
-    (49, "回声水滴", "The echo drop"),
-    (55, "乘桥渡水", "Riding a bridge"),
-    (64, "爆破降台", "Blasting ledges"),
-    (73, "月冰", "Moon ice"),
+    (18, "暮桥岛终点", "Island finale"),
 ]
 
 
@@ -46,11 +46,8 @@ def lesson_rows(en=False):
         previous = number
         name = "name_en" if en else "name_zh"
         island = CHAPTERS[(number - 1) // 9]
-        # Violet Express introduces portals through play, without a HUD caption.
-        introduced = ("".join(level["map"]).count("O") == 2 if number == 28
-                      else level.get("teach"))
-        if not introduced or island["id"] != level["island"]:
-            raise ValueError(f"Missing lesson or island for {number}")
+        if number > 18 or island["id"] != level["island"]:
+            raise ValueError(f"Unexpected Demo puzzle {number}")
         yield f"{number:02}", island[name], level[name], english if en else zh
 
 
@@ -132,22 +129,22 @@ def layout(pdf, en):
     rule(108)
 
     if en:
-        text(146, "Dear playtester,", 18, "Italic")
-        text(175, "Thank you for taking the time to playtest Borrowed Moonlight.", 14, prose)
-        text(205, "Press Esc, then type MOON for Developer mode and all 81 puzzles.", 13.5, strong, RED)
-        text(229, "The fish at the bottom right turns gold. Repeat the sequence to switch back.", 13.5, prose)
-        text(253, "In a puzzle, press H or the top face button to watch the solution.", 13.5, prose)
+        text(146, "Welcome to Tideport,", 18, "Italic")
+        text(175, "Explore two islands with 18 puzzles and three bonus challenges.", 14, prose)
+        text(205, "Light five lanterns to reach Duskbridge and unlock Routes Ahead.", 13.5, strong, RED)
+        text(229, "On the map, press T to try a moving courtyard, an echo drop or a ride on a shadow.", 13.5, prose)
+        text(253, "Need a clue? Press Esc. Select a locked island on the map for a glimpse of what’s next.", 13.5, prose)
     else:
         text(146, "致试玩者", 16, strong, spacing=1)
-        text(175, "谢谢你抽出时间参加《借月》的内测。", 13.5, prose)
-        text(205, "按 Esc 暂停，输入 MOON 开启开发者模式，体验全部 81 关。", 13.5, strong, RED)
-        text(229, "右下角的鱼标变成金色，表示已开启。再输一次即可关闭。", 13, prose)
-        text(253, "关卡内按 H 或手柄上方面键（Y / △），观看本关解法。", 13, prose)
+        text(175, "欢迎来到《借月》。两座岛上有 18 道谜题，还有 3 道试玩专属挑战。", 13.5, prose)
+        text(205, "在潮汐港点亮五盏海灯，暮桥岛和「未来航线」就会一同开放。", 13.5, strong, RED)
+        text(229, "在海图上按 T，试试推着金院走，让水滴模仿脚步，或搭影桥渡海。", 13, prose)
+        text(253, "卡关时按 Esc 看线索。想知道远方有什么？在群岛海图上选中一座锁定的岛。", 13, prose)
 
-    text(296, "Where to discover new mechanics" if en else "新机制首次出现的关卡", 16 if en else 13, strong, RED)
+    text(296, "Along the way" if en else "沿途看点", 16 if en else 13, strong, RED)
     rule(314)
     columns = (LEFT, LEFT + 48, LEFT + 173, LEFT + 337, RIGHT + 8)
-    labels = ("No.", "Island", "Puzzle", "Mechanic") if en else ("编号", "岛屿", "关卡", "新机制")
+    labels = ("No.", "Island", "Puzzle", "Look for") if en else ("编号", "岛屿", "关卡", "看点")
     for j, label in enumerate(labels):
         text(339, label, 11, strong, GREY, columns[j], columns[j + 1] - 8)
     for i, row in enumerate(lesson_rows(en)):
@@ -158,9 +155,9 @@ def layout(pdf, en):
     rule(650)
 
     if en:
-        text(690, "I’d love to hear where you got stuck and when a puzzle suddenly made sense.", 14, prose)
+        text(690, "Which puzzle made you curious about the islands ahead? I’d love to hear why.", 14, prose)
     else:
-        text(690, "很想听你说说，哪一关让你停留最久，又是哪一步让你豁然开朗。", 13, prose)
+        text(690, "哪一道谜题最让你想去下一座岛？很想听听你那一刻的想法。", 13, prose)
     studio_signature(pdf, H - 763)
     pdf.showPage()
 

@@ -20,6 +20,12 @@ var _base := Vector2i.ZERO
 static func build() -> FontFile:
 	var chars: Dictionary = {}
 	var text := FileAccess.get_file_as_string("res://data/lang_ko.json") + EXTRA
+	var demo := preload("res://scripts/core/demo_text.gd")
+	text += "".join(demo.STRINGS.ko) + "".join(demo.COPY.ko)
+	for pair: Array in preload("res://scripts/ui/island_dialogue.gd").LINES.ko:
+		text += "".join(pair)
+	if FileAccess.file_exists("res://data/bonus_i18n.json"):
+		text += FileAccess.get_file_as_string("res://data/bonus_i18n.json")
 	for index in text.length():
 		var code := text.unicode_at(index)
 		if code >= FIRST and code < LIMIT:

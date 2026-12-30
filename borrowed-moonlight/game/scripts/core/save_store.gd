@@ -2,7 +2,9 @@ extends RefCounted
 
 ## One cloud transaction per completed input. Device preferences and the previous
 ## known-good file stay on this computer. Never deserialize objects from disk.
-const VERSION: int = 10
+# Older clients must see a newer format and stop before trying a stale
+# backup. Their old story validator would otherwise discard the new flags.
+const VERSION: int = 11
 const SLOT_COUNT: int = 3
 const MAX_MOVES := 16384
 const SLOT_KEYS: Array[String] = ["level", "record", "retired", "session", "started", "progression_version", "passage", "seen", "reopen"]
@@ -11,6 +13,10 @@ const MULTI_CAMPAIGN_FORMAT := 5
 # Only listed past layouts may resume with a partial replay, and only on
 # their specified target layout. Keys are zero-based IDs in the 100-puzzle edition.
 const CHECKPOINT_UPGRADES := {
+	0: { # Pump Restart. The right-hand stop prevents a third push.
+		"old": ["87aa0b009bc187bb23c4bae9642cf7c7f20be35ecb1cbe2c42742a2505ab262f"],
+		"current": "fdb511ec50f425f6197daec00b337bc0549916ec1fdc14e94ffdd98d19cc0048"
+	},
 	2: { # Orbital Shift
 		"old": [
 			"00731a5e92a3620b3c0fc0d244e011b73692173d366a947ea75dcec96bf1f08b",
@@ -225,6 +231,10 @@ const CHECKPOINT_UPGRADES := {
 # these boards still share a playable route. Map an older orientation
 # first, then join the previous path if the cat's start moved one tile.
 const SURFACE_UPGRADES := {
+	15: { # Parallel Circuits inherited the Chasing Light board, not the old Ridge Lanterns route.
+		"from": CHECKPOINT_UPGRADES[11].current,
+		"current": "0493d00afa30cbf70376a4e7c6805d4df5430e8916e09e148c7c2fa9907d8e25"
+	},
 	17: { # Return Line. The crystal now reaches the lower fire directly.
 		"from": "881d52e47da7c70ca85be4427e4162eb21058c0b627ef11dcbfeecf9a564c2d8",
 		"current": "8a0bdd4ac7c37f903d89563a0d9c3c1d07f051debae3e463c2141a3f1f2aa1ce"
@@ -309,9 +319,12 @@ const LANGUAGE_NAMES := {
 	"pt_BR": "Português (Brasil)", "pl": "Polski", "ru": "Русский"
 }
 const PROGRESSION_VERSION := 8
-const PROGRESSION_BY_FORMAT := {4: 3, 5: 3, 6: 4, 7: 5, 8: 6, 9: 7, VERSION: PROGRESSION_VERSION}
-# Older saves may retain the former island bits in their story flags.
+const PROGRESSION_BY_FORMAT := {4: 3, 5: 3, 6: 4, 7: 5, 8: 6, 9: 7, 10: 8, VERSION: PROGRESSION_VERSION}
+# The ten passage bits never change. Story bits 1–8 belong to the old
+# interludes. Preserve them and give the new nine landfalls their own range.
 const ISLAND_AND_FINALE_MASK := (1 << 10) - 1
+const LANDFALL_SHIFT := 10
+const STORY_MASK := (1 << (LANDFALL_SHIFT + 9)) - 1
 const OLDEST_FORMAT := 2
 const PROGRESS: String = "shadow_flows_save.json"
 const SETTINGS: String = "settings.json"
@@ -324,14 +337,46 @@ var recovered: bool = false
 var blocked: Dictionary = {}
 var active_slot: int = 0
 var _other_slots: Dictionary = {}
+# A stale window must not roll back all three slots when it next autosaves or quits.
+var _observed: Dictionary = {}
 
 
 func select_account(account: int) -> void:
 	directory = "user://profiles/%d" % account if account > 0 else "user://"
 	active_slot = 0
 	_other_slots = {}
+	_observed.clear()
 	blocked.clear()
 	recovered = false
+
+
+func demo_directory(account: int) -> String:
+	# The public demo uses a sibling of the retail user directory. Match
+	# the selected profile exactly. Never search another SteamID or use the
+	# shared offline save as a fallback for an authenticated account.
+	var relative := "profiles/%d" % account if account > 0 else ""
+	if account < 0 or directory != "user://" + relative:
+		return ""
+	var base := OS.get_user_data_dir().trim_suffix("/") + " Demo"
+	return base.path_join(relative) if account > 0 else base
+
+
+func has_progress_file() -> bool:
+	var path := directory.path_join(PROGRESS)
+	for suffix: String in ["", ".bak", ".tmp", ".old"]:
+		if FileAccess.file_exists(path + suffix):
+			return true
+	return false
+
+
+func seed_demo_progress(data: Dictionary) -> bool:
+	# Keep the original demo read-only. Publish all three slots together,
+	# and only if retail has no save or recovery candidate of its own.
+	if blocked.has(PROGRESS) or has_progress_file() or not _commit(PROGRESS, data):
+		return false
+	active_slot = int(data.active_slot)
+	_other_slots = data.other_slots.duplicate(true)
+	return true
 
 
 func _number(value: Variant, minimum: int, maximum: int) -> bool:
@@ -348,7 +393,7 @@ func _valid_flags(entries: Variant) -> bool:
 	return true
 
 
-func _valid_slot(data: Dictionary, revision: int) -> bool:
+func _valid_slot(data: Dictionary, revision: int, save_format: int) -> bool:
 	var keys := SLOT_KEYS.duplicate()
 	if revision < 6:
 		keys.erase("reopen")
@@ -357,18 +402,19 @@ func _valid_slot(data: Dictionary, revision: int) -> bool:
 	if revision < 4:
 		keys.erase("passage")
 	return data.size() == keys.size() and data.has_all(keys) \
-			and data["started"] == true and data["progression_version"] == revision \
-			and _valid_campaign_flags(data, revision) \
+			and data["started"] is bool and data["started"] and _number(data["progression_version"], revision, revision) \
+			and _valid_campaign_flags(data, revision, save_format) \
 			and _number(data["level"], 0, 100000) and data["session"] is Dictionary \
 			and _valid_flags(data["record"]) and _valid_flags(data["retired"])
 
 
-func _valid_campaign_flags(data: Dictionary, revision: int) -> bool:
+func _valid_campaign_flags(data: Dictionary, revision: int, save_format: int = VERSION) -> bool:
 	if revision < 5:
 		# The 100-puzzle campaign used a prefix count for passage.
 		return revision < 4 or _number(data.get("passage"), 0, 11)
+	var seen_mask := STORY_MASK if save_format >= 11 and revision >= 8 else ISLAND_AND_FINALE_MASK
 	return _number(data.get("passage"), 0, ISLAND_AND_FINALE_MASK) \
-			and _number(data.get("seen"), 0, ISLAND_AND_FINALE_MASK) \
+			and _number(data.get("seen"), 0, seen_mask) \
 			and (revision < 6 or _valid_flags(data.get("reopen")))
 
 
@@ -380,7 +426,8 @@ func _valid_slots(data: Dictionary) -> bool:
 		return false
 	for key: String in others:
 		if not key.is_valid_int() or key != str(int(key)) or int(key) < 0 or int(key) >= SLOT_COUNT \
-				or int(key) == int(data["active_slot"]) or not others[key] is Dictionary or not _valid_slot(others[key], int(data.progression_version)):
+				or int(key) == int(data["active_slot"]) or not others[key] is Dictionary \
+				or not _valid_slot(others[key], int(data.progression_version), int(data.format)):
 			return false
 	return true
 
@@ -410,7 +457,7 @@ func _valid_progress(data: Dictionary) -> bool:
 			return false
 	elif data.get("progression_version") != PROGRESSION_BY_FORMAT.get(int(data.format)) or not _valid_flags(data.get("retired")):
 		return false
-	if not _valid_campaign_flags(data, int(data.get("progression_version", 0))):
+	if not _valid_campaign_flags(data, int(data.get("progression_version", 0)), int(data.get("format", 0))):
 		return false
 	if int(data.get("format", 0)) >= MULTI_CAMPAIGN_FORMAT and not _valid_slots(data):
 		return false
@@ -419,7 +466,7 @@ func _valid_progress(data: Dictionary) -> bool:
 	if not data.get("achievements") is Dictionary or not data.get("session") is Dictionary:
 		return false
 	for key: String in data["achievements"]:
-		if data["achievements"][key] != true:
+		if not data["achievements"][key] is bool or not data["achievements"][key]:
 			return false
 	return true
 
@@ -449,22 +496,35 @@ func _file_version(name: String) -> int:
 	return SETTINGS_FORMAT if name == SETTINGS else VERSION
 
 
-func _read(path: String, name: String) -> Dictionary:
+func _contents(path: String) -> Dictionary:
+	# Keep a missing file distinct from a zero-byte file and a read error.
+	if not FileAccess.file_exists(path):
+		return {"missing": true}
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > 2097152:
 		return {}
 	var raw: String = file.get_as_text()
 	file.close()
+	return {"text": raw}
+
+
+func _read(path: String, name: String) -> Dictionary:
+	return _decode(_contents(path).get("text", ""), name)
+
+
+func _decode(raw: String, name: String, protect_version: bool = false) -> Dictionary:
 	var json: JSON = JSON.new()
 	if json.parse(raw) != OK or not json.data is Dictionary:
 		return {}
 	var data: Dictionary = json.data
 	if data.has("format"):
 		if not _number(data["format"], OLDEST_FORMAT, _file_version(name)):
+			if protect_version:
+				blocked[name] = true
 			return {}
 		var digest: Variant = data.get("checksum")
 		data.erase("checksum")
-		if digest != JSON.stringify(data).sha256_text():
+		if not digest is String or digest != JSON.stringify(data).sha256_text():
 			return {}
 	elif name != PROGRESS:
 		return {}
@@ -498,24 +558,27 @@ func migrate_slots(upgrade: Callable) -> void:
 
 func _read_with_backup(name: String) -> Dictionary:
 	var path: String = directory.path_join(name)
-	var primary: Dictionary = _read(path, name)
-	if not primary.is_empty():
-		return primary
-	if FileAccess.file_exists(path):
-		# An older executable must never downgrade a newer save.
-		var json: JSON = JSON.new()
-		var file: FileAccess = FileAccess.open(path, FileAccess.READ)
-		if file == null or file.get_length() > 2097152 or (
-				json.parse(file.get_as_text()) == OK and json.data is Dictionary
-				and json.data.has("format") and not _number(json.data["format"], OLDEST_FORMAT, _file_version(name))):
+	blocked.erase(name)
+	for suffix: String in ["", ".tmp", ".bak"]:
+		var source := _contents(path + suffix)
+		if source.is_empty():
 			blocked[name] = true
 			return {}
-	for suffix: String in [".tmp", ".bak"]:
-		var previous: Dictionary = _read(path + suffix, name)
-		if not previous.is_empty():
-			recovered = true
-			return previous
-	if FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak"):
+		if suffix.is_empty():
+			_observed[path] = source
+		if source.has("missing"):
+			continue
+		# An interrupted upgrade may have left the new format in .tmp.
+		# Do not replace it with a readable but older backup.
+		var data := _decode(source.text, name, true)
+		if blocked.has(name):
+			return {}
+		if not data.is_empty():
+			if not suffix.is_empty() and name == PROGRESS:
+				recovered = true
+			return data
+	if FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak") \
+			or (name == PROGRESS and has_progress_file()):
 		blocked[name] = true
 	return {}
 
@@ -605,10 +668,19 @@ func _commit(name: String, data: Dictionary) -> bool:
 	var normalized: Dictionary = JSON.parse_string(JSON.stringify(data))
 	normalized["checksum"] = JSON.stringify(normalized).sha256_text()
 	var raw: String = JSON.stringify(normalized)
-	if FileAccess.file_exists(path) and FileAccess.get_file_as_string(path) == raw:
+	var primary := _contents(path)
+	if primary.get("text") == raw:
+		_observed[path] = primary
 		return true
+	if primary.is_empty():
+		return false
+	# Compare before touching either recovery file, including the case where
+	# both windows launched before the player had a profile.
+	if primary != _observed.get(path, {"missing": true}):
+		blocked[name] = true
+		return false
 	var temp: String = path + ".tmp"
-	var has_primary: bool = not _read(path, name).is_empty()
+	var has_primary := not primary.has("missing") and not _decode(primary.text, name).is_empty()
 	# An interrupted launch can leave the only valid campaign in .tmp.
 	# Protect every slot before opening that same path for writing.
 	if not has_primary and not _read(temp, name).is_empty() and not _backup(temp, path):
@@ -620,15 +692,22 @@ func _commit(name: String, data: Dictionary) -> bool:
 	file.flush()
 	var status: Error = file.get_error()
 	file.close()
-	var ready: bool = status == OK and not _read(temp, name).is_empty()
+	var ready: bool = status == OK and not _decode(raw, name).is_empty()
 	var first_save: bool = not has_primary and not FileAccess.file_exists(path + ".bak")
 	if ready and (has_primary or first_save):
 		ready = _backup(path if has_primary else temp, path)
-	if ready and DirAccess.rename_absolute(temp, path) == OK:
+	# A different writer may have published a save or taken over the staging
+	# file while we flushed and copied the backup. Only clean up our own data.
+	if status == OK and _contents(temp).get("text") != raw:
+		return false
+	if ready and _contents(path) != primary:
+		blocked[name] = true
+	elif ready and DirAccess.rename_absolute(temp, path) == OK:
+		_observed[path] = {"text": raw}
 		return true
 	# A rejected switch must not be picked up as a recovery candidate.
 	DirAccess.remove_absolute(temp)
-	if first_save and ready:
+	if first_save and ready and _contents(path + ".bak").get("text") == raw:
 		DirAccess.remove_absolute(path + ".bak")
 	return false
 
@@ -688,7 +767,8 @@ static func _migrate_moves(sequence: String, upgrade: Dictionary) -> String:
 static func restore(index: int, level: Dictionary, session: Dictionary) -> Dictionary:
 	# Rebuild the exact typed state and undo stack with the production rules.
 	# No animation, record updates or achievements run during replay.
-	if session.get("level") != index:
+	if typeof(session.get("level")) not in [TYPE_INT, TYPE_FLOAT] or session.level != index \
+			or not session.get("layout") is String:
 		return {}
 	var layout := signature(level)
 	var changes: Array[Dictionary] = []

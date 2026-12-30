@@ -346,9 +346,11 @@ func inspect_checkpoint() -> void:
 	picker.open_for_level(0, true, true)
 	InputGlyphs.select_keyboard()
 	check(picker.btn_back.text.contains("[Esc]"), "Island-to-map key is missing")
+	check(chart._next_lamp_guide().begins_with("→→") and chart._next_lamp_guide().ends_with("02"), "Missing two steps to 02")
 	picker.navigate_dir(1, 0)
 	var trail := picker.snapshot()
 	check(trail.level == 0 and picker.station_level() == -1, "First step should reach a plain tile")
+	check(chart._next_lamp_guide().begins_with("→  "), "Guide must count down on paving stones")
 	picker.go_back()
 	check(not picker.btn_back.visible and picker.btn_back.text.is_empty(), "Redundant back prompt on the chart")
 	picker.jump_to_island(8)
@@ -368,6 +370,7 @@ func inspect_checkpoint() -> void:
 	check(picker.snapshot() == trail, "Plain tile not restored from an island save")
 	picker.navigate_dir(1, 0)
 	check(picker.station_level() == 1, "Second step did not reach stage 02")
+	check(chart._next_lamp_guide().is_empty(), "Unsolved stop pointed past 02")
 	picker.go_back()
 	picker.return_to_island()
 	check(picker.station_level() == 1 and exits == 0, "L returned to a puzzle instead of the island")
@@ -853,6 +856,17 @@ func inspect_chapter_voyages() -> void:
 	GameData.prefs.record["26"] = true
 	picker.open_after_clear(26, true)
 	check(not picker.sailing() and picker.station_level() == 26, "Crossed a locked strait on a migrated save")
+	# The final shore can be open with only its separately locked finale left.
+	GameData.prefs.reduced = true
+	GameData.prefs.passage = (1 << 7) | (1 << 8)
+	record_first(0)
+	for idx in range(71, 80):
+		GameData.prefs.record[str(idx)] = true
+	picker.open_after_clear(71, true)
+	check(picker.station_level() == 71 and picker.chart_after_clear(71).is_empty(), "Sailed to a locked finale")
+	GameData.prefs.passage |= 1 << 9
+	picker.open_after_clear(71, true)
+	check(picker.station_level() == 80 and picker.snapshot() == picker.chart_after_clear(71), "Missed inherited finale access")
 	check(departures == arrivals, "Unbalanced crossing events")
 	picker.close_picker()
 	GameData.prefs = previous

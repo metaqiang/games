@@ -105,6 +105,12 @@ func _build_ui() -> void:
 	visibility_changed.connect(sync_chart)
 	map_vp.add_child(island_canvas)
 	island_canvas.set_process(false)
+	# Visibility does not propagate through a SubViewport. Suspend the
+	# little board explicitly when closing the chart or returning to play.
+	visibility_changed.connect(func() -> void:
+		if is_instance_valid(island_canvas) and not is_visible_in_tree():
+			island_canvas.enable_preview(false)
+	)
 
 	btn_back = _header_button("Back", go_back)
 
@@ -172,6 +178,7 @@ func _open_map(idx: int, after_clear: bool, from_title: bool = false) -> void:
 	visible = true
 	island_canvas.set_process(true)
 	refresh()
+	island_canvas.enable_preview(GameData.is_public_demo())
 	_ease_in(after_clear)
 
 
@@ -261,15 +268,19 @@ func snapshot() -> Dictionary:
 func restore_position(data: Dictionary) -> void:
 	_cancel_crossing()
 	var level := clampi(int(data.get("level", selected_level)), 0, GameData.levels.size() - 1)
-	var id := GameData.island_for(level)
-	var zoom := bool(data.get("zoom", true)) and GameData.is_island_unlocked(id)
 	var home := level
 	if typeof(data.get("home")) in [TYPE_FLOAT, TYPE_INT] and is_finite(data.home):
 		home = clampi(int(data.home), 0, GameData.levels.size() - 1)
-	if not GameData.is_island_unlocked(GameData.island_for(home)):
+	var valid_home := GameData.is_in_edition(home) and GameData.is_island_unlocked(GameData.island_for(home))
+	if not valid_home:
 		home = 0
+	# The highlighted shore can belong to the full game. Only the
+	# separately saved home lamp determines where the cat can stand.
+	var id := GameData.island_for(level)
+	var zoom := bool(data.get("zoom", true)) and GameData.is_island_unlocked(id)
 	var at := island_canvas.lamp_cell(level if zoom else home)
-	at = Vector2i(int(data.get("x", at.x)), int(data.get("y", at.y)))
+	if zoom or valid_home:
+		at = Vector2i(int(data.get("x", at.x)), int(data.get("y", at.y)))
 	island_canvas.set_zoomed(false, true)
 	_last_landing = {"level": home, "zoom": true, "x": at.x, "y": at.y}
 	if zoom:
@@ -324,6 +335,8 @@ func go_back() -> void:
 
 
 func open_after_clear(completed_idx: int, first: bool = false) -> void:
+	if not GameData.is_in_edition(completed_idx):
+		return
 	_open_map(completed_idx, true)
 	_set_zoom(true, true)
 	if not first:
@@ -341,9 +354,9 @@ func chart_after_clear(completed_idx: int) -> Dictionary:
 
 
 func _next_voyage(completed_idx: int) -> Dictionary:
-	var origin := GameData.island_for(completed_idx)
-	if not GameData.is_cleared(completed_idx):
+	if not GameData.is_in_edition(completed_idx) or not GameData.is_cleared(completed_idx):
 		return {}
+	var origin := GameData.island_for(completed_idx)
 	# A fork can be left unfinished when the player reaches the far lamp.
 	# Both leaving there and later collecting the last light are milestones.
 	if completed_idx % GameData.PER_ISLAND != GameData.PER_ISLAND - 1 \
@@ -352,7 +365,7 @@ func _next_voyage(completed_idx: int) -> Dictionary:
 	# Use chart order, not save IDs. The second island is internally 2.
 	for chapter in range(GameData.island_number(origin), GameData.CHAPTERS.size()):
 		var port: int = GameData.CHAPTERS[chapter]
-		if not GameData.is_island_unlocked(port):
+		if not GameData.is_in_edition(port * GameData.PER_ISLAND) or not GameData.is_island_unlocked(port):
 			continue
 		var course := island_canvas.course_to(origin, port)
 		if course.is_empty():
@@ -409,7 +422,13 @@ func close_picker() -> void:
 
 func change_island(delta: int) -> void:
 	var chapter: int = GameData.CHAPTERS.find(island_id)
-	jump_to_island(GameData.CHAPTERS[posmod(chapter + delta, GameData.CHAPTERS.size())])
+	# Shoulder buttons cycle through the included chapters. Directional
+	# navigation still lets players inspect every locked harbour.
+	for step in range(1, GameData.CHAPTERS.size() + 1):
+		var id: int = GameData.CHAPTERS[posmod(chapter + delta * step, GameData.CHAPTERS.size())]
+		if GameData.is_in_edition(id * GameData.PER_ISLAND):
+			jump_to_island(id)
+			return
 
 
 func jump_to_island(target_id: int) -> void:
@@ -534,7 +553,7 @@ func confirm_selected() -> void:
 	# Never let a second click/key during the camera move open a puzzle.
 	if island_canvas.zoom_progress != float(is_zoomed()):
 		return
-	if not GameData.is_island_unlocked(island_id):
+	if not GameData.is_in_edition(selected_level) or not GameData.is_island_unlocked(island_id):
 		island_canvas.indicate_lock()
 		return
 	if not is_zoomed():
@@ -567,10 +586,11 @@ func refresh(sail_dir: int = 0) -> void:
 	_refresh_shortcuts()
 	lbl_island_title.visible = is_zoomed()
 	lbl_island_title.text = GameData.island_name(island_id)
-	island_canvas.accessibility_name = "%s  %02d  %s" % [lbl_island_title.text, GameData.level_number(selected_level), GameData.level_name(selected_level)]
 	island_canvas.set_state(island_id, selected_level, sail_dir)
 	if not GameData.is_island_unlocked(island_id):
 		island_canvas.accessibility_name = lbl_island_title.text + "  " + GameData.island_lock_reason(island_id)
+		if GameData.is_public_demo() and not is_zoomed() and not GameData.is_in_edition(island_id * GameData.PER_ISLAND):
+			island_canvas.accessibility_name += "  " + GameData.preview_title(island_id)
 	elif not is_zoomed():
 		island_canvas.accessibility_name = lbl_island_title.text + "  " + GameData.loc("放大", "Zoom in")
 	elif island_canvas.pier_destination() >= 0:
@@ -580,7 +600,9 @@ func refresh(sail_dir: int = 0) -> void:
 			island_canvas.accessibility_name += "  " + GameData.island_lock_reason(id)
 	elif station_level() < 0:
 		island_canvas.accessibility_name = lbl_island_title.text
-	elif not GameData.is_level_unlocked(selected_level):
-		island_canvas.accessibility_name += "  " + GameData.level_lock_reason(selected_level)
-	elif GameData.is_cleared(selected_level):
-		island_canvas.accessibility_name += GameData.loc("  ·  已解开", "  ·  Solved")
+	else:
+		island_canvas.accessibility_name = "%s  %02d  %s" % [lbl_island_title.text, GameData.level_number(selected_level), GameData.level_name(selected_level)]
+		if not GameData.is_level_unlocked(selected_level):
+			island_canvas.accessibility_name += "  " + GameData.level_lock_reason(selected_level)
+		elif GameData.is_cleared(selected_level):
+			island_canvas.accessibility_name += GameData.loc("  ·  已解开", "  ·  Solved")

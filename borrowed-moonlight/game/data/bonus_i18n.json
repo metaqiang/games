@@ -1,0 +1,202 @@
+{
+  "zh_TW": [
+    {
+      "name": "搬家雨",
+      "cue": "進院後，從裡面推金牆，整座院子就會移動。",
+      "nudge": "讓水影落在金院上，水就會灑進院子中央。",
+      "hint": "從下方進院，把右邊的牆推兩次。走到右上角，再推一次上方的牆。"
+    },
+    {
+      "name": "隔岸合拍",
+      "cue": "水滴會跟著白貓的上一步走。轉動棋盤時，水滴會停在原地。",
+      "nudge": "想讓水滴再走一步，白貓也得再走一步。",
+      "hint": "往右走兩格，再一路往上走，推動水晶。推的同時，水滴剛好碰到對岸的火。"
+    },
+    {
+      "name": "月牙渡船",
+      "cue": "站上金邊影橋，轉動棋盤，橋就會載著白貓一起移動。",
+      "nudge": "第一站靠不了岸，再搭一站吧。",
+      "hint": "往右走上橋，順時針轉兩次。往右走兩格，再把火往上推一格，最後順時針再轉一次。"
+    }
+  ],
+  "ja": [
+    {
+      "name": "引っ越し雨",
+      "cue": "金の壁を内側から押すと、庭ごと動かせる。",
+      "nudge": "金の庭に水の影を落とすと、庭の真ん中に雨が降るよ。",
+      "hint": "下から庭に入り、右の壁を２回押そう。右上の隅まで進んで、上の壁を１回押そう。"
+    },
+    {
+      "name": "対岸と息ぴったり",
+      "cue": "しずくは白猫の一歩前の動きをまねる。盤を回しても動かない。",
+      "nudge": "しずくをあと一歩進めるには、白猫ももう一歩。",
+      "hint": "右に２マス進み、あとはまっすぐ上へ。水晶を押すと同時に、しずくが対岸の火に届くよ。"
+    },
+    {
+      "name": "三日月の渡し舟",
+      "cue": "金縁の橋に乗って盤を回すと、橋が白猫を運んでくれる。",
+      "nudge": "最初に止まった所には岸がないね。もうひと区間乗ってみよう。",
+      "hint": "右へ進んで橋に乗り、盤を時計回りに２回回そう。右に２マス進み、火を上に１マス押したら、もう１回時計回りに回そう。"
+    }
+  ],
+  "ko": [
+    {
+      "name": "이사 가는 소나기",
+      "cue": "안쪽에서 황금 벽을 밀면 안뜰 전체가 움직여요.",
+      "nudge": "물그림자가 황금 안뜰에 닿으면 뜰 한가운데에 비가 내려요.",
+      "hint": "아래에서 안뜰로 들어가 오른쪽 벽을 두 번 미세요. 오른쪽 위 모퉁이로 가서 위쪽 벽을 한 번 미세요."
+    },
+    {
+      "name": "두 강변, 한 박자",
+      "cue": "물방울은 흰 고양이의 직전 걸음을 따라 해요. 판을 돌려도 움직이지 않아요.",
+      "nudge": "물방울이 한 걸음 더 가려면 흰 고양이도 한 걸음 더 가야 해요.",
+      "hint": "오른쪽으로 두 칸 간 뒤 위로 쭉 가서 수정을 미세요. 수정을 미는 순간 물방울이 건너편 불꽃에 닿아요."
+    },
+    {
+      "name": "초승달 나룻배",
+      "cue": "금테 다리에 올라 판을 돌리면 다리가 흰 고양이를 태우고 움직여요.",
+      "nudge": "첫 번째로 멈춘 곳엔 뭍이 없네요. 한 정거장 더 가 볼까요?",
+      "hint": "오른쪽으로 가서 다리에 올라탄 뒤 판을 시계 방향으로 두 번 돌리세요. 오른쪽으로 두 칸 가서 불꽃을 위로 한 칸 밀고 시계 방향으로 한 번 더 돌리세요."
+    }
+  ],
+  "fr": [
+    {
+      "name": "L’averse nomade",
+      "cue": "Pousse un mur doré de l’intérieur pour déplacer toute la cour.",
+      "nudge": "Quand l’ombre d’eau tombe sur la cour, il pleut au milieu.",
+      "hint": "Entre par le bas et pousse deux fois le mur de droite. Va dans le coin en haut à droite et pousse une fois le mur du haut."
+    },
+    {
+      "name": "À l’unisson",
+      "cue": "La goutte répète ton dernier pas. Tourner le plateau ne la fait pas avancer.",
+      "nudge": "Pour que la goutte fasse son dernier pas, le chat doit en faire un de plus.",
+      "hint": "Avance de deux cases à droite, puis monte tout droit pour pousser le cristal. Au moment où tu le pousses, la goutte atteint la flamme sur l’autre rive."
+    },
+    {
+      "name": "La barque lunaire",
+      "cue": "Monte sur le pont bordé d’or et tourne le plateau pour te laisser porter.",
+      "nudge": "Pas de rive au premier arrêt ? Reste à bord jusqu’au suivant.",
+      "hint": "Va à droite sur le pont. Tourne deux fois dans le sens des aiguilles d’une montre. Avance de deux cases à droite, pousse la flamme d’une case vers le haut, puis tourne encore une fois dans le même sens."
+    }
+  ],
+  "de": [
+    {
+      "name": "Regen auf Reisen",
+      "cue": "Drück von innen gegen eine goldene Wand, um den ganzen Hof zu verschieben.",
+      "nudge": "Fällt der Wasserschatten auf den Hof, regnet es genau in der Mitte.",
+      "hint": "Geh von unten in den Hof und drück zweimal gegen die rechte Wand. Geh in die Ecke oben rechts und drück einmal gegen die obere Wand."
+    },
+    {
+      "name": "Im Gleichschritt",
+      "cue": "Der Tropfen wiederholt deinen letzten Schritt. Beim Drehen bleibt er stehen.",
+      "nudge": "Für den letzten Schritt des Tropfens muss auch die Katze noch einen Schritt gehen.",
+      "hint": "Geh zwei Felder nach rechts und dann gerade nach oben, bis du den Kristall anschiebst. Genau dann erreicht der Tropfen die Flamme am anderen Ufer."
+    },
+    {
+      "name": "Fähre im Mondlicht",
+      "cue": "Steig auf die Brücke mit Goldrand und dreh das Brett. Die Brücke nimmt dich mit.",
+      "nudge": "Am ersten Halt ist kein Ufer in Sicht? Fahr noch eine Station weiter.",
+      "hint": "Geh nach rechts auf die Brücke. Dreh zweimal im Uhrzeigersinn. Geh zwei Felder nach rechts, schieb die Flamme ein Feld nach oben und dreh noch einmal im Uhrzeigersinn."
+    }
+  ],
+  "es": [
+    {
+      "name": "Lluvia de mudanza",
+      "cue": "Empuja una pared dorada desde dentro para mover todo el patio.",
+      "nudge": "Cuando la sombra de agua cae sobre el patio, llueve en el centro.",
+      "hint": "Entra por abajo y empuja dos veces la pared derecha. Ve a la esquina superior derecha y empuja una vez la pared de arriba."
+    },
+    {
+      "name": "Al mismo compás",
+      "cue": "La gota repite tu último paso. Girar el tablero no la mueve.",
+      "nudge": "Para que la gota dé su último paso, la gata tiene que dar uno más.",
+      "hint": "Avanza dos casillas a la derecha y luego sigue hacia arriba hasta empujar el cristal. Justo al empujarlo, la gota llega a la llama de la otra orilla."
+    },
+    {
+      "name": "La barca lunar",
+      "cue": "Sube al puente de borde dorado y gira el tablero para que te lleve.",
+      "nudge": "¿No hay orilla en la primera parada? Sigue a bordo hasta la siguiente.",
+      "hint": "Ve a la derecha para subir al puente. Gira dos veces en sentido horario. Avanza dos casillas a la derecha, empuja la llama una casilla hacia arriba y gira otra vez en sentido horario."
+    }
+  ],
+  "it": [
+    {
+      "name": "Pioggia in viaggio",
+      "cue": "Spingi una parete dorata dall’interno per spostare tutto il cortile.",
+      "nudge": "Quando l’ombra d’acqua cade sul cortile, piove al centro.",
+      "hint": "Entra dal basso e spingi due volte la parete di destra. Vai nell’angolo in alto a destra e spingi una volta la parete in alto."
+    },
+    {
+      "name": "Allo stesso passo",
+      "cue": "La goccia ripete il tuo ultimo passo. Se ruoti il tabellone, resta ferma.",
+      "nudge": "Perché la goccia faccia l’ultimo passo, anche la gatta ne deve fare un altro.",
+      "hint": "Vai due caselle a destra, poi prosegui verso l’alto fino a spingere il cristallo. Proprio in quel momento la goccia raggiunge la fiamma sull’altra riva."
+    },
+    {
+      "name": "La barca lunare",
+      "cue": "Sali sul ponte dai bordi dorati e ruota il tabellone per farti trasportare.",
+      "nudge": "Niente riva alla prima fermata? Resta a bordo fino alla prossima.",
+      "hint": "Vai a destra per salire sul ponte. Ruota due volte in senso orario. Vai due caselle a destra, spingi la fiamma di una casella verso l’alto e ruota ancora una volta in senso orario."
+    }
+  ],
+  "pt_BR": [
+    {
+      "name": "Chuva de mudança",
+      "cue": "Empurre uma parede dourada por dentro para mover o pátio inteiro.",
+      "nudge": "Quando a sombra da água cai sobre o pátio, chove bem no centro.",
+      "hint": "Entre por baixo e empurre a parede da direita duas vezes. Vá até o canto superior direito e empurre a parede de cima uma vez."
+    },
+    {
+      "name": "No mesmo ritmo",
+      "cue": "A gota repete seu último passo. Ela fica parada quando você gira o tabuleiro.",
+      "nudge": "Para a gota dar o último passo, a gata também precisa dar mais um.",
+      "hint": "Ande duas casas para a direita e siga para cima até empurrar o cristal. Nessa hora, a gota alcança a chama da outra margem."
+    },
+    {
+      "name": "Barca do luar",
+      "cue": "Suba na ponte de bordas douradas e gire o tabuleiro para pegar uma carona.",
+      "nudge": "Não dá para desembarcar na primeira parada? Vá até a próxima.",
+      "hint": "Vá para a direita até subir na ponte. Gire duas vezes no sentido horário. Ande duas casas para a direita, empurre a chama uma casa para cima e gire mais uma vez no sentido horário."
+    }
+  ],
+  "pl": [
+    {
+      "name": "Wędrowny deszcz",
+      "cue": "Popchnij złoty mur od środka, by przesunąć cały dziedziniec.",
+      "nudge": "Gdy cień wody padnie na dziedziniec, na samym środku spadnie deszcz.",
+      "hint": "Wejdź od dołu i dwa razy popchnij prawy mur. Idź do prawego górnego rogu i raz popchnij górny mur."
+    },
+    {
+      "name": "Równym krokiem",
+      "cue": "Kropla powtarza twój ostatni krok. Gdy obracasz planszę, stoi w miejscu.",
+      "nudge": "Żeby kropla zrobiła ostatni krok, kot też musi zrobić jeszcze jeden.",
+      "hint": "Idź dwa pola w prawo, a potem prosto w górę, aż popchniesz kryształ. W tej samej chwili kropla dotrze do płomienia na drugim brzegu."
+    },
+    {
+      "name": "Księżycowy prom",
+      "cue": "Wejdź na most ze złotą krawędzią i obróć planszę, a most cię przewiezie.",
+      "nudge": "Na pierwszym przystanku nie ma brzegu? Pojedź jeszcze jeden przystanek.",
+      "hint": "Idź w prawo na most. Obróć planszę dwa razy zgodnie z ruchem wskazówek zegara. Idź dwa pola w prawo, popchnij płomień o jedno pole w górę i obróć planszę jeszcze raz w tę samą stronę."
+    }
+  ],
+  "ru": [
+    {
+      "name": "Странствующий дождь",
+      "cue": "Толкни золотую стену изнутри, чтобы сдвинуть весь двор.",
+      "nudge": "Когда тень воды упадёт на двор, в самом центре пойдёт дождь.",
+      "hint": "Войди снизу и дважды толкни правую стену. Подойди к правому верхнему углу и один раз толкни верхнюю стену."
+    },
+    {
+      "name": "В ногу",
+      "cue": "Капля повторяет твой последний шаг. При повороте поля она остаётся на месте.",
+      "nudge": "Чтобы капля сделала последний шаг, кошке тоже нужно сделать ещё один.",
+      "hint": "Пройди две клетки вправо, затем иди прямо вверх, пока не толкнёшь кристалл. В этот миг капля доберётся до огонька на другом берегу."
+    },
+    {
+      "name": "Лунный паром",
+      "cue": "Встань на мост с золотой каймой и поверни поле. Мост увезёт тебя с собой.",
+      "nudge": "На первой остановке нет берега? Прокатись до следующей.",
+      "hint": "Иди вправо на мост. Дважды поверни поле по часовой стрелке. Пройди две клетки вправо, сдвинь огонёк на клетку вверх и снова поверни поле по часовой стрелке."
+    }
+  ]
+}

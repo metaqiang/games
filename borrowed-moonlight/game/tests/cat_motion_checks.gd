@@ -1,5 +1,13 @@
 extends RefCounted
 
+
+static func _check_eyes(cat: SproutActor, expected: Node3D, pose: String, failed: Array[String]) -> void:
+	cat._process(0.0)
+	for eyes: Node3D in [cat._eyes, cat._effort, cat._smile]:
+		if eyes.is_visible_in_tree() != (eyes == expected):
+			failed.append("wrong %s visibility during %s" % [eyes.name, pose])
+
+
 ## Run from test_motion after the tree is ready. Sample a motion at chosen
 ## instants with an isolated lens, without depending on the display rate.
 static func verify() -> int:
@@ -28,6 +36,23 @@ static func verify() -> int:
 		if gaze.dot(direction) < 0.05:
 			failed.append("missing directional pose %s" % direction)
 
+	_check_eyes(cat, cat._eyes, "walking", failed)
+	cat.set_motion(1, 0, true, 0.5, true, false)
+	_check_eyes(cat, cat._effort, "pushing", failed)
+	cat.set_motion(1, 0, true, 1.0, true, false)
+	_check_eyes(cat, cat._eyes, "push release", failed)
+	# Rewinding through the same contact must restore the effort pose.
+	cat.set_motion(1, 0, true, 0.5, true, false)
+	_check_eyes(cat, cat._effort, "reverse push", failed)
+	cat.set_motion(1, 0, true, 0.5, true, true)
+	_check_eyes(cat, cat._smile, "winning push", failed)
+	cat.set_motion(1, 0, true, 0.5, true, false, 1.0)
+	_check_eyes(cat, cat._eyes, "climbing", failed)
+	cat.set_motion(1, 0, true, 0.29, true, false, 0.0, 1.0, 0.65)
+	_check_eyes(cat, cat._eyes, "light push onset", failed)
+	cat.set_motion(1, 0, true, 0.29, true, false, 0.0, 1.0, 1.25)
+	_check_eyes(cat, cat._effort, "heavy push onset", failed)
+
 	var start := Vector3.ZERO
 	var top := Vector3(1, 1, 0)
 	var climb := BoardRenderer3D._ledge_pose(start, top, 0.32)
@@ -51,6 +76,8 @@ static func verify() -> int:
 	if not head.global_transform.is_equal_approx(rest):
 		failed.append("pose did not settle")
 	GameData.prefs.reduced = true
+	cat.set_motion(1, 0, true, 0.5, true, false)
+	_check_eyes(cat, cat._eyes, "reduced motion push", failed)
 	cat.set_motion(1, 0, true, 0.35, true, false, 1.0)
 	cat._process(0.0)
 	if not head.global_transform.is_equal_approx(rest):

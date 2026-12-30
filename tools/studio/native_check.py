@@ -110,6 +110,9 @@ def run_project(binary, source, logs, visual):
             check("framing", "--fixed-fps", "60", "--quit-after", "2400",
                   "res://tests/test_framing.tscn", marker="FRAMING CHECK PASSED")
             check("slots", "--script", "res://tests/test_slots.gd", marker="SLOT CHECK PASSED")
+            check("save_recovery", "--script", "res://tests/test_save_recovery.gd", marker="SAVE RECOVERY CHECK PASSED")
+            check("demo_import", "--script", "res://tests/test_demo_import.gd", marker="DEMO IMPORT CHECK PASSED")
+            check("bonus", "--script", str(source.parent.resolve() / "tools/check_bonus.gd"), marker="BONUS CHECK PASSED")
             check("profiles_ui", "--fixed-fps", "60", "--quit-after", "1300",
                   "res://tests/test_profiles_ui.tscn", marker="PROFILE UI CHECK PASSED")
             check("menus", "--fixed-fps", "60", "--quit-after", "1000",

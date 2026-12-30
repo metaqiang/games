@@ -58,7 +58,7 @@ func _ready() -> void:
 	picker.level_selected.connect(func(i: int) -> void: picked = i)
 	menus.action_triggered.connect(func(action: String) -> void:
 		if action in ["graphics", "sound", "keyboard", "gamepad", "language", "achievements",
-				"new_game", "load_game"]:
+				"new_game", "load_game", "clue"]:
 			menus.open_modal(action, 0)
 	)
 	for language in ["zh", "en"]:
@@ -95,6 +95,14 @@ func _check_modals() -> void:
 	_check(menus._focus_buttons.size() <= 11, "Pause has too many entries")
 	menus.cycle_focus(1)
 	_check(menus._focused_name() == "levels", "Levels needs the second row")
+	menus.cycle_focus(1)
+	_check(menus._focused_name() == "clue", "Puzzle clue must follow Levels")
+	menus.confirm_focused()
+	await _settle()
+	var clue := menus.card.find_child("ClueText", true, false) as Label
+	_check(clue != null and clue.text == GameData.level_nudge(0), "Clue must contain only a nudge")
+	menus.confirm_focused()
+	_check(menus._focused_name() == "clue", "Clue lost its parent focus")
 	menus.cycle_focus(1)
 	_check(menus._focused_name() == "language", "Unexpected row before language")
 	for leaf: String in ["settings", "controls", "vibration", "developer_mode", "saves"]:
@@ -447,7 +455,7 @@ func _check_shadow_lesson(main: Node) -> void:
 		if main._cur_phase.get("type") == "link":
 			break
 		main._process(1.0 / 60.0)
-	_check(main._cur_phase.get("type") == "link" and not hud.lbl_banner.visible, "Unexpected L4 lesson at impact")
+	_check(main._cur_phase.get("type") == "link" and hud.lbl_banner.text == GameData.level_cue(3), "L4 lost the height rule at impact")
 	if main._cur_phase.get("type") == "link":
 		var wave: Dictionary = main._cur_phase.op.frame.waves[0]
 		_check(wave.shadow and wave.meet == null and wave.to == 14, "Short shadow must land directly on a flame")
@@ -456,19 +464,21 @@ func _check_shadow_lesson(main: Node) -> void:
 	main.undo_move()
 	_finish_action(main)
 	_check_landing(main, 1, 24)
-	for idx: int in [3, 4, 6, 7]:
+	for idx: int in [3, 4, 6, 7, 8, 11, 27]:
+		var teaches := idx not in [4, 8]
 		main.start_level(idx)
 		for language: String in GameData.Store.LANGUAGE_NAMES:
 			GameData.prefs.lang = language
 			hud._on_device_changed(InputGlyphs.using_gamepad, InputGlyphs.pad_style)
-			_check(not hud.lbl_banner.visible and not hud.lbl_subtitle.visible,
-					"Unexpected rule on L%d in %s" % [idx + 1, language])
+			var expected := GameData.level_cue(idx) if teaches else ""
+			_check(hud.lbl_banner.visible == teaches and hud.lbl_banner.text == expected and not hud.lbl_subtitle.visible,
+					"Wrong rule on L%d in %s" % [GameData.level_number(idx), language])
 		GameData.prefs.lang = lang
 		main.execute_world_key(String(GameData.get_level(idx).solution)[0])
 		_finish_action(main)
 		main.undo_move()
 		_finish_action(main)
-		_check(not hud.lbl_banner.visible, "Undo restored a retired lesson")
+		_check(hud.lbl_banner.visible == teaches, "Undo changed a fixed lesson")
 	main.start_level(5)
 	main._process(7.2)
 	_check(hud.lbl_banner.visible and hud.lbl_banner.text == GameData.level_cue(5), "Missing ice rule on L6")
@@ -549,10 +559,10 @@ func _check_inspection(main: Node) -> void:
 	main.start_level(3)
 	main.camera_rig.adjust_zoom(-0.30)
 	main.camera_rig._process(0.1)
-	_check(not hud.lbl_banner.visible and not hud.lbl_subtitle.visible, "Zoom triggered a L4 cue")
+	_check(hud.lbl_banner.text == GameData.level_cue(3) and not hud.lbl_subtitle.visible, "Zoom changed the height lesson")
 	main.camera_rig.inspect(1)
 	main.camera_rig.recenter()
-	_check(not hud.lbl_banner.visible and main.state.steps == 0, "Inspection changed L4")
+	_check(hud.lbl_banner.text == GameData.level_cue(3) and main.state.steps == 0, "Inspection changed L4")
 
 
 func _check_progression() -> void:
@@ -715,6 +725,13 @@ func _check_title() -> void:
 	add_child(main)
 	await _settle()
 	var title: TitleScreen = main.title_screen
+	for pair: Array in [["zh_CN", "zh"], ["zh-Hant", "zh_TW"], ["zh_HK", "zh_TW"], ["zh-Hans-HK", "zh"],
+			["pt-BR", "pt_BR"], ["de_AT.UTF-8", "de"], ["ja", "ja"], ["nl_NL", "en"], ["", "en"]]:
+		_check(GameData.initial_language(pair[0]) == pair[1], "Wrong language for " + pair[0])
+	_check(not title._guide.visible, "Starting frame must leave the quay clear")
+	await _key(KEY_ENTER)
+	_check(title._guide.visible and title._guide.text.contains("→") and title._guide.text.contains("Tab"),
+			"Confirm must reveal movement and language controls")
 	_check(title.active and title.visible and main.state.is_empty(), "Startup entered a level")
 	_check(not main.hud.visible and not main.pixel_container.visible, "Board visible behind title")
 	_check(title.find_children("*", "Button", true, false).is_empty(), "Old title choices remained")
@@ -722,7 +739,7 @@ func _check_title() -> void:
 	_check(main.modals.current_modal == "language", "Quick language")
 	await _key(KEY_ESCAPE)
 	await _key(KEY_RIGHT)
-	_check(title.step_index == 1, "Cannot walk immediately")
+	_check(title.step_index == 1 and not title._guide.visible, "Guide stayed after walking")
 	await _key(KEY_ESCAPE)
 	await _key(KEY_RIGHT)
 	_check(main.modals.current_modal == "pause" and title.step_index == 1, "Pause did not freeze quay")
@@ -746,6 +763,10 @@ func _check_title() -> void:
 	_check(main.picker.visible and main.picker.station_level() == 0, "Prologue should land at 01")
 	main._process(0.5)
 	_check(main.picker.station_level() == 0, "Held input leaked across prologue")
+	_check(GameData.story_seen("prologue") and GameData.story_seen("island_0"),
+			"Esc did not skip the full opening")
+	_check(not main.story.visible and main.picker.is_zoomed() and not main.transition.visible and main.state.is_empty(),
+			"Skipping the prologue opened another scene or started 01")
 	await _blocked_mouse(main.picker.btn_back)
 	for key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		await _key(KEY_ESCAPE)
@@ -780,6 +801,9 @@ func _check_title() -> void:
 			"Held key walked past the first lamp on the bridge island")
 	held.pressed = false
 	get_viewport().push_input(held, true)
+	_check(main.story.visible and main.story.story_key() == "island_2", "Missing bridge arrival")
+	main._process(0.25)
+	await _key(KEY_ESCAPE)
 	await _key(KEY_ESCAPE)
 	main.picker.jump_to_island(1)
 	var down: InputEventJoypadButton = InputEventJoypadButton.new()
@@ -986,6 +1010,8 @@ func _check_after_clear() -> void:
 	await _key(KEY_RIGHT)
 	await _key(KEY_L)
 	_check(game.picker.station_level() == 0, "L did not return from a locked preview")
+	_check(game.picker.island_canvas._arrival_layout(true).verb == GameData.loc("继续", "Resume"),
+			"In-progress replay must show Resume")
 	# Confirm is intentionally gated during the 0.42 s camera move.
 	if game.picker.island_canvas.zoom_progress < 1.0:
 		game._handle_key_press(KEY_ENTER)

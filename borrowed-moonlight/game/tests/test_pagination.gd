@@ -208,9 +208,24 @@ func _check_veil() -> void:
 	_key(KEY_ESCAPE)
 
 
+func _check_pause_badge(button: Button, cap: Label) -> void:
+	var expected := InputGlyphs.pause_shortcut(button.name)
+	_check((cap != null and cap.is_visible_in_tree()) == (not expected.is_empty()),
+			"wrong shortcut visibility: " + button.text)
+	if not cap or not cap.is_visible_in_tree():
+		return
+	_check(cap.text == expected and button.get_global_rect().encloses(cap.get_global_rect()),
+			"wrong or clipped shortcut: " + button.text)
+	# Measure shaped symbols, including wide pad marks and multi-letter keys.
+	var inside := Rect2(Vector2(8, 2), cap.size - Vector2(16, 4))
+	for i in cap.text.length():
+		var glyph := cap.get_character_bounds(i)
+		_check(glyph.has_area() and inside.encloses(glyph), "tight keycap: " + cap.text)
+
+
 func _check_pause_layout() -> void:
 	for style: String in ["ps", "nintendo", "xbox", "keyboard"]:
-		context = "%s pause %s" % [GameData.prefs.lang, style]
+		context = "%s %s %s pause %s" % [get_window().size, GameData.prefs.lang, menus.context, style]
 		InputGlyphs.using_gamepad = style != "keyboard"
 		InputGlyphs.pad_style = "xbox" if style == "keyboard" else style
 		InputGlyphs.device_changed.emit(InputGlyphs.using_gamepad, InputGlyphs.pad_style)
@@ -218,19 +233,43 @@ func _check_pause_layout() -> void:
 		await get_tree().process_frame
 		var card := menus.card.get_global_rect()
 		_check(get_viewport().get_visible_rect().encloses(card), "pause menu clipped")
+		var title := menus.card.find_child("PauseTitle", true, false) as VBoxContainer
+		var shortcuts := menus.card.find_child("Shortcuts", true, false) as HBoxContainer
+		var credit := menus.card.find_child("StudioCredit", true, false) as HBoxContainer
+		if not title or not shortcuts or not credit or title.get_child_count() == 0:
+			_check(false, "missing pause title, shortcuts or credit")
+			continue
+		# Measure from the last image, including the subtitle on the Chinese logo.
+		var mark := title.get_child(-1) as TextureRect
+		var first := menus._focus_buttons[0].get_global_rect()
+		var chinese: bool = GameData.prefs.lang in ["zh", "zh_TW"]
+		_check(mark and mark.is_visible_in_tree() and mark.get_global_rect().has_area()
+				and card.encloses(mark.get_global_rect())
+				and first.position.y - mark.get_global_rect().end.y >= (32 if chinese else 46),
+				"pause title clipped or too close to first action")
+		for part: Control in [title, shortcuts, credit]:
+			_check(card.encloses(part.get_global_rect()), "outside pause area: " + part.name)
+		var footer := shortcuts.get_global_rect()
+		_check(not footer.intersects(credit.get_global_rect()), "footer overlaps studio credit")
+		var previous_end := footer.position.x - 34.0
 		for item in menus._secondary:
-			_check(card.encloses(item.get_global_rect()), "footer shortcut outside pause area")
+			var rect := item.get_global_rect()
+			_check(footer.encloses(rect) and rect.position.x - previous_end >= 34, "footer shortcuts clipped or crowded")
+			previous_end = rect.end.x
 			var key := item.get_node_or_null("Shortcut") as Label
-			_check(key and key.visible and key.text == InputGlyphs.pause_shortcut(item.name) and item.get_global_rect().encloses(key.get_global_rect()), "invalid footer shortcut")
-		var credit := menus.card.find_child("StudioCredit", true, false) as Control
+			_check_pause_badge(item, key)
+			var text_start := item.get_theme_stylebox("normal").get_margin(SIDE_LEFT)
+			_check(key and text_start - key.get_rect().end.x >= 14, "footer key too close to " + item.text)
 		var stack: Control = menus._focus_buttons[0].get_parent().get_parent()
 		_check(card.get_center().distance_to(stack.get_global_rect().get_center()) <= 1.5, "pause column off-centre")
 		for item in menus._focus_buttons:
 			var button := item as Button
 			_check(card.encloses(button.get_global_rect()), "button outside pause area")
 			_check(not credit.get_global_rect().intersects(button.get_global_rect()), "button overlaps studio credit")
+			_check(not footer.intersects(button.get_global_rect()), "button overlaps footer shortcuts")
 			_check(button.size.x >= button.get_minimum_size().x + 64, "selected text too wide: " + button.text)
 			var cap := button.get_node_or_null("Shortcut") as Label
+			_check_pause_badge(button, cap)
 			if not cap or not cap.visible:
 				continue
 			var font := button.get_theme_font("font")
@@ -250,6 +289,26 @@ func _check_controls() -> void:
 		var shortcuts := menus._secondary.map(func(item: Control) -> String: return item.name)
 		_check(shortcuts.has("reset") == (scene == "level") and actions.has("levels") == (scene == "level"), "wrong stage actions")
 		_check(actions.has("resume_level") == (scene == "map"), "wrong map actions")
+		_check(actions.has("clue") == (scene == "level"), "Clue outside a puzzle")
+		if scene == "level":
+			# Check a long clue and an opening observation in the live menu.
+			for idx: int in [0, 20, 21, 23, 30, 38, 50, 80]:
+				menus.open_modal("clue", idx)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				var body := menus.card.find_child("ClueText", true, false) as Label
+				_check(body != null and body.text == GameData.level_nudge(idx), "Wrong nudge for this puzzle")
+				var reminder := menus.card.find_child("RuleReminder", true, false) as Label
+				_check((reminder == null) == GameData.missed_lesson(idx).is_empty(), "Wrong reminder")
+				if reminder:
+					_check_label(reminder)
+					_check(reminder.get_global_rect().end.y + 8 <= body.global_position.y, "Rule crowds clue")
+				if body:
+					_check_label(body)
+					_check(menus.card.get_global_rect().encloses(body.get_global_rect()), "Clue clipped")
+				_check(get_viewport().get_visible_rect().encloses(menus.card.get_global_rect()), "Clue panel clipped")
+				menus.go_back()
+				_check(menus._focused_name() == "clue", "Clue lost focus")
 		_check(not actions.has("developer"), "wrong developer row")
 		_check(actions.size() <= 11 and shortcuts.has("achievements"), "pause list or shortcut mismatch")
 		for category: String in ["graphics", "sound", "keyboard", "gamepad", "language", "quit"]:
@@ -291,7 +350,11 @@ func _check_controls() -> void:
 				displayed[String(row.name)] = row.get_child(1).text
 			var keyboard := page == "keyboard"
 			_check(displayed.move.contains("WASD") == keyboard and displayed.confirm.contains("Enter") == keyboard, "device mismatch")
-			_check(displayed.world.contains("Backspace") == keyboard and displayed.has("peek") != keyboard, "world or camera mismatch")
+			_check(displayed.world.contains("Backspace") == keyboard, "world binding mismatch")
+			var can_peek: bool = not keyboard and not GameData.prefs.reduced
+			_check(displayed.has("peek") == can_peek, "free look does not match motion setting")
+			if can_peek:
+				_check(displayed.peek == InputGlyphs.glyph_for("peek", true), "wrong free look binding")
 			_check(not displayed.has("hint"), "wrong replay visibility")
 			for key: String in ["turn", "undo", "reset", "levels", "menu", "view_turn", "view_reset", "zoom"]:
 				_check(displayed.get(key) == InputGlyphs.glyph_for(key, not keyboard), "bad binding: " + key)

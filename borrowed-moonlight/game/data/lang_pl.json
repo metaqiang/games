@@ -8,7 +8,7 @@
     ],
     [
       "Akwedukt",
-      "Możesz pchać oba płomienie naraz. Cień wody je zgasi.",
+      "Popchnij rząd płomieni w turkusowy cień kryształu.",
       "Po lewej stronie płomieni jest miejsce w sam raz dla kota.",
       "Idź dwa pola w górę, dwa w lewo i jedno w górę. Pchnij dwa razy w prawo, aż pierwszy płomień dotknie cienia wody."
     ],
@@ -20,7 +20,7 @@
     ],
     [
       "Spadek ciśnienia",
-      "Na płaskim gruncie nie ma cienia. Światło opada o poziom na pole i gasi ogień tylko tam, gdzie pada.",
+      "Każdy poziom różnicy wysokości między kryształem a celem wydłuża cień o jedno pole.",
       "Zanim zepchniesz kryształ niżej, zgaś cieniem ogień odległy o dwa pola.",
       "Zacznij od dalekich płomieni. Przesuń kryształ wzdłuż grani i zepchnij o stopień niżej. Cień zbliży się o jedno pole."
     ],
@@ -38,13 +38,13 @@
     ],
     [
       "Przepływ wsteczny",
-      "Ślizgający się płomień zatrzyma się na drugim.",
+      "Płomień sunący po lodzie zatrzyma się przed innym płomieniem.",
       "Gdzie płomień na końcu lodu zatrzyma ten, który się ślizga?",
       "Pchnij płomień w górę. Obejdź go od lewej i pchnij w prawo do drugiego płomienia."
     ],
     [
       "Obwody równoległe",
-      "Gdy promień trafi na stopień lub blok, nie oświetli niczego za nim.",
+      "Płomień zgaśnie również wtedy, gdy jego czerwony cień padnie na kryształ.",
       "Czy cień płomienia z góry może paść na kryształ poniżej?",
       "Przesuń górny rząd w lewo, by cień ognia padł na kryształ. Pozostałe płomienie wsuń kolejno w cień wody."
     ],
@@ -68,7 +68,7 @@
     ],
     [
       "Przekaźnik mobilny",
-      "Ile pól dzieli płomień na środku dziedzińca od cienia wody?",
+      "Popchnij mur od środka, by przesunąć cały dziedziniec.",
       "Z której bramy możesz pchnąć płomień na środek?",
       "Wejdź od góry, pchnij płomień na środek, a potem dwa razy pchnij prawy mur."
     ],
@@ -164,7 +164,7 @@
     ],
     [
       "Fioletowy ekspres",
-      "Kot i bloki wchodzą w jeden fioletowy pierścień i wychodzą z drugiego.",
+      "Gdy wyjście jest wolne, kot i bloki mogą przejść przez fioletowe pierścienie.",
       "Kto z drugiego portalu zdoła ugasić ogień po drugiej stronie kanału?",
       "Zanim wyślesz kryształ do portalu, zostaw sobie miejsce, by stanąć obok niego."
     ],
@@ -255,13 +255,13 @@
     [
       "Przewóz kapsuły",
       "Pchnij ścianę od środka, by cały dziedziniec z kryształem przeszedł przez fioletowy pierścień.",
-      "Kiedy odbicie dotyka ognia w przeciwległym rogu, z ilu stron kryształ może łapać cienie ognia?",
+      "Cały dziedziniec przejdzie przez pierścień. Gdy odbicie dotknie ognia naprzeciwko, z ilu stron kryształ może łapać cienie ognia?",
       "Przesuń dziedziniec dwa razy w lewo przez pierścień. Przesuń kryształ, a potem dziedziniec o pole w prawo. Wypchnij kryształ prawą bramą i obróć planszę dwa razy w lewo."
     ],
     [
       "Łącze między dzielnicami",
       "Który płomień trzeba ugasić przed wyruszeniem w drogę?",
-      "Czy cień z tego brzegu sięga środka dziedzińca?",
+      "Cały dziedziniec może przejść przez pierścień. Który płomień musi zgasnąć przed drogą?",
       "Złap cień na środku. Zostaw kryształ przy bramie od strony ognia, by ugasić pobliski ogień. Przejedź przez pierścień. Ugaś ogień przy wyjściu i rusz odblokowaną drogą."
     ],
     [
@@ -272,7 +272,7 @@
     ],
     [
       "Pamięć optyczna",
-      "Obrót zostawia cień wody. Przesunięcie kryształu go usuwa.",
+      "Obrót zostawia tylko pierwszy cień wody na ziemi. Przesuń kryształ, by go usunąć.",
       "Niech cień ognia dotknie śladu.",
       "Najpierw wybierz pole na ślad wody."
     ],
@@ -682,6 +682,11 @@
     "可海里那一轮，谁也没付过钱。": "Ale za księżyc w morzu nikt nigdy nie zapłacił.",
     "下城的摆渡人，用水晶捞起了一小片月光。": "Przewoźnik z Dolnego Miasta zaczerpnął kryształem odrobinę księżycowego światła.",
     "从此，水晶的影子里有了潮声。": "Od tej pory w cieniu kryształu słychać szum fal.",
-    "天亮了。下城的月光账单上，写着零元。": "O świcie rachunek za światło księżyca dla dolnego miasta wyniósł zero."
+    "天亮了。下城的月光账单上，写着零元。": "O świcie rachunek za światło księżyca dla dolnego miasta wyniósł zero.",
+    "本关线索": "Wskazówka",
+    "以开局时的方向为准": "Kierunki odnoszą się do widoku początkowego.",
+    "按住 %s 前进": "Przytrzymaj %s, by iść",
+    "下一关": "Następna zagadka",
+    "撤销重玩": "Cofnij restart"
   }
 }

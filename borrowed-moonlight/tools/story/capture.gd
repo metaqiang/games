@@ -12,6 +12,8 @@ func _capture() -> void:
 	await process_frame
 	story.size = Vector2(1280, 720)
 	var data: Node = root.get_node("GameData")
+	# This tool exports the five-page Demo edit, even in an editor copy.
+	data._public_demo = true
 	data.prefs.lang = "zh"
 	data.prefs.reduced = false
 	var sink: FileAccess = FileAccess.open("res://frames.jsonl", FileAccess.WRITE)

@@ -242,6 +242,18 @@ func check_hundred_migration() -> void:
 		check(GameData.switch_slot(2, false) and GameData.is_new_journey() and not GameData.is_island_unlocked(1), "fresh slot inherited passage")
 		check(not GameData.story_seen("prologue"), "fresh legacy slot inherited prologue")
 		check(GameData.switch_slot(1, false), "failed to resume migrated slot")
+	GameData.change_board(0)
+	GameData.save_session(0, [])
+	GameData.load_save()
+	check(GameData.has_parked_game(48) and not GameData.island_story_due(5), "parked legacy stop locked again")
+	check(GameData.change_board(48).get("history", []).size() == 3, "lost parked legacy moves")
+	GameData.save_session(48, [])
+	GameData.prefs.reopen.erase("48")
+	GameData.change_board(0)
+	GameData.save_session(0, [])
+	GameData.load_save()
+	check(GameData.is_level_unlocked(48) and not GameData.has_parked_game(48), "zero-step legacy detour")
+	check(not GameData.is_level_unlocked(49) and not GameData.is_cleared(48), "detour opened a successor")
 
 
 func check_mirrorbloom_migration() -> void:
@@ -330,7 +342,7 @@ func check_chapter_migration() -> void:
 				"previous five-light passage or live board lost")
 		check(GameData.story_seen("prologue") and not GameData.story_seen("ending"), "old opening lost")
 		var saved := GameData.store.read(GameData.Store.PROGRESS)
-		check(saved.get("format") == 10 and saved.get("progression_version") == 8, "new save version missing")
+		check(saved.get("format") == GameData.Store.VERSION and saved.get("progression_version") == 8, "new save version missing")
 		check(GameData.switch_slot(1, false) and not GameData.is_island_unlocked(1)
 				and not GameData.is_island_unlocked(2), "passage leaked into a four-light slot")
 		check(GameData.switch_slot(2, false) and GameData.is_level_unlocked(10)
@@ -402,16 +414,29 @@ func check_story_slots() -> void:
 	check(GameData.switch_slot(1, false) and not GameData.prefs.session.has("postcard")
 			and GameData.restore_session(0).get("history", []).size() == 1, "lost dormant checkpoint")
 	check(GameData.switch_slot(1, true) and GameData.prefs.seen == 0, "overwrite retained story history")
+	# Old optional interludes and the ending must never be reused as new
+	# island chapters. Verify both active and dormant slots on disk.
+	GameData.prefs.seen = GameData.Store.ISLAND_AND_FINALE_MASK
+	for id: int in GameData.CHAPTERS:
+		var name_key := "island_%d" % id
+		check(not GameData.story_seen(name_key), "retired interlude hid " + name_key)
+		GameData.mark_story_seen(name_key)
+		check(GameData.story_seen(name_key) and GameData.story_seen("ending"), "lost chapter " + name_key)
+	check(GameData.prefs.seen == GameData.Store.STORY_MASK, "chapter bits overlap")
+	check(GameData.switch_slot(2, true) and GameData.prefs.seen == 0, "landfalls leaked into a new slot")
+	GameData.load_save()
+	check(GameData.switch_slot(1, false) and GameData.prefs.seen == GameData.Store.STORY_MASK, "lost dormant story bits")
+	check(GameData.switch_slot(1, true) and GameData.prefs.seen == 0, "overwrite retained landfalls")
 
 
 # The last unlit lantern can be any station. Leave via L just before
 # the final pulse, or undo during the celebration and then change island.
 func check_last_lamp() -> void:
-	for mode: String in ["pulse", "undo", "retry", "close_push", "close_win"]:
+	for mode: String in ["pulse", "undo", "retry", "close_push", "close_win", "close_sailing"]:
 		GameData.store.directory = "user://qa-last-lamp-%d/" % Time.get_ticks_usec()
 		GameData.load_save()
 		GameData.prefs.started = true
-		GameData.prefs.reduced = true
+		GameData.prefs.reduced = mode != "close_sailing"
 		var id: int = 4
 		var level: Dictionary = GameData.get_level(id)
 		for slot: int in GameData.PER_ISLAND:
@@ -426,17 +451,36 @@ func check_last_lamp() -> void:
 		game.start_level(id, true)
 		game.execute_world_key(route[-1])
 		if mode.begins_with("close_"):
-			if mode == "close_win":
+			if mode != "close_push":
 				for tick in 80:
 					if not game._busy:
 						break
 					game._process(0.05)
 				check(game.is_win and not game.picker.visible, "missed the victory animation")
+			if mode == "close_sailing":
+				press(KEY_ENTER)
+				for tick in 60:
+					if not game.transition.visible:
+						break
+					game._process(0.05)
+				check(game.picker.sailing() and not game.story.visible, "confirmation skipped the voyage")
+				if game.picker.sailing():
+					game.picker._crossing.custom_step(1.35)
+					check(game.picker.island_canvas.voyage_progress > 0.0 and game.picker.station_level() == id,
+							"expected to quit at sea before landing")
 			game._save_before_quit()
 			GameData.load_save()
 			game._resume_journey()
+			game._process(0.05)
+			check(game.story.visible and game.story.story_key() == "island_2", "missing interrupted voyage story")
+			game.story.skip()
 			check(game.picker.station_level() == 18 and GameData.resume_level() == id and not game.transition.visible,
 					"interrupted voyage lost the new island " + mode)
+			if mode == "close_sailing":
+				press_pad(JOY_BUTTON_A)
+				for tick in 40:
+					game._process(0.05)
+				check(game.level_idx == 18 and game.hud.visible and not game.story.visible, "could not play after landfall")
 			game.free()
 			continue
 		if mode == "pulse":
@@ -456,6 +500,9 @@ func check_last_lamp() -> void:
 		for tick in 90:
 			game._process(0.05)
 		var lamp := 18 if mode == "pulse" else id
+		if mode == "pulse":
+			check(game.story.visible and game.story.story_key() == "island_2", "missing first automatic arrival")
+			game.story.skip()
 		check(game.picker.visible and not game.story.visible and game.picker.station_level() == lamp,
 				"unexpected landfall after the last lamp " + mode)
 		if mode == "pulse":
@@ -464,7 +511,8 @@ func check_last_lamp() -> void:
 			game._save_before_quit()
 			GameData.load_save()
 			game._resume_journey()
-			check(game.picker.station_level() == lamp and not game.transition.visible,
+			game._process(0.05)
+			check(game.picker.station_level() == lamp and not game.transition.visible and not game.story.visible,
 					"loading the last light entered a puzzle or restored a stale island")
 		else:
 			var checkpoint: Dictionary = GameData.restore_session(id)
@@ -539,6 +587,45 @@ func check_interrupted_ending() -> void:
 		else:
 			check(game.picker.visible and game.picker.selected_level == FINAL, "missing finale map")
 		game.free()
+
+
+func check_suspended_boards() -> void:
+	GameData.store.directory = "user://qa-voyage-%d/" % Time.get_ticks_usec()
+	GameData.load_save()
+	for idx in GameData.levels.size():
+		if GameData.level_number(idx) < 18:
+			GameData.prefs.record[str(idx)] = true
+	const BRIDGE := 26  # 18 in chart order
+	game.start_level(BRIDGE)
+	for command: String in String(GameData.get_level(BRIDGE).solution).left(20):
+		game.execute_world_key(command)
+		for tick in 40:
+			if not game._busy:
+				break
+			game._process(0.1)
+	var board: Dictionary = game.state.duplicate(true)
+	check(game.history.size() == 20, "bridge setup")
+	game._handle_action("levels")
+	game._request_level(0)
+	for tick in 30:
+		game._process(0.1)
+	check(game.level_idx == 0 and game.history.is_empty() and GameData.has_parked_game(BRIDGE), "detour lost the bridge")
+	for command: String in String(GameData.get_level(0).solution):
+		game.execute_world_key(command)
+		for tick in 40:
+			if not game._busy:
+				break
+			game._process(0.1)
+	check(game.is_win and GameData.has_parked_game(BRIDGE), "detour win lost suspended game")
+	GameData.load_save()
+	game._resume_journey()
+	game._request_level(BRIDGE)
+	for tick in 30:
+		game._process(0.1)
+	check(game.state == board and game.history.size() == 20, "round trip did not restore exact board")
+	check(not GameData.prefs.session.has("parked"), "stale suspended copy")
+	game.undo_move()
+	check(game.history.size() == 19, "could not undo after detour")
 
 
 func _ready() -> void:
@@ -678,6 +765,12 @@ func _ready() -> void:
 			var first := GameData.level_nudge(i)
 			var second := GameData.level_hint(i)
 			check(first != second and first.length() > 5 and second.length() > 5, "duplicate or missing clue")
+	check_suspended_boards()
+	GameData.prefs.record = {}
+	for pair: Array in [[20, 5], [21, 7], [23, 6], [30, 9], [38, 11], [50, 31]]:
+		check(GameData.missed_lesson(pair[0]) == GameData.level_cue(pair[1]), "skipped a lesson")
+		GameData.prefs.record[str(pair[1])] = true
+		check(GameData.missed_lesson(pair[0]).is_empty(), "repeated a learned rule")
 	game.queue_free()
 	GameData.store = store
 	GameData.prefs = previous

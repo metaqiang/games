@@ -8,7 +8,7 @@
     ],
     [
       "Acquedotto sospeso",
-      "Puoi spingere più fiamme insieme. L’ombra d’acqua le spegne.",
+      "Spingi le fiamme in fila fino all’ombra turchese del cristallo.",
       "A sinistra delle fiamme c’è spazio appena sufficiente per una gatta.",
       "Sali di due caselle, vai a sinistra di due e sali ancora di una. Spingi due volte a destra finché la prima fiamma tocca l’ombra d’acqua."
     ],
@@ -20,7 +20,7 @@
     ],
     [
       "Calo di pressione",
-      "In piano non c’è ombra. La luce scende di un livello per casella e spegne il fuoco solo dove cade.",
+      "Per ogni livello di dislivello tra il cristallo e il bersaglio, l’ombra arriva una casella più lontano.",
       "Prima di far scendere il cristallo, usa la sua ombra per spegnere il fuoco a due caselle di distanza.",
       "Punta prima alle fiamme lontane. Porta il cristallo lungo la cresta, poi fallo scendere di un piano per avvicinare l'ombra di una casella."
     ],
@@ -38,13 +38,13 @@
     ],
     [
       "Flusso inverso",
-      "Una fiamma che scivola si ferma contro un’altra.",
+      "Sul ghiaccio, una fiamma può fermarne un’altra che scivola.",
       "Dove si fermerà la fiamma che scivola se in fondo ce n’è un’altra?",
       "Fai scivolare la fiamma in alto. Vai alla sua sinistra e spingila a destra contro l’altra."
     ],
     [
       "Circuiti paralleli",
-      "Se il raggio incontra un gradino o un blocco, non illumina ciò che c’è dietro.",
+      "Una fiamma si spegne anche se la sua ombra rossa cade sul cristallo.",
       "Riesci a far cadere l’ombra di una fiamma sul cristallo più in basso?",
       "Spingi la fila in alto verso sinistra per far cadere l’ombra del fuoco sul cristallo. Spingi le altre fiamme una alla volta nell’ombra dell’acqua."
     ],
@@ -68,7 +68,7 @@
     ],
     [
       "Ripetitore mobile",
-      "Con la fiamma al centro, a quante caselle si trova l’ombra d’acqua?",
+      "Spingi un muro dall’interno per spostare tutto il cortile.",
       "Da quale porta puoi spingere la fiamma al centro?",
       "Entra dall’alto e spingi la fiamma al centro. Spingi due volte la parete destra."
     ],
@@ -164,7 +164,7 @@
     ],
     [
       "Espresso viola",
-      "Il gatto e i blocchi entrano da un anello viola ed escono dall’altro.",
+      "Se l’uscita è libera, il gatto e i blocchi passano da un anello viola all’altro.",
       "Dal portale di fronte, chi può spegnere il fuoco oltre il canale?",
       "Lascia spazio per metterti accanto al cristallo prima di mandarlo al portale."
     ],
@@ -255,13 +255,13 @@
     [
       "Trasporto capsule",
       "Spingi una parete dall’interno per far passare tutto il cortile con il cristallo nell’anello viola.",
-      "Quando il riflesso tocca il fuoco all’angolo opposto, da quante direzioni il cristallo può ricevere le ombre di fuoco?",
+      "Il cortile può passare per intero nell’anello. Se il riflesso tocca il fuoco di fronte, da quanti lati arrivano le ombre di fuoco?",
       "Sposta il cortile due volte a sinistra per attraversare l’anello. Muovi il cristallo e poi il cortile di una casella a destra. Fai uscire il cristallo a destra e gira due volte in senso antiorario."
     ],
     [
       "Ponte tra quartieri",
       "Quale fiamma devi spegnere prima che parta il cortile?",
-      "L’ombra di questa sponda può raggiungere il centro del cortile?",
+      "Tutto il cortile può passare per l’anello. Quale fiamma va spenta prima di partire?",
       "Cattura l’ombra al centro. Lascia il cristallo alla porta di fronte al fuoco per spegnere il fuoco vicino. Attraversa l’anello col cortile. Spegni il fuoco all’uscita e segui la via libera."
     ],
     [
@@ -272,7 +272,7 @@
     ],
     [
       "Cache ottica",
-      "Ruotare lascia un’ombra d’acqua. Spostare il cristallo la cancella.",
+      "Gira e resta solo la prima ombra d’acqua a terra. Muovi il cristallo per cancellarla.",
       "Fai toccare la traccia all’ombra del fuoco.",
       "Scegli dove lasciare la traccia."
     ],
@@ -682,6 +682,11 @@
     "可海里那一轮，谁也没付过钱。": "Ma per la luna in mare nessuno ha mai pagato.",
     "下城的摆渡人，用水晶捞起了一小片月光。": "Un barcaiolo della Città Bassa raccolse con un cristallo un po’ di luce di luna.",
     "从此，水晶的影子里有了潮声。": "Da allora, nell’ombra del cristallo si sente la risacca.",
-    "天亮了。下城的月光账单上，写着零元。": "All’alba, la bolletta del chiaro di luna della città bassa segnava zero."
+    "天亮了。下城的月光账单上，写着零元。": "All’alba, la bolletta del chiaro di luna della città bassa segnava zero.",
+    "本关线索": "Indizio",
+    "以开局时的方向为准": "Le direzioni si riferiscono alla visuale iniziale.",
+    "按住 %s 前进": "Tieni premuto %s per avanzare",
+    "下一关": "Prossimo enigma",
+    "撤销重玩": "Annulla riavvio"
   }
 }
