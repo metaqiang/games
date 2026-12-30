@@ -1,0 +1,5 @@
+Closing Bell / 收盘之前
+A game by Finbone
+
+Powered by Godot Engine, distributed under the MIT license.
+https://godotengine.org/license/
