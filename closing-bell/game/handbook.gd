@@ -1,80 +1,88 @@
 extends RefCounted
-## Loose leaves from the midnight exchange. The desk owns focus and input.
-const Market = preload("res://market.gd")
-const BLUE := Color("102632")
-const RULE := Color("55706e")
-const THREAD := Color("c5a76f9c")
+## Inventory with draw, hand and discard membership.
+const Pix = preload("res://pixel_ui.gd")
+const RULE := Color("a5c6bb46")
+const THREAD := Color("edc58150")
 
 static func paint(d: Node2D) -> void:
-	var wide: bool = d.overlay=="deck"
-	var r := Rect2(92, 44, 1256, 722) if wide else Rect2(409, 113, 622, 584)
-	var title := "我的牌库" if wide else "另开一局？"
-	d._paper(r, BLUE)
+	var r := Rect2(93, 45, 1254, 720)
+	var title := "我的牌库"
+	if d.game.has_piles(): title = d.tr_text(title)+"  %d"%d.game.deck.size()
+	Pix.enamel(d, r)
 	var x := r.position.x
 	var y := r.position.y
 	var end := r.end.x
-	# Faint spine, double gilt frame and a bookmark cut like a price pennant.
-	d._box(x+8,y+7,13,r.size.y-15,Color("07161c78"))
-	d.draw_rect(r.grow(-11),THREAD,false,1.2)
-	d._line(x+17,y+17,x+17,r.end.y-17,THREAD)
-	d.draw_colored_polygon(PackedVector2Array([
-		Vector2(x+52,y-4), Vector2(x+94,y-5), Vector2(x+93,y+85),
-		Vector2(x+73,y+72), Vector2(x+51,y+85)
-	]),d.GOLD)
+	# Pixel pennant bookmark with 3 mini candles
+	d.draw_rect(Rect2(x + 51, y - 3, 42, 78), d.GOLD)
+	d.draw_rect(Rect2(x + 51, y + 75, 15, 9), d.GOLD)
+	d.draw_rect(Rect2(x + 78, y + 75, 15, 9), d.GOLD)
 	for i in 3:
-		var at := x+63+i*10
-		var base: float = y+[49,54,43][i]
-		d._line(at,base-21,at,base+5,d.INK,1.5)
-		d._box(at-3,base-16,6,16,d.INK)
-	d._text(title,x+119,y+70,38,d.PAPER,d.face)
-	d._button("close","返回   Esc",end-183,y+29,141,49,"",18)
-	d._line(x+49,y+101,end-44,y+101,THREAD)
-	match d.overlay:
-		"deck": _collection(d)
-		"confirm": _restart(d)
+		var at := x + 60 + i * 12
+		var base: float = y + [48, 54, 42][i]
+		d.draw_rect(Rect2(at, base - 21, 3, 27), d.INK)
+		d.draw_rect(Rect2(at - 3, base - 15, 9, 15), d.INK)
+	d._text(title, x + 117, y + 69, 36, d.PAPER, d.face, 223)
+	d._button("close", "返回   Esc", end - 186, y + 27, 144, 51, "bare", 21)
+	d.draw_rect(Rect2(x + 48, y + 99, r.size.x - 93, 1.5), THREAD)
+	_collection(d)
+
+static func _counts(d: Node2D) -> void:
+	var sizes := [d.game.hand.size(),d.game.draw_pile.size(),d.game.discard_pile.size()]
+	for i in sizes.size():
+		var x := 445+i*141
+		var color: Color = d.GOLD if i==0 else d.DIM
+		d._right(["手牌","抽牌堆","弃牌堆"][i],x+92,106,96,19,color,d.bold)
+		d._mid(str(sizes[i]),x+96,109,32,27,color,d.mono)
 
 static func _collection(d: Node2D) -> void:
 	var count: int = d.game.deck.size()
-	var rows := clampi(ceili(count/2.0),3,8)
-	var step := 392.0/rows
-	var size := minf(64,step-7)
-	d._text("%d 张" % count,406,110,21,d.DIM,d.bold)
-	d._line(720,171,720,534,RULE)
+	var rows := clampi(ceili(count / 2.0), 3, 8)
+	var step := 392.0 / rows
+	var size := minf(60, step - 9)
+	var piles: bool = d.game.has_piles()
+	var upgraded := false
+	if piles: _counts(d)
+	else: d._text(d.tr_text("今夜")+"  %d / %d"%[d.game.hand.size(), count],528,110,24,d.GOLD,d.bold,275)
+	d.draw_rect(Rect2(720, 171, 3, 363), RULE)
+	# Inventory order only. Use pile membership as a label, never enumerate
+	# the live draw pile or imply which card will leave it first.
 	for i in count:
 		var item: Dictionary = d.game.deck[i]
+		if item.get("upgraded",false): upgraded = true
 		var slot: int = d.game.hand.find(item)
-		var x := 145 if i<rows else 748
-		var cy := 157 + (i%rows+0.5)*step
-		if slot>=0:
-			d._wash(Rect2(x-4,cy-step*0.5+2,551,step-4),Color("edb85612"))
-		d._item_tile(item,x,cy-size*0.5,size)
+		var x := 144 if i < rows else 747
+		var cy := 157 + (i % rows + 0.5) * step
 		if slot >= 0:
-			d.draw_rect(Rect2(x,cy-size*0.5,size,size),d.GOLD,false,1.4)
-			d._wash(Rect2(x+487,cy-15,53,30),d.GOLD)
-			d._mid("今夜",x+487,cy+6,53,17,d.INK,d.bold)
-		var at := x+size+14
-		d._text(item.name,at,cy+7,21,d.GOLD if slot >= 0 else d.PAPER,d.bold)
-		d._text(item.desc.replace("\n","，"),at+61,cy+7,19,d.IVORY if slot>=0 else d.DIM,d.ui,(401 if slot>=0 else 461)-size)
-	d._line(143,562,1304,562,THREAD)
-	d._text("藏品   %d / %d" % [d.game.relics.size(),Market.MAX_RELICS],145,603,23,d.COOL,d.bold)
-	if d.game.relics.is_empty():
-		d._text("收盘时可选，整局有效。",145,682,21,d.PAPER,d.ui)
-		return
+			Pix.rounded(d, Rect2(x - 6, cy - step * 0.5 + 3, 552, step - 6), Color("edc5811c"), 3.0)
+		d._item_tile(item, x, cy - size * 0.5, size)
+		if slot >= 0:
+			d.draw_rect(Rect2(x, cy - size * 0.5, size, size), d.GOLD, false, 3.0)
+			d.draw_rect(Rect2(x+461,cy-13,80,26),d.GOLD)
+			d._mid("手牌" if piles else "今夜",x+465,cy+6,72,16,d.INK,d.bold)
+		elif piles:
+			var pile := "弃牌堆" if item in d.game.discard_pile else "抽牌堆"
+			d._mid(pile,x+461,cy+6,80,16,d.DIM,d.bold)
+		var at := x + size + 15
+		d._text(d.Hand.label(d,item),at,cy+8,22,d.GOLD if slot>=0 else d.PAPER,d.bold,121)
+		var lines: PackedStringArray = d.tr_text(d.Hand.description(item)).split("\n")
+		for k in lines.size():
+			var baseline := cy + 7 + (k - (lines.size()-1) * 0.5) * 21
+			d._text(lines[k], at+132,baseline,19,d.IVORY if slot>=0 else d.DIM,d.ui,303-size)
+	d.draw_rect(Rect2(144, 561, 1158, 3), THREAD)
+	d._text(d.tr_text("藏品")+"   "+str(d.game.relics.size()), 144, 603, 22, d.GOLD, d.bold, 242)
+	if upgraded:
+		var note: String = d.tr_text("升级")+"   ·   "+d.tr_text("每次打出，结算 +$%d" % d.game.UPGRADE_BONUS)
+		d._right("+   "+note,1292,603,810,20,d.GOLD,d.bold)
+	if piles and d.game.relics.is_empty() and d.teaching:
+		var rule: String = d.tr_text("收盘后，手牌进入弃牌堆")+"   ·   "+d.tr_text("抽完后，重洗弃牌堆再抽")
+		d._mid(rule,156,682,1128,20,d.DIM,d.ui)
 	for i in d.game.relics.size():
 		var item: Dictionary = d.game.relics[i]
-		var x: int = 143+233*i
+		var x: int = 144 + 231 * i
 		if i > 0:
-			d._line(x-3,623,x-3,724,RULE)
-		d._item_tile(item,x+60,614,44)
-		d._text(item.name,x+116,643,21,d.PAPER,d.bold)
-		var parts: PackedStringArray = item.desc.split("\n")
+			d.draw_rect(Rect2(x - 3, 624, 3, 102), RULE)
+		d._item_tile(item, x + 57, 615, 45)
+		d._text(item.name, x + 114, 643, 21, d.PAPER, d.bold, 107)
+		var parts: PackedStringArray = d.tr_text(d.Hand.description(item)).split("\n")
 		for k in parts.size():
-			d._mid(parts[k],x+6,687+28*k,215,18,d.DIM,d.ui)
-
-static func _restart(d: Node2D) -> void:
-	d._tile(14,673,246,94)
-	d._mid("目前进度    第 %d 夜    ·    资金 $%d" % [d.game.day,d.game.capital],450,395,540,24,d.GOLD,d.bold)
-	d._mid("开始新局会覆盖这份存档，无法恢复。",450,454,540,22,d.PAPER,d.ui)
-	d._mid("最高资金、通关次数和设置都会保留。",450,497,540,19,d.DIM,d.ui)
-	d._button("cancel_confirm","保留原局",459,568,245,65)
-	d._button("confirm","开始每日同局" if d.next_daily else "开始新局",735,568,245,65,"action")
+			d._mid(parts[k], x + 6, 687 + 27 * k, 215, 18, d.DIM, d.ui)

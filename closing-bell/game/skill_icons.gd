@@ -1,270 +1,349 @@
 extends RefCounted
+## 100% crisp 32x32 Pixel-Art Skill Icons for all 17 Closing Bell cards.
+## Drawn strictly on an integer 32x32 texel grid (exact 4x4 screen pixels per
+## texel at 128px card art size, zero anti-aliasing).
 
-## Engraved in a 128-unit square. Translate vertices, never the canvas:
-## the hand, the reward draft and the turning card each own their transform.
-const INK := Color("06191e")
-const TEAL := Color("113f42")
-const BRONZE := Color("99622e")
-const GOLD := Color("f3bc62")
-const IVORY := Color("fff0bb")
-const ETCH := Color("ffd89470")
+const INK := Color("0d0818")
+const BG_DARK := Color("0a2022")
+const BG_MID := Color("143330")
+const BRONZE := Color("81532d")
+const GOLD := Color("edc581")
+const IVORY := Color("fff4da")
+const ETCH := Color("edc58178")
+const NEUTRAL_HI := Color("7f9693")
+const NEUTRAL_LO := Color("364d4b")
 
 
 class Plate:
 	var page: Node2D
+	var bitmap: Image
 	var origin: Vector2
-	var k: float
+	var step: float
 	var ink: Color
 
 	func _init(d: Node2D, area: Rect2, tint: Color) -> void:
 		page = d
-		k = minf(area.size.x, area.size.y) / 128.0
-		origin = area.get_center() - Vector2(64, 64)*k
+		var side := minf(area.size.x, area.size.y)
+		step = side / 32.0
+		origin = area.get_center() - Vector2(16.0, 16.0) * step
 		ink = tint
 
-	func line(a: Vector2, b: Vector2, c: Color, width := 1.0) -> void:
-		page.draw_line(origin+a*k, origin+b*k, c*ink, width*k, true)
+	func px(x: int, y: int, c: Color) -> void:
+		if x < 0 or x >= 32 or y < 0 or y >= 32:
+			return
+		if bitmap != null:
+			var color := c * ink
+			bitmap.set_pixel(x, y, bitmap.get_pixel(x, y).blend(color) if color.a < 1.0 else color)
+			return
+		page.draw_rect(Rect2(origin + Vector2(x, y) * step, Vector2(step + 0.15, step + 0.15)), c * ink)
 
-	func shape(points: PackedVector2Array, c: Color, low := Color.TRANSPARENT) -> void:
-		var colors := PackedColorArray([c*ink])
-		if low.a > 0:
-			colors.append_array(PackedColorArray([c*ink, low*ink, low*ink]))
-		for i in points.size():
-			points[i] = origin+points[i]*k
-		page.draw_polygon(points, colors)
+	func box(x: int, y: int, w: int, h: int, c: Color) -> void:
+		if w <= 0 or h <= 0:
+			return
+		if bitmap != null:
+			for row in range(y, y + h):
+				for col in range(x, x + w):
+					px(col, row, c)
+			return
+		page.draw_rect(Rect2(origin + Vector2(x, y) * step, Vector2(w * step + 0.15, h * step + 0.15)), c * ink)
 
-	func panel(x: float, y: float, w: float, h: float, c: Color, low := Color.TRANSPARENT) -> void:
-		shape([Vector2(x,y), Vector2(x+w,y), Vector2(x+w,y+h), Vector2(x,y+h)], c, low)
+	func hline(x0: int, x1: int, y: int, c: Color) -> void:
+		var a := mini(x0, x1)
+		var b := maxi(x0, x1)
+		box(a, y, b - a + 1, 1, c)
 
-	func star(x: float, y: float, r: float) -> void:
-		var p := Vector2(x,y)
-		var pts := PackedVector2Array()
-		for i in 8:
-			pts.append(p+Vector2.from_angle(i*PI/4)*r*Vector2(0.72,1)*(1.0 if i%2 == 0 else 0.27))
-		shape(pts, IVORY)
+	func vline(x: int, y0: int, y1: int, c: Color) -> void:
+		var a := mini(y0, y1)
+		var b := maxi(y0, y1)
+		box(x, a, 1, b - a + 1, c)
+
+	func line(x0: int, y0: int, x1: int, y1: int, c: Color) -> void:
+		var dx := absi(x1 - x0)
+		var dy := absi(y1 - y0)
+		var steps := maxi(1, maxi(dx, dy))
+		for i in steps + 1:
+			var t := float(i) / float(steps)
+			px(roundi(lerpf(x0, x1, t)), roundi(lerpf(y0, y1, t)), c)
+
+	func star(cx: int, cy: int, r := 2, c := IVORY) -> void:
+		px(cx, cy, c)
+		for i in range(1, r + 1):
+			var col := GOLD if i == r else c
+			px(cx - i, cy, col)
+			px(cx + i, cy, col)
+			px(cx, cy - i, col)
+			px(cx, cy + i, col)
 
 	func ground() -> void:
-		panel(0,0,128,128,TEAL,INK)
-		var center := Vector2(64,64)
-		# A ring of alternating long and short rays, faint enough to recede at deck size.
-		if k >= 0.6:
-			for i in 32:
-				var v := Vector2.from_angle(i*TAU/32)
-				var reach := 57.0 if i%2 == 0 else 50.0
-				line(center+v*23,center+v*reach,Color("9fcfaa32"),2.3 if i%2 == 0 else 0.9)
-			page.draw_arc(origin+center*k,51*k,0,TAU,64,Color("edd48c46")*ink,k,true)
-		for sx in [-1,1]:
-			for sy in [-1,1]:
-				var p := center+Vector2(sx,sy)*59
-				for i in 3:
-					var length := 9+i*5
-					line(p-Vector2(length*sx,0),p-Vector2(0,length*sy),ETCH)
-				line(p,p-Vector2(30*sx,0),GOLD,1.4)
-				line(p,p-Vector2(0,30*sy),GOLD,1.4)
+		box(0, 0, 32, 32, BG_DARK)
+		# Crisp Bayer-dithered radial spotlight glow behind card mechanics
+		for y in range(3, 29):
+			for x in range(3, 29):
+				var dx := float(x) - 15.5
+				var dy := float(y) - 15.5
+				var d2 := dx * dx + dy * dy
+				if d2 < 96.0 and ((x + y) & 1) == 0:
+					px(x, y, BG_MID)
+		# Crisp Art-Deco stepped brass pixel frame corners
+		for sx in [1, 30]:
+			for sy in [1, 30]:
+				var dx := 1 if sx == 1 else -1
+				var dy := 1 if sy == 1 else -1
+				for i in 5:
+					px(sx + dx * i, sy, GOLD)
+					px(sx, sy + dy * i, GOLD)
+				px(sx + dx, sy + dy, BRONZE)
+				px(sx + dx * 2, sy + dy, ETCH)
+				px(sx + dx, sy + dy * 2, ETCH)
 
-	# The two halves of the spearhead have different facets. The spine follows
-	# a quadratic arc so the tip always points along the curve's final tangent.
-	func arrow(x: float, y: float, cx: float, cy: float, tx: float, ty: float, width := 6.0) -> void:
-		var a := Vector2(x,y)
-		var c := Vector2(cx,cy)
-		var tip := Vector2(tx,ty)
-		var dir := c.direction_to(tip)
-		var base := tip-dir*width*1.9
-		var normal := Vector2(-dir.y,dir.x)*width*1.46
-		var points := PackedVector2Array()
-		for i in 15:
-			var t := i/14.0
-			points.append(origin+a.lerp(c,t).lerp(c.lerp(base,t),t)*k)
-		page.draw_polyline(points, INK*ink, (width+2.5)*k, true)
-		page.draw_polyline(points, GOLD*ink, width*k, true)
-		page.draw_polyline(points, IVORY*ink, width*0.38*k, true)
-		var tail := base-dir*width*0.66
-		shape([tip,tail+normal,base],GOLD)
-		shape([tip,tail-normal,base],IVORY)
-		line(tail+normal,tip,BRONZE,1.1)
+	# Pixel-crisp arrow along a quadratic curve with obsidian outline and gilded head.
+	func arrow(x0: int, y0: int, cx: int, cy: int, tx: int, ty: int) -> void:
+		var a := Vector2(x0, y0)
+		var c := Vector2(cx, cy)
+		var tip := Vector2(tx, ty)
+		var pts: Array[Vector2i] = []
+		for i in 22:
+			var t := float(i) / 21.0
+			var p := a.lerp(c, t).lerp(c.lerp(tip, t), t)
+			var gp := Vector2i(roundi(p.x), roundi(p.y))
+			if pts.is_empty() or pts[-1] != gp:
+				pts.append(gp)
+		# Dark ink halo
+		for gp in pts:
+			for ox in [-1, 0, 1]:
+				for oy in [-1, 0, 1]:
+					px(gp.x + ox, gp.y + oy, INK)
+		# Gold body + bright ivory core
+		for i in pts.size():
+			var gp := pts[i]
+			px(gp.x, gp.y, IVORY if i % 3 == 0 else GOLD)
+			if i > 0 and i < pts.size() - 1:
+				px(gp.x, gp.y + 1, BRONZE)
+		# Crisp pixel arrowhead pointing along final tangent
+		var dir := (tip - c).normalized()
+		if dir.length_squared() < 0.01:
+			dir = (tip - a).normalized()
+		var perp := Vector2(-dir.y, dir.x)
+		var b1 := tip - dir * 2.5 + perp * 2.2
+		var b2 := tip - dir * 2.5 - perp * 2.2
+		line(tx, ty, roundi(b1.x), roundi(b1.y), IVORY)
+		line(tx, ty, roundi(b2.x), roundi(b2.y), GOLD)
+		px(tx, ty, IVORY)
 
-	func number(label: String, x: float, y: float, size: int, color := IVORY) -> void:
-		var font: Font = page.mono
-		var pixels := maxi(6,roundi(size*k))
-		var w := font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x
-		var p := origin+Vector2(x,y+size*0.36)*k-Vector2(w/2,0)
-		if color != INK:
-			page.draw_string_outline(font,p,label,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,maxi(1,roundi(4*k)),INK*ink)
-			page.draw_string(font,p+Vector2(0,2*k),label,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,BRONZE*ink)
-		page.draw_string(font,p,label,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,color*ink)
+	# 3x5 / 4x5 hand-coded pixel glyphs so digits & symbols stay 100% razor-sharp!
+	func glyph(ch: String, x: int, y: int, col := IVORY) -> void:
+		var map := {
+			"1": ["010", "110", "010", "010", "111"],
+			"2": ["111", "001", "111", "100", "111"],
+			"3": ["111", "001", "011", "001", "111"],
+			"4": ["101", "101", "111", "001", "001"],
+			"6": ["111", "100", "111", "101", "111"],
+			"9": ["111", "101", "111", "001", "111"],
+			"+": ["000", "010", "111", "010", "000"],
+			"×": ["000", "101", "010", "101", "000"],
+		}
+		if not map.has(ch):
+			return
+		var rows: Array = map[ch]
+		# Obsidian 1px shadow outline first
+		for ry in rows.size():
+			var row: String = rows[ry]
+			for rx in row.length():
+				if row[rx] == "1":
+					for ox in [-1, 0, 1]:
+						for oy in [-1, 0, 1]:
+							px(x + rx + ox, y + ry + oy, INK)
+		for ry in rows.size():
+			var row: String = rows[ry]
+			for rx in row.length():
+				if row[rx] == "1":
+					px(x + rx, y + ry, col)
 
-	# Direction is encoded three ways: palette, carved chevron and down hatching.
-	# An uncoloured outline is an unaffected neighbour or the prior magnitude.
-	func candle(x: float, top: float, bottom: float, width: float, direction: int, label := "") -> void:
-		var left := x-width/2
-		var right := x+width/2
-		var h := bottom-top
-		var mid := (top+bottom)/2
-		var wick := clampf(width*0.46,5,11)
+	func text_mini(s: String, cx: int, cy: int, col := IVORY) -> void:
+		var total_w := s.length() * 4 - 1
+		var start_x := cx - total_w / 2
+		var start_y := cy - 2
+		for i in s.length():
+			glyph(s[i], start_x + i * 4, start_y, col)
+
+	# Chunky 3D-beveled pixel candlestick with wick, specular highlight, negative hatch & chevron!
+	func candle(cx: int, top: int, bot: int, w: int, direction: int, tag := "") -> void:
+		var x0 := cx - w / 2
+		var h := maxi(2, bot - top + 1)
+		var wick := clampi(w / 2, 2, 3)
 		if direction == 0:
-			line(Vector2(x,top-wick),Vector2(x,bottom+wick),ETCH,2)
-			panel(left,top,width,h,Color("617871"),Color("26464a"))
-			page.draw_rect(Rect2(origin+Vector2(left,top)*k,Vector2(width,h)*k),ETCH*ink,false,k,true)
+			vline(cx, top - wick, bot + wick, ETCH)
+			box(x0 - 1, top - 1, w + 2, h + 2, INK)
+			box(x0, top, w, h, NEUTRAL_LO)
+			hline(x0, x0 + w - 1, top, NEUTRAL_HI)
+			vline(x0, top, bot, NEUTRAL_HI)
 			return
 		var color: Color = page.up_color if direction > 0 else page.down_color
-		var edge := color.lerp(IVORY,0.74)
-		line(Vector2(x,top-wick),Vector2(x,bottom+wick),INK,5)
-		line(Vector2(x,top-wick),Vector2(x,bottom+wick),edge,2.6)
-		panel(left-1.5,top-1.5,width+3,h+4,INK)
-		panel(left,top,width,h,edge,color.darkened(0.28))
-		panel(left+1.6,top+1.6,width-3.2,h-3.2,color.lightened(0.13),color.darkened(0.12))
-		line(Vector2(right-2.5,top+2),Vector2(right-2.5,bottom-1),Color("071e2259"),2.8)
-		line(Vector2(left+3,top+3),Vector2(left+3,bottom-3),Color("fff1bc6e"),1.5)
-		if direction < 0 and label == "" and k >= 0.6:
-			for i in range(5,int(h)-2,4):
-				line(Vector2(left+2,top+i),Vector2(right-2,top+i),Color("07181c40"))
-		if label != "":
-			number(label,x,mid,roundi(minf(width*1.12,h*0.79)),INK)
-		elif width >= 14 and h >= 16:
-			var r := minf(width*0.29,h*0.31)
-			var a := Vector2(x,mid-direction*r*0.64)
-			var b := Vector2(x,mid+direction*r*0.08)
-			shape([a,b+Vector2(r,direction*r*0.61),b,b+Vector2(-r,direction*r*0.61)],INK)
+		var hi := color.lerp(IVORY, 0.58)
+		var lo := color.darkened(0.34)
+		# Wick with obsidian outline
+		box(cx - 1, top - wick, 3, h + wick * 2, INK)
+		vline(cx, top - wick, bot + wick, hi)
+		# Obsidian frame + beveled pixel body
+		box(x0 - 1, top - 1, w + 2, h + 2, INK)
+		box(x0, top, w, h, color)
+		hline(x0, x0 + w - 1, top, hi)
+		vline(x0, top, bot, hi)
+		hline(x0, x0 + w - 1, bot, lo)
+		vline(x0 + w - 1, top, bot, lo)
+		# Negative horizontal pixel stripes
+		if direction < 0 and tag == "":
+			for y in range(top + 2, bot, 2):
+				hline(x0 + 1, x0 + w - 2, y, Color(INK, 0.35))
+		var mid := (top + bot) / 2
+		if tag != "":
+			glyph(tag, cx - 1, mid - 2, IVORY)
+		elif w >= 5 and h >= 7:
+			# Crisp pixel direction chevron inside body
+			var dy := -1 if direction > 0 else 1
+			px(cx, mid + dy, INK)
+			px(cx - 1, mid, INK)
+			px(cx + 1, mid, INK)
 
 	func flip() -> void:
-		candle(41,43,85,26,-1)
-		candle(87,43,85,26,1)
-		line(Vector2(59,84),Vector2(69,44),ETCH,2)
-		arrow(21,46,51,-5,106,40,7)
-		arrow(107,82,77,133,22,88,7)
+		candle(10, 11, 21, 6, -1)
+		candle(22, 11, 21, 6, 1)
+		arrow(7, 8, 16, 2, 24, 8)
+		arrow(25, 24, 16, 30, 8, 24)
 
 	func double_up() -> void:
-		candle(29,72,102,18,1)
-		candle(95,42,102,24,1)
-		arrow(19,56,34,9,98,27,7)
-		number("×2",52,55,34)
-		star(62,91,7)
+		candle(8, 18, 25, 5, 1)
+		candle(23, 10, 25, 6, 1)
+		arrow(6, 13, 12, 4, 22, 7)
+		text_mini("×2", 14, 14, IVORY)
+		star(15, 23, 2)
 
 	func copy(reverse: bool) -> void:
 		var direction := -1 if reverse else 1
-		candle(30,44,88,22,direction)
-		candle(98,44,88,22,direction)
-		arrow(47,66,64,66,82,66,6)
+		candle(8, 11, 22, 6, direction)
+		candle(24, 11, 22, 6, direction)
+		arrow(12, 16, 16, 16, 20, 16)
 		if reverse:
-			arrow(14,41,34,2,68,39)
-			arrow(68,92,36,126,14,93)
+			arrow(5, 8, 11, 2, 15, 9)
+			arrow(15, 24, 10, 29, 5, 24)
 		else:
-			for y in [39,93]:
-				for i in 3:
-					line(Vector2(47+i*6,y+i*4-4),Vector2(78,y+i*4-4),GOLD if i == 1 else ETCH,1.6)
-			star(98,23,7)
-			star(30,108,6)
+			hline(13, 19, 10, GOLD)
+			hline(13, 19, 22, GOLD)
+			star(24, 6, 2)
+			star(8, 26, 1)
 
 	func follow() -> void:
-		candle(24,66,94,17,1)
-		candle(64,38,94,25,1)
-		candle(104,51,94,17,1)
-		arrow(57,25,25,19,23,52)
-		arrow(71,25,91,10,105,38)
-		line(Vector2(24,107),Vector2(104,107),GOLD,2)
-		star(64,108,6)
+		candle(7, 16, 23, 5, 1)
+		candle(16, 9, 23, 6, 1)
+		candle(25, 13, 23, 5, 1)
+		arrow(14, 6, 8, 5, 7, 12)
+		arrow(18, 6, 24, 5, 25, 10)
+		hline(6, 26, 26, GOLD)
+		star(16, 26, 2)
 
 	func pivot() -> void:
-		candle(20,46,79,12,0)
-		line(Vector2(36,23),Vector2(36,105),GOLD,2)
-		star(36,22,7)
-		star(36,106,7)
-		candle(55,44,71,15,-1)
-		candle(81,52,91,16,1)
-		candle(105,43,69,15,-1)
-		arrow(47,30,80,7,115,32,5.5)
-		arrow(115,89,95,121,47,96,5.5)
+		candle(5, 12, 20, 4, 0)
+		vline(9, 6, 26, GOLD)
+		star(9, 5, 1)
+		star(9, 26, 1)
+		candle(14, 11, 18, 4, -1)
+		candle(20, 14, 22, 4, 1)
+		candle(26, 11, 18, 4, -1)
+		arrow(13, 7, 20, 3, 27, 8)
+		arrow(27, 24, 20, 29, 13, 24)
 
 	func mirror() -> void:
-		candle(64,25,103,22,1)
-		candle(29,52,80,16,-1)
-		candle(99,48,76,16,1)
-		arrow(47,38,15,22,16,58,5)
-		arrow(16,75,18,103,47,91,5)
-		arrow(81,38,113,22,112,53,5)
-		arrow(112,70,110,103,81,91,5)
+		candle(16, 7, 25, 6, 1)
+		candle(7, 13, 20, 4, -1)
+		candle(25, 12, 19, 4, 1)
+		arrow(12, 9, 5, 6, 6, 11)
+		arrow(6, 22, 7, 27, 12, 24)
+		arrow(20, 9, 27, 6, 26, 10)
+		arrow(26, 21, 25, 27, 20, 24)
 
 	func limit() -> void:
-		candle(37,33,100,34,1,"9")
-		line(Vector2(15,21),Vector2(61,21),GOLD,4)
-		line(Vector2(21,15),Vector2(55,15),IVORY,1.3)
-		candle(91,50,82,20,-1)
-		arrow(68,47,86,10,112,43,5.5)
-		arrow(112,87,91,120,68,85,5.5)
+		candle(10, 9, 25, 8, 1, "9")
+		hline(5, 15, 5, GOLD)
+		hline(6, 14, 4, IVORY)
+		candle(23, 13, 20, 5, -1)
+		arrow(18, 10, 23, 4, 27, 10)
+		arrow(27, 22, 23, 28, 18, 22)
 
 	func rally() -> void:
-		candle(26,69,101,18,1)
-		candle(62,75,98,14,0)
-		candle(98,46,101,20,1)
-		arrow(17,52,64,72,110,17,6)
-		number("+2",48,32,33)
-		star(78,70,5)
+		candle(7, 17, 25, 5, 1)
+		candle(16, 19, 24, 4, 0)
+		candle(24, 11, 25, 5, 1)
+		arrow(5, 12, 16, 16, 26, 5)
+		text_mini("+2", 12, 8, IVORY)
+		star(20, 17, 1)
 
 	func absorb() -> void:
-		candle(34,32,99,30,1,"+")
-		candle(96,81,99,23,-1,"1")
-		arrow(102,66,95,14,56,46,7)
-		for i in 3:
-			line(Vector2(69+i*4,56+i*5),Vector2(84+i*2,56+i*5),ETCH,1.5)
-		star(64,85,7)
+		candle(9, 8, 25, 8, 1, "+")
+		candle(24, 19, 25, 6, -1, "1")
+		arrow(25, 15, 23, 4, 14, 10)
+		star(17, 21, 2)
 
 	func front() -> void:
-		candle(30,42,100,24,1)
-		for x in [61,83,105]: candle(x,73,100,13,0)
-		arrow(110,55,98,5,28,27,7)
-		number("+4",72,48,31)
+		candle(8, 10, 25, 6, 1)
+		for cx in [16, 21, 26]:
+			candle(cx, 18, 25, 3, 0)
+		arrow(26, 13, 22, 3, 8, 7)
+		text_mini("+4", 19, 12, IVORY)
 
 	func spread() -> void:
-		for x in [21,64,107]: candle(x,43,85,18,-1)
-		for s in [-1,1]:
-			arrow(52 if s < 0 else 76,64,64+s*21,64,64+s*32,64,4.8)
-			line(Vector2(21,64+s*35),Vector2(107,64+s*35),ETCH,1.5)
-		star(64,29,7)
-		star(64,99,7)
+		for cx in [6, 16, 26]:
+			candle(cx, 11, 21, 5, -1)
+		arrow(13, 16, 11, 16, 9, 16)
+		arrow(19, 16, 21, 16, 23, 16)
+		star(16, 7, 2)
+		star(16, 25, 2)
 
 	func pair() -> void:
-		candle(42,28,69,23,1)
-		candle(86,41,69,23,-1)
-		arrow(18,83,18,64,18,42,5)
-		arrow(110,31,110,56,110,79,5)
-		number("×2",64,98,39)
+		candle(11, 7, 17, 6, 1)
+		candle(21, 10, 17, 6, -1)
+		arrow(5, 20, 5, 14, 5, 9)
+		arrow(27, 8, 27, 14, 27, 19)
+		text_mini("×2", 16, 24, IVORY)
 
 	func damp() -> void:
-		candle(64,33,100,23,1)
-		for x in [25,103]:
-			candle(x,81,100,22,-1,"1")
-			arrow(x,37,x,52,x,69,5.5)
-		# The protective chevron spans both shortened neighbours.
-		line(Vector2(18,31),Vector2(64,14),GOLD,3)
-		line(Vector2(64,14),Vector2(110,31),GOLD,3)
+		candle(16, 9, 25, 6, 1)
+		for cx in [7, 25]:
+			candle(cx, 19, 25, 6, -1, "1")
+			arrow(cx, 9, cx, 12, cx, 16)
+		line(5, 8, 16, 4, GOLD)
+		line(16, 4, 27, 8, GOLD)
 
 	func ends() -> void:
-		for x in [43,85]: candle(x,60,83,11,0)
-		for x in [21,64,107]: candle(x,48,96,15,1)
-		arrow(60,36,41,9,18,35,5.5)
-		arrow(68,36,87,9,110,35,5.5)
-		for x in [21,107]:
-			line(Vector2(x-9,109),Vector2(x+9,109),GOLD,3.5)
+		for cx in [11, 21]:
+			candle(cx, 15, 21, 3, 0)
+		for cx in [6, 16, 26]:
+			candle(cx, 12, 24, 4, 1)
+		arrow(15, 9, 10, 3, 6, 9)
+		arrow(17, 9, 22, 3, 26, 9)
+		hline(4, 8, 27, GOLD)
+		hline(24, 28, 27, GOLD)
 
 	func twins() -> void:
-		candle(27,46,82,20,1)
-		candle(101,46,82,20,-1)
-		arrow(18,35,56,1,109,35)
-		arrow(110,93,72,127,19,93)
-		number("+3",64,64,30)
+		candle(7, 11, 21, 5, 1)
+		candle(25, 11, 21, 5, -1)
+		arrow(6, 8, 16, 2, 26, 8)
+		arrow(26, 24, 16, 30, 6, 24)
+		text_mini("+3", 16, 16, IVORY)
 
 	func fix() -> void:
-		for x in [36,92]:
-			candle(x,38,90,28,1,"6")
-		for y in [59,69]:
-			line(Vector2(55,y),Vector2(73,y),IVORY,4)
-		for y in [24,104]:
-			line(Vector2(22,y),Vector2(106,y),GOLD,2)
-			star(64,y,8)
+		for cx in [9, 23]:
+			candle(cx, 10, 22, 7, 1, "6")
+		hline(14, 18, 14, IVORY)
+		hline(14, 18, 17, IVORY)
+		hline(6, 26, 6, GOLD)
+		hline(6, 26, 26, GOLD)
+		star(16, 6, 2)
+		star(16, 26, 2)
 
 
-static func paint(d: Node2D, id: String, rect: Rect2, tint: Color = Color.WHITE) -> void:
-	var p := Plate.new(d,rect,tint)
+static func paint(d: Node2D, id: String, rect: Rect2, tint: Color = Color.WHITE, bitmap: Image = null) -> void:
+	var p := Plate.new(d, rect, tint)
+	p.bitmap = bitmap
 	p.ground()
 	match id:
 		"flip": p.flip()

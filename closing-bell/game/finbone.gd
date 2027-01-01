@@ -1,10 +1,28 @@
 extends Control
 
+const Preferences = preload("res://preferences.gd")
+# Keep the room and its art, audio and scripts out of boot.tscn's dependency
+# graph. Both desktop presets export all resources, including this scene.
+const DESK_PATH := "res://desk.tscn"
+const ASSETS := [
+	"res://financial_district.png", "res://gilt.png", "res://banknotes.png",
+	"res://dealer.png", "res://daybreak.png", "res://wordmark.png",
+	"res://cabinet.png", "res://relics.png",
+	"res://audio/opening-bell.ogg", "res://audio/ticker-room.ogg", "res://audio/fast-tape.ogg",
+	"res://fonts/moonquay_text.ttf", "res://fonts/press_latin.ttf",
+	"res://fonts/terminal.ttf", "res://fonts/press_serif.ttf", "res://fonts/press_serifkr.ttf",
+	"res://fonts/ark_pixel_12px_zh_cn.ttf"
+]
+enum Stage { LOGO, PRESENT, REQUEST, LOADING, ASSEMBLE, PREWARM, SETTLE, HOLD, REVEAL, DONE }
+
 ## A square cut from one colour. Three pairs of ribs meet a single spine.
 ## The final pose and hand-lettered wordmark match the title-page signature.
 const WIDTH := 24
 const CENTER := WIDTH >> 1
+const SWIM_FPS := 24
+const REST_POSE := 45
 const SWIM_TIME := 1.86
+const STILL_TIME := 0.90
 const HOLD_END := 2.48
 const FADE := 0.30
 const REVEAL := 0.32
@@ -23,18 +41,20 @@ const GLYPHS := [
 
 var _elapsed := 0.0
 var _reduced := false
-var _leaving := false
 var _fade_time := 0.0
 var _skip := false
-var _fish: ImageTexture
-var _last_frame := -1
+var _stage := Stage.LOGO
+var _poses: ImageTexture
 var _game: Node
+var _scene: PackedScene
+var _hold_until := 0
+var _pending: Array[String] = []
+var _assets: Array[Resource] = []
 var profile_path := "user://night.json"
-@export var journey: PackedScene
 
 
 static func fish(phase: float = 0.0, strength: float = 0.0) -> Image:
-	var image := Image.create(WIDTH, WIDTH, false, Image.FORMAT_RGBA8)
+	var image := Image.create_empty(WIDTH, WIDTH, false, Image.FORMAT_RGBA8)
 	# The eye and head lead. The fork sweeps farther and catches up last.
 	# Leave space for the undulation inside the texture, then unfold the
 	# fins to the edge of the square as the mark comes to rest.
@@ -54,16 +74,83 @@ static func fish(phase: float = 0.0, strength: float = 0.0) -> Image:
 	return image
 
 
+# Reuse Borrowed Moonlight's small pose strip. The last cell matches the
+# signature on the desk and no new GPU texture is allocated while it swims.
+static func _swim_strip() -> Image:
+	var strip := Image.create_empty((REST_POSE + 1) * WIDTH, WIDTH, false, Image.FORMAT_RGBA8)
+	for frame in REST_POSE + 1:
+		var t := float(frame) / SWIM_FPS
+		var pose := fish(t * 9.2, 1.0 - smoothstep(0.65, SWIM_TIME, t))
+		strip.blit_rect(pose, Rect2i(0, 0, WIDTH, WIDTH), Vector2i(frame * WIDTH, 0))
+	return strip
+
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if FileAccess.file_exists(profile_path):
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(profile_path))
 		_reduced = data is Dictionary and is_same(data.get("calm"), true)
-	_fish = ImageTexture.create_from_image(fish())
+	_poses = ImageTexture.create_from_image(fish() if _reduced else _swim_strip())
+
+
+func _exit_tree() -> void:
+	# Balance an outstanding request even on a close during a cold boot.
+	for path in _pending:
+		ResourceLoader.load_threaded_get(path)
+	_pending.clear()
+	_assets.clear()
+
+
+func _collect_assets() -> bool:
+	# Imported resources can load in parallel. Keep the GDScript class graph
+	# on the main thread just like Borrowed Moonlight. Keep strong references
+	# until the scene owns its preloads. Failed requests fall back to the
+	# standard scene loader, which reports missing assets with their paths.
+	for i in range(_pending.size()-1,-1,-1):
+		var path := _pending[i]
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		var asset := ResourceLoader.load_threaded_get(path)
+		if asset: _assets.append(asset)
+		_pending.remove_at(i)
+	return _pending.is_empty()
+
+
+func _after_frame(next: Stage) -> void:
+	if DisplayServer.get_name() == "headless":
+		_stage = next
+	else:
+		RenderingServer.frame_post_draw.connect(_advance.bind(next), CONNECT_ONE_SHOT)
+
+
+func _advance(next: Stage) -> void:
+	_stage = next
+
+
+func _attach_desk() -> void:
+	if _scene == null:
+		_stage = Stage.DONE
+		push_error("Unable to load " + DESK_PATH)
+		get_tree().quit(1)
+		return
+	# Instantiate on the main thread only. Let the first real 3D draw and
+	# shader compilation finish underneath the fully opaque, stationary logo.
+	_stage = Stage.PREWARM
+	_game = _scene.instantiate()
+	_scene = null
+	_assets.clear()
+	_game.set("profile_path", profile_path)
+	_game.process_mode = Node.PROCESS_MODE_DISABLED
+	owner.add_child(_game)
+	_after_frame(Stage.SETTLE)
 
 
 func _input(event: InputEvent) -> void:
+	if Preferences.fullscreen_key(event):
+		get_viewport().set_input_as_handled()
+		Preferences.toggle_fullscreen(get_window())
+		return
 	var confirm: bool = event is InputEventKey and event.pressed and not event.echo \
 			and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_ESCAPE]
 	if event is InputEventMouseButton:
@@ -74,40 +161,57 @@ func _input(event: InputEvent) -> void:
 		confirm = event.pressed
 	if confirm:
 		_skip = true
+		_elapsed = maxf(_elapsed, SWIM_TIME)
 		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
-	# Do not count shader compilation or the initial window resize as playback.
 	var dt := minf(delta, 0.05)
-	if _game != null:
-		_fade_time += dt
-		modulate.a = 1.0 - smoothstep(0.0, REVEAL, _fade_time)
-		if _fade_time >= REVEAL:
-			_game.process_mode = Node.PROCESS_MODE_INHERIT
-			get_parent().queue_free()
-		return
-	if not _leaving:
-		_elapsed += dt
-		_leaving = _skip or _elapsed >= (1.35 if _reduced else HOLD_END)
-		queue_redraw()
-	if _leaving:
-		_fade_time += dt
-		if _fade_time >= (0.10 if _skip else FADE):
-			# The previous frame has faded to black. Start the original game
-			# exactly once and keep its inputs asleep until the veil lifts.
-			_game = journey.instantiate()
-			_game.set("profile_path", profile_path)
-			_game.process_mode = Node.PROCESS_MODE_DISABLED
-			owner.add_child(_game)
-			_fade_time = 0.0
-		queue_redraw()
+	_elapsed += dt
+	match _stage:
+		Stage.LOGO:
+			queue_redraw()
+			if _elapsed >= (STILL_TIME if _reduced else SWIM_TIME):
+				# A skip goes straight to the complete mark, never to black.
+				_stage = Stage.PRESENT
+				_after_frame(Stage.REQUEST)
+		Stage.REQUEST:
+			# Count time spent preparing graphics towards the hold. On a cold
+			# driver, don't add another full hold after shader compilation.
+			_hold_until = Time.get_ticks_msec() + (450 if _reduced else roundi(1000 * (HOLD_END-SWIM_TIME)))
+			for path: String in ASSETS:
+				if ResourceLoader.load_threaded_request(path) == OK:
+					_pending.append(path)
+			_stage = Stage.LOADING
+		Stage.LOADING:
+			if _collect_assets():
+				_scene = load(DESK_PATH) as PackedScene
+				_stage = Stage.ASSEMBLE
+		Stage.ASSEMBLE:
+			_attach_desk()
+		Stage.SETTLE:
+			# The monitor itself is a viewport texture. Wait until the room
+			# has sampled its populated surface before exposing either layer.
+			_stage = Stage.PREWARM
+			queue_redraw()
+			_after_frame(Stage.HOLD)
+		Stage.HOLD:
+			if _skip or Time.get_ticks_msec() >= _hold_until or _elapsed >= (1.35 if _reduced else HOLD_END):
+				_stage = Stage.REVEAL
+		Stage.REVEAL:
+			_fade_time += dt
+			var overlap := 0.05 if _skip else FADE * 0.5
+			modulate.a = 1.0 - smoothstep(overlap, overlap + REVEAL, _fade_time)
+			queue_redraw()
+			if _fade_time >= overlap + REVEAL:
+				_stage = Stage.DONE
+				set_process_input(false)
+				_game.process_mode = Node.PROCESS_MODE_INHERIT
+				get_parent().queue_free()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
-	if _game != null:
-		return
 	var pixel := maxf(1.0, floorf(minf(size.x / 240.0, size.y / 180.0)))
 	var center := (size * 0.5).round()
 	var t := _elapsed
@@ -115,18 +219,16 @@ func _draw() -> void:
 	var body := light * smoothstep(0.0, 0.32 if _reduced else 0.54, t)
 	var drift := 0.0
 	var rise := 0.0
-	var strength := 0.0
+	var pose := 0
 	if not _reduced:
 		drift = -46.0 * pow(1.0 - minf(t / SWIM_TIME, 1.0), 3)
-		strength = 1.0 - smoothstep(0.65, SWIM_TIME, t)
+		var strength := 1.0 - smoothstep(0.65, SWIM_TIME, t)
 		rise = sin(t * 4.2 + 0.6) * 2.8 * strength
-		var frame := int(t * 24.0)
-		if frame != _last_frame:
-			_fish.update(fish(t * 9.2, strength))
-			_last_frame = frame
+		pose = REST_POSE if _stage != Stage.LOGO else int(t * SWIM_FPS)
 	var mark_pixel := floorf(pixel * 1.25)
 	var origin := center + (Vector2(drift, rise - 8.0) * pixel - Vector2.ONE * CENTER * mark_pixel).round()
-	draw_texture_rect(_fish, Rect2(origin, _fish.get_size() * mark_pixel), false, Color(1, 1, 1, body))
+	draw_texture_rect_region(_poses, Rect2(origin, Vector2.ONE * WIDTH * mark_pixel),
+			Rect2(pose * WIDTH, 0, WIDTH, WIDTH), Color(1, 1, 1, body))
 	if not _reduced:
 		for i in 3:
 			var p := clampf((t - 0.38 - 0.19 * i) / 0.95, 0.0, 1.0)

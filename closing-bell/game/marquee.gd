@@ -1,149 +1,147 @@
 extends RefCounted
-## Navigation and the painted bell share one layout at every aspect ratio.
-const ART = preload("res://midnight.png")
-const TITLE = preload("res://masthead.png")
-const FOIL := Color("e9b96f")
-const LIGHT := Color("ffe2aa")
-const MUTED := Color("cabc9d")
-const LABELS := {"new":"开始游戏","resume":"继续游戏","daily":"每日同局"}
-const TOOLS := {"help":"玩法练习","menu":"设置","quit":"退出游戏"}
+## The closing auction. The brass bell in the painting is a working control.
+const DEALER = preload("res://dealer.png")
+const DAWN = preload("res://daybreak.png")
+const TYPE = preload("res://wordmark.png")
+const Finbone = preload("res://finbone.gd")
+const Pix = preload("res://pixel_ui.gd")
+const Epiphany = preload("res://epiphany.gd")
+const FOIL := Color("ffd56e")
+const LIGHT := Color("fff7dc")
+const INK := Color("101e39")
+const LABELS := {"new": "开始游戏", "resume": "继续游戏", "archive": "收藏图鉴"}
+static var _studio_fish: ImageTexture
 
 static func actions(running: bool) -> Array[String]:
-	var items: Array[String]=["new","daily"]
+	var items: Array[String] = ["new", "archive"]
 	if running: items.push_front("resume")
 	return items
 
-static func _art_rect(r: Rect2) -> Rect2:
-	var scale := maxf(r.size.y/ART.get_height(),minf(r.size.x,1620)/ART.get_width())
-	var size := ART.get_size()*scale
-	var xy := r.get_center()-size*0.5
-	xy.x=maxf(xy.x,r.end.x-size.x)
-	return Rect2(xy,size)
+static func ending(d: Node2D, r: Rect2, dawn: bool) -> void:
+	var w := r.size.y * DEALER.get_width() / DEALER.get_height()
+	var plate := Rect2(r.end.x - w + maxf(0, w - r.size.x) * 0.20, r.position.y, w, r.size.y)
+	d.draw_texture_rect(DAWN if dawn else DEALER, plate, false)
+	var veil := Color("031819")
+	var x := maxf(plate.position.x + 135.0, r.position.x + 530.0)
+	d.draw_polygon(PackedVector2Array([r.position, Vector2(x, r.position.y), Vector2(x, r.end.y), Vector2(r.position.x, r.end.y)]),
+			PackedColorArray([veil, Color(veil, 0), Color(veil, 0), veil]))
 
-static func background(d: Node2D,r: Rect2) -> void:
-	var art := _art_rect(r)
-	d.draw_rect(r,Color("030b0a"))
-	d.draw_texture_rect(ART,art,false)
-	if art.position.x>r.position.x or art.position.x<r.position.x-40:
-		var x := maxf(art.position.x,r.position.x)
-		var shadow := Color("030b0a") if art.position.x>r.position.x else Color("030b0ada")
-		d.draw_polygon(PackedVector2Array([
-			Vector2(x,r.position.y),Vector2(660,r.position.y),Vector2(660,r.end.y),Vector2(x,r.end.y)
-		]),PackedColorArray([shadow,Color(shadow,0),Color(shadow,0),shadow]))
-	if d.calm: return
-	# Dust in the window light. No animation runs over the controls.
-	for i in 45:
-		var t: float = d.clock*(0.006+0.001*(i%5))
-		var u := fposmod(i*0.371+t,1.0)
-		var p := art.position+art.size*Vector2(0.375+0.36*fposmod(i*0.2351,1.0),1.0-u)
-		var a := 0.31*absf(sin(i*13.5+t*132))*sin(u*PI)
-		d.draw_circle(p+Vector2(13*sin(i+t*31),0),0.65+(i%4)*0.31,Color(LIGHT,a),true,-1,true)
+# Camera window in normalized illustration coordinates, shared by the shader
+# and interactions. Preserve the bell, skyline and space for the left menu.
+static func crop(view: Vector2) -> Vector4:
+	var ratio := view.aspect() / (16.0 / 9.0)
+	var w := clampf(ratio, .80, 1.)
+	var h := clampf(1./ratio, .74, 1.)
+	return Vector4((1.-w)*.68, (1.-h)*.58, w, h)
 
-static func _star(d: Node2D,p: Vector2,w: float,h: float,c: Color) -> void:
-	d.draw_colored_polygon(PackedVector2Array([
-		p-Vector2(w,0),p-Vector2(w*0.19,h*0.21),p-Vector2(0,h),
-		p+Vector2(w*0.19,-h*0.21),p+Vector2(w,0),p+Vector2(w*0.19,h*0.21),
-		p+Vector2(0,h),p+Vector2(-w*0.19,h*0.21)]),c)
+static func _hall(d: Node2D, t: float) -> void:
+	var size: Vector2 = d.viewport_size()
+	var uv := crop(size)
+	var plate := size / Vector2(uv.z, uv.w)
+	var origin: Vector2 = -d.position - plate*Vector2(uv.x, uv.y)
+	var center := origin + Vector2(.735,.596)*plate
+	var glint := origin + Vector2(.816,.49)*plate
+	var bell := Rect2(origin + Vector2(.574,.427)*plate, Vector2(.323,.4)*plate)
+	d.zones["ring"] = bell
+	var shape := Rect2(origin + Vector2(.693,.34)*plate,Vector2(.085,.087)*plate)
+	d.zones["knob"] = shape
+	# Dust in the shaft of light. No simulated motion in reduced-motion mode.
+	for i in 56:
+		var x := .426+fposmod(i*.2617 + .014*sin(t*.41 + i),.55)
+		var y := fposmod(i*i*.17341-t*(.009+.002*(i%4)), .86)
+		var point := (origin + Vector2(x,y)*plate).round()
+		var side := 3 if i % 4 == 0 else 2
+		d.draw_rect(Rect2(point,Vector2.ONE*side), Color(LIGHT,.34+.27*sin(t+i*1.77)))
+	var focus: bool = d.hover in ["ring","knob"] or d.moon_link >= 0
+	var sparkle := (1.0 if focus else 0.32) * (.75+.25*sin(t*3.7))
+	Pix.star(d, glint.x, glint.y, 12*sparkle, 23*sparkle, LIGHT)
+	var hit: float = d.title_ring - d.STRIKE
+	if hit > 0 and hit < 0.49 and not d.calm:
+		d.draw_arc(center, 58+358*sqrt(hit),0,TAU,96,Color(FOIL,.92-1.84*hit),2,true)
+	# An optional crescent embossed in the upper corner links to the bell.
+	var moon := Vector2(53, 48)-d.position
+	d.zones["moon"] = Rect2(moon-Vector2.ONE*27,Vector2.ONE*54)
+	var lit: bool = d.hover == "moon" or d.moon_link >= 0
+	Pix.disc(d, moon.x, moon.y, 14, LIGHT if lit else Color(FOIL,.74))
+	Pix.disc(d, moon.x+6, moon.y-6, 12, Color("071227"))
+	if lit: Pix.star(d, moon.x+10, moon.y-9, 3, 6, LIGHT)
+	if d.moon_link >= 0:
+		var goal := moon.lerp(center, 1.0 if d.calm else smoothstep(0., .45, d.moon_link))
+		d.draw_line(moon, goal, Color(FOIL,.72),1.5,true)
+		Pix.star(d, goal.x, goal.y, 9, 12, LIGHT)
 
-static func _bell(d: Node2D,r: Rect2) -> void:
-	var art := _art_rect(r)
-	var knob := art.position+art.size*Vector2(0.6665,0.651)
-	var p := art.position+art.size*Vector2(0.665,0.79)
-	var k := art.size.x/1440.0
-	var box := Rect2(p-Vector2(159,132)*k,Vector2(318,254)*k)
-	d.zones["ring"]=box.intersection(r.grow(-2))
-	var focus: bool = d.hover=="ring"
-	var t: float = d.title_ring-d.STRIKE
-	if focus or (t>=0 and t<=0.52):
-		_star(d,knob+Vector2(18,-4)*k,10*k,(14+2*cos(d._now()*4))*k,LIGHT)
-	if d.calm or t<0 or t>=0.52: return
-	for i in 2:
-		var u := clampf((t-i*0.09)*2.4,0,1)
-		if u<=0: continue
-		for side in [0.0,PI]:
-			d.draw_arc(p,(137+63*sqrt(u))*k,side-0.46,side+0.46,32,Color(LIGHT,1-u),2.3*k,true)
-
-static func _crest(d: Node2D, center: Vector2) -> void:
-	d.draw_set_transform(center)
-	for sign_x in [-1,1]:
-		for i in 3:
-			var x: float = (34+4*i)*sign_x
-			var y := 4+i*5
-			var end: float = (161-36*i)*sign_x
-			d._line(x,y,end,y,Color(FOIL,0.9-i*0.18),1.15)
-		_star(d,Vector2(175*sign_x,4),5,7,FOIL)
-	for i in 17:
-		var a := PI+PI*i/16
-		var v := Vector2.from_angle(a)
-		d.draw_line(v*29,v*(36 if i%2==0 else 32),Color(FOIL,0.75),1.2,true)
-	for i in 5:
-		var x := (i-2)*9
-		var h: int = [6,10,17,10,6][i]
-		d._line(x,11-h*1.7,x,17,FOIL,1.2)
-		d._box(x-2.4,11-h*1.4,4.8,h*1.4,FOIL)
+static func _language(d: Node2D, center: Vector2) -> void:
+	var r := Rect2(center-Vector2(106,26),Vector2(212,52))
+	d.zones["language"] = r
+	d.key_caps["language"]=true
+	var dy := 1. if d.holding_key and d.press_key=="language" else 0.
+	var ink: Color = FOIL if d.hover == "language" else LIGHT
+	var text:String=d.Languages.NAMES[d.Languages.CODES.find(d.locale)]
+	var width:=minf(150.,d.bold.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+4.)
+	var globe := center + Vector2(-width*.5-7,dy)
+	d.draw_circle(globe, 12, ink, false, 1.6, true)
+	d.draw_set_transform(globe, 0, Vector2(.49,1))
+	d.draw_circle(Vector2.ZERO, 12, ink, false, 2, true)
 	d.draw_set_transform_matrix(Transform2D.IDENTITY)
+	d.draw_line(globe-Vector2(12,0),globe+Vector2(12,0),ink,1.6,true)
+	d._mid(text,globe.x+23,center.y+7+dy,width,19,ink,d.bold)
 
-static func _menu(d: Node2D,cx: float) -> void:
-	var running: bool=d._running()
+static func _menu(d: Node2D, cx: float) -> void:
+	var running: bool = d._running()
 	var entries := actions(running)
+	var y: float = (353. if running else 386.) - d._offset*.15
+	var step := 77. if running else 85.
 	for i in entries.size():
 		var id := entries[i]
-		var label: String="重新开局" if running and id=="new" else LABELS[id]
-		var main := i==0
-		var focus: bool = d.hover==id or (not entries.has(d.hover) and d.title_index==i)
-		var y: float = 416.0+i*65+14*(1-d._step(0.08+i*0.045,0.32))
-		var width := 317 if main else 270
-		d.zones[id]=Rect2(cx-width*0.5,y-30,width,59)
-		if focus:
-			var nudge := 3*sin(d._now()*3.5)
-			for sign_x in [-1,1]:
-				var mark := Vector2(cx+sign_x*((102 if main else 86)+nudge),y)
-				_star(d,mark,9,6,FOIL)
-				d.draw_line(mark+Vector2(10*sign_x,0),mark+Vector2(42*sign_x,0),Color(FOIL,0.68),1.15,true)
-		d._mid(label,cx-97,y+(12 if main else 10),194,36 if main else 28,LIGHT if focus else MUTED,d.face)
-		if d.hover==id and id=="resume":
-			var info := "第 %02d 夜   $%d"%[d.game.day,d.game.capital]
-			info+="  ·  "+d.game.setup_label()
-			d._mid(info,cx-157,366,314,17,MUTED,d.bold)
-
-static func _tool(d: Node2D,id: String,c: Vector2) -> void:
-	var lit: bool = d.hover==id
-	var tint := LIGHT if lit else MUTED
-	d.zones[id]=Rect2(c-Vector2(26,26),Vector2(52,52))
-	if lit:
-		d.draw_circle(c,21,Color("dfb56b21"),true,-1,true)
-		d._mid(TOOLS[id],c.x-67,c.y+47,134,16,LIGHT,d.bold)
-	match id:
-		"help":
-			d.Preferences._icon(d,"teaching",c,tint)
-		"menu":
-			for i in 8:
-				var v := Vector2.from_angle(TAU*i/8)
-				d.draw_line(c+v*9,c+v*13,tint,4,true)
-			d.draw_circle(c,8.5,tint,false,3,true)
-			d.draw_circle(c,2.3,tint,true,-1,true)
-		"quit":
-			d.draw_arc(c,10, -1.03,PI+1.03,36,tint,2.5,true)
-			d.draw_line(c+Vector2(0,-14),c+Vector2(0,0),tint,2.6,true)
+		var selected: bool = d.title_index == i
+		var label: String = "重新开局" if running and id == "new" else LABELS[id]
+		var r := Rect2(cx-172, y-32, 344, 64)
+		d.zones[id] = r
+		var dy := 0.0
+		if selected:
+			dy = Pix.key(d,id,r,Pix.BRASS,9,true)
+			for sign_x: int in [-1,1]:
+				var x := cx + 143*sign_x
+				# Echo the three price bars embossed on the case.
+				for j in 3:
+					var h := 7. if j==1 else 3.5
+					d.draw_rect(Rect2(x+(j-1)*5,y+dy-h,2,2*h),INK)
+		else:
+			# Keep the other destinations on the same bank of keys.
+			dy = Pix.key(d,id,r,Color("1c324e"),9)
+		if id == "resume":
+			d._mid(label,cx-151,y+1+dy,302,24,INK if selected else LIGHT,d.face)
+			d._mid("第 %02d 夜    ·    $%d" % [d.game.day, d.game.capital],cx-144,y+21+dy,288,16,INK if selected else FOIL,d.bold)
+		else:
+			d._mid(label,cx-136,y+10+dy,272,27,INK if selected else LIGHT,d.face)
+		y += step
+	y = 674. + d._offset*.24
+	_language(d, Vector2(cx, y))
+	for i in 2:
+		var id := "help" if i==0 else "menu"
+		var p := Vector2(cx+(-144 if i==0 else 144),y)
+		var ink := FOIL if d.hover == id else LIGHT
+		var r := Rect2(p-Vector2(27,26), Vector2(54,52))
+		d.zones[id] = r
+		p.y += Pix.key(d,id,r,Pix.HOLLOW,9)
+		if i == 0: d.Preferences._icon(d, "teaching", p, ink)
+		else: Pix.gear(d,p,ink)
+		if d.hover == id: d._mid("玩法练习" if i == 0 else "设置",p.x-92,y+59,184,18,LIGHT,d.bold)
 
 static func paint(d: Node2D) -> void:
-	var r: Rect2=d._bounds()
-	var cx := 321.0
-	var y: float = 241.0+14*(1-d._step(0,0.48))
-	_crest(d,Vector2(cx,y-106))
-	var stamp := Rect2(cx-252,y-61,504,123)
-	d.draw_texture_rect(TITLE,Rect2(stamp.position+Vector2(3,6),stamp.size),false,Color("00000089"))
-	d.draw_texture_rect(TITLE,stamp,false)
-	for side in [-1,1]:
-		d._line(cx+side*15,y+87,cx+side*216,y+87,Color("d6a766aa"))
-	_star(d,Vector2(cx,y+87),10,6,FOIL)
+	var r: Rect2 = d._bounds()
+	var cx := maxf(r.position.x+320, r.position.x+.221*r.size.x)
+	var mark := Rect2(cx-303, 102-d._offset*.52,606,202)
+	_hall(d,d._now())
+	d.zones["deal"] = mark.grow(-8)
+	d.draw_texture_rect(TYPE,mark,false)
 	_menu(d,cx)
-	for i in 3: _tool(d,TOOLS.keys()[i],Vector2(cx-74+i*74,643))
-	if d.best>0 and d.hover=="ring":
-		d._mid("最高 $%d    通关 %d 次"%[d.best,d.victories],cx-162,725,324,17,MUTED,d.bold)
-	_bell(d,r)
-	var version := "v%s"%ProjectSettings.get_setting("application/config/version")
-	var p := r.end-Vector2(30,23)
-	for offset in [Vector2(-1,0),Vector2(1,0),Vector2(0,-1),Vector2(0,1),Vector2(1,2)]:
-		d._right(version,p.x+offset.x,p.y+offset.y,115,15,Color("090805db"),d.mono)
-	d._right(version,p.x,p.y,115,15,Color("f5e6cd"),d.mono)
+	if _studio_fish == null: _studio_fish = ImageTexture.create_from_image(Finbone.fish())
+	var p := Vector2(r.position.x+47,r.end.y-48)
+	var ink := Color("f6e4c5c8")
+	d.draw_texture_rect(_studio_fish, Rect2(p, Vector2(23,23)),false,ink)
+	d._text("Finbone   /   v%s" % ProjectSettings.get_setting("application/config/version"), p.x+34,p.y+17,14,ink,d.ui)
+	Epiphany.paint_seal(d,r)
+
+static func companion(d: Node2D) -> void:
+	if d.overlay == "menu": _language(d, Vector2(1074,722))

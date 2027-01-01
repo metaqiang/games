@@ -7,6 +7,7 @@ const PEAKS := {
 	"bell": 0.145, "loss": 0.154,
 	"chime": 0.145, "jackpot": 0.17, "stamp": 0.153, "undo": 0.090, "wing": 0.088,
 	"tally": 0.114, "shuffle": 0.113, "cash": 0.134, "sweep": 0.042,
+	"epiphany": 0.125, "rewind_echo": 0.072, "moon_hum": 0.085,
 }
 
 var _noise := RandomNumberGenerator.new()
@@ -78,7 +79,7 @@ func cue(id: String) -> void:
 				return
 			_next_click = now + 55
 		_next_hover = now + 105
-	if id != "bell" and id != "loss":
+	if id not in ["bell", "loss", "epiphany", "rewind_echo", "moon_hum"]:
 		voice.pitch_scale = _noise.randf_range(0.965, 1.035)
 	voice.play()
 
@@ -206,6 +207,26 @@ func _render(id: String) -> AudioStreamWAV:
 			_strike(samples, 0.001, 153, 0.047, 0.68)
 			_strike(samples, 0.004, 366, 0.019, 0.4)
 			_strike(samples, 0.071, 109, 0.034, 0.31)
+		"epiphany":
+			# Quiet celestial fifth + ninth harmonic bloom (inspired by Braid & The Witness).
+			samples.resize(int(RATE * 2.15))
+			var freqs: Array[float] = [293.66, 440.0, 659.25, 880.0, 1174.66]
+			for i in freqs.size():
+				var at := 0.04 + i * 0.095
+				_strike(samples, at, freqs[i], 0.48, 0.56 - i * 0.06)
+				_strike(samples, at, freqs[i] * 2.002, 0.22, 0.14)
+		"rewind_echo":
+			# Reversed-envelope harmonic breath when folding time back with Z.
+			samples.resize(int(RATE * 0.34))
+			_swell(samples, 0.0, 0.28, 523.25, 0.48)
+			_swell(samples, 0.03, 0.25, 392.0, 0.42)
+			_swell(samples, 0.06, 0.22, 783.99, 0.22)
+		"moon_hum":
+			# Delicate glass-harp resonance when awakening the Title Moon thread.
+			samples.resize(int(RATE * 1.15))
+			_swell(samples, 0.0, 0.42, 440.0, 0.38)
+			_strike(samples, 0.12, 659.25, 0.34, 0.44)
+			_strike(samples, 0.24, 987.77, 0.28, 0.26)
 	var peak := 0.0001
 	for sample: float in samples:
 		peak = maxf(peak, absf(sample))
@@ -230,6 +251,16 @@ func _strike(out: PackedFloat32Array, delay: float, hz: float, decay: float, lev
 		var edge := minf(1.0, mini(i, count - 1 - i) / 17.0)
 		out[start + i] += sin(phase * i) * level * edge
 		level *= damp
+
+
+func _swell(out: PackedFloat32Array, delay: float, length_sec: float, hz: float, level: float) -> void:
+	var start := int(delay * RATE)
+	var count := mini(out.size() - start, int(length_sec * RATE))
+	var phase := TAU * hz / RATE
+	for i in count:
+		var t := float(i) / maxf(1.0, float(count - 1))
+		var env := pow(t, 2.2) * (1.0 - smoothstep(0.86, 1.0, t))
+		out[start + i] += sin(phase * i) * level * env
 
 
 func _rustle(out: PackedFloat32Array, delay: float, length_sec: float, level: float) -> void:

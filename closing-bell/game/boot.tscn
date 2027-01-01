@@ -1,7 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://finbone.gd" id="1_mark"]
-[ext_resource type="PackedScene" path="res://desk.tscn" id="2_game"]
 
 [node name="ClosingBell" type="Node"]
 
@@ -17,4 +16,3 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_mark")
-journey = ExtResource("2_game")

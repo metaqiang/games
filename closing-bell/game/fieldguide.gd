@@ -4,25 +4,37 @@ extends RefCounted
 ## and the resulting contract) run through Market on a separate fixed seed.
 const Market = preload("res://market.gd")
 const SUBJECTS := ["出牌", "方向", "双倍", "密约", "奖励", "查账"]
-const HEADINGS := ["改写一根", "押涨还是押跌", "双倍的代价", "少出一张牌", "收盘三选一", "撑过十二夜"]
-const SYMBOLS := [0, 19, 1, 30, 24, 31]
-const FAINT := Color("715736")
-const BOARD := Color("0a272c")
+const HEADINGS := ["翻面", "押涨或押跌", "双倍", "密约", "三选一", "查账"]
+const ICONS := ["flip", "bull", "double", "match", "watch", "bell"]
+const Pix = preload("res://pixel_ui.gd")
+const FAINT := Pix.SOFT
 const KEY_ROWS := [
-	[[["1","2","3"],"选牌或奖励"], [["←","→"],"选 K 线或押注方向"], [["↑","↓"],"切换单倍、双倍"],
-	 [["回车","空格"],"出牌、敲钟或跳过计数"], [["Z"],"撤回上一张牌"], [["C"],"出牌前签约或撤约"]],
-	[[["Esc","右键"],"取消、返回或打开菜单"], [["Tab"],"局内查看牌库"], [["H"],"玩法练习"],
-	 [["G"],"切换前四夜引导"], [["M"],"静音或恢复声音"], [["F"],"切换全屏"]]
+	[[["1–5"],"选牌"], [["←","→"],"选 K 线或方向"], [["↑","↓"],"1× / 2×"],
+	 [["回车","空格"],"出牌、敲钟、跳过"], [["Z"],"撤回"], [["C"],"签约或撤约"], [["1–3"],"奖励"]],
+	[[["Esc","右键"],"取消、返回、菜单"], [["Tab"],"牌库"], [["H"],"练习"],
+	 [["G"],"局内引导"], [["M"],"静音"], [["F"],"全屏"], [["R"],"路线"]]
+]
+
+const PAD_ROWS := [
+	[[["←","→"],"选牌"], [["A"],"选牌 / 出牌"], [["X"],"撤回"], [["Y"],"敲钟收盘"],
+	 [["LB"],"押涨或押跌"], [["RB"],"1× / 2×"], [["↑"],"签约或撤约"]],
+	[[["B"],"返回"], [["Start"],"设置"], [["View"],"牌库"], [["↓"],"路线"],
+	 [["←","→"],"奖励"], [["X"],"奖励 · 重抽"], [["Y"],"奖励 · 追赏"]]
 ]
 
 var page := 0
 var keys := false
 var stage := 0
 var sample := Market.new()
+var motion := preload("res://tape_motion.gd").new()
 var _old := false
+var _routes := true
+var _piles := true
 var _changed := -10.0
 
 func open(d: Node2D) -> void:
+	_routes = not d._running() or d.game.has_routes()
+	_piles = not d._running() or d.game.has_piles()
 	_old = d.game.legacy and (d.screen!="title" or d._running())
 	var topic := 0
 	if d.screen=="reward":
@@ -30,7 +42,7 @@ func open(d: Node2D) -> void:
 	elif d.screen in ["lost","won"]:
 		topic = 5
 	elif d.screen=="trade":
-		if d.game.preview(d.side,d.stake).liquidated or d.stake==2: topic=2
+		if d.game.preview(d.side,d.stake).liquidated or d.stake>1: topic=2
 		elif d.game.signed_contract: topic=3
 		elif d.game.day%4==0: topic=5
 		elif d.game.day==2 and not d.game.contract.is_empty(): topic=3
@@ -39,10 +51,17 @@ func open(d: Node2D) -> void:
 	_changed = -10.0
 
 func _reset(index: int) -> void:
+	motion.reset()
 	page = posmod(index,SUBJECTS.size())
 	keys = false
 	stage = 0
-	sample.start_classic(1)
+	if page==2 and _piles:
+		# Same example tape on all three settings, with current fees and stops.
+		sample.start(1)
+		sample.deltas=Market.OPENING.duplicate()
+		sample.original=sample.deltas.duplicate()
+	else:
+		sample.start_classic(1)
 	if page==3 or page==4:
 		sample.settle(1,1)
 		if page==3:
@@ -66,6 +85,7 @@ func act(id: String, d: Node2D) -> void:
 				if stage==0: sample.play(0,0)
 				else: sample.undo()
 				stage = 1-stage
+			2: stage=(stage+1)%sample.stakes().size()
 			3:
 				if stage==0:
 					sample.toggle_contract()
@@ -75,6 +95,9 @@ func act(id: String, d: Node2D) -> void:
 					stage=2
 					sound="stamp"
 				else: _reset(page)
+			4:
+				stage=(stage+1)%(4 if _piles else 2)
+				sound="paper"
 			5:
 				stage=(stage+1)%3
 				sound="paper"
@@ -86,82 +109,88 @@ func act(id: String, d: Node2D) -> void:
 func _lesson() -> Array:
 	match page:
 		0:
-			if stage: return ["跌 4 点变涨 4 点","押涨多赚 $8","撤回"]
-			return ["每夜最多两张牌","用「翻面」把跌变涨","翻转第一根"]
+			if stage: return ["−4 → +4", "押涨多赚 $8", "撤回"]
+			return ["五张牌，最多出两张" if _routes else "每夜最多两张牌", "把跌翻成涨", "翻转第一根"]
 		1:
-			return ["今晚共涨 3 点","押涨赚 $3，押跌亏 $3","改押涨" if stage else "改押跌"]
+			return ["合计 +3", "押涨 +$3   /   押跌 −$3", "押涨" if stage else "押跌"]
 		2:
-			if stage: return ["第一根就亏 4 点，停手","亏 $8，再扣 $8 手续费","换回单倍"]
-			return ["单倍每点 $1，双倍每点 $2","双倍累计亏 3 点就停手","试试双倍"]
+			if stage:
+				var q:=sample.preview(1,sample.stakes()[stage])
+				var next:="四倍" if _piles and stage==1 else "单倍"
+				return ["第一根就停手", "−$%d   /   手续费 $%d"%[-q.stake*q.path[q.exit],q.fee], next]
+			if _piles: return ["1×  $1    /    2×  $2    /    4×  $4", "单倍可重置手续费", "双倍"]
+			return ["1×  $1    /    2×  $2", "双倍亏 3 点停手", "双倍"]
 		3:
-			if stage==2: return ["前三根全跌，履约","五根全跌，「潮头」也生效","再试一次"]
-			if stage==1: return ["签约后只能出一张牌","用「拐点」翻转后三根","对第三根用拐点"]
-			return ["第二夜起，出牌前可签约" if not _old else "旧局无密约，这里可练习","未达成或提前停手都要赔钱","试着签约"]
+			if stage==2: return ["前三根全跌，履约", "五根全跌，触发潮头", "再试一次"]
+			if stage==1: return ["签约后只出一张", "翻转后三根", "拐点"]
+			return ["第二夜起，出牌前签约" if not _old else "旧局无密约", "触发停手就算违约", "签约"]
 		4:
-			if stage: return ["藏品留到本局结束","每夜满足条件就生效","看看新牌"]
-			return ["拿新牌，立得 $%d"%Market.CARD_CASH,"下一夜必抽到这张牌","看看藏品"]
+			if stage==3: return ["起始 %d 张，每夜抽 %d 张"%[Market.OPENING_SIZE,Market.HAND_SIZE], "抽完后，重洗弃牌堆再抽", "新牌"]
+			if stage==2: return ["第 1、5、9 夜后可升级", "每次打出，结算 +$%d"%Market.UPGRADE_BONUS, "牌库"]
+			if stage: return ["藏品售价 $%d" % int(Market.DISTRICTS.auction_price) if _routes else "藏品整局有效", "藏品 · 整局生效" if _routes else "满足条件自动生效", "印务局" if _piles else "新牌"]
+			return ["新牌 +$%d"%Market.CARD_CASH, "下夜必抽", "藏品"]
 		_:
-			return ["$%d 开局，每四夜查账"%Market.INITIAL,"查账未达标或赔光就出局","查看第 %d 夜"%(((stage+1)%3+1)*4)]
+			return ["本金 $%d"%Market.INITIAL, "赔光或查账未过就出局", "第 %d 夜"%(((stage+1)%3+1)*4)]
 
 func _tab(d: Node2D,id: String,label: String,x: float,y: float,w: float,active:=false) -> void:
-	var lit: bool = d.hover==id
-	d.zones[id] = Rect2(x,y,w,46)
-	if active or lit: d._wash(Rect2(x,y,w,46),d.INK if active else Color("e8c88e"),2)
-	d._mid(label,x+4,y+30,w-8,19,d.IVORY if active else d.INK,d.bold)
+	d.zones[id] = Rect2(x,y,w,55)
+	var hot: bool = d.hover==id
+	if active or hot:
+		d._line(x+12,y+53,x+w-12,y+53,d.GOLD if active else FAINT,2.5)
+	d._mid(label,x+6,y+36,w-12,23,d.GOLD if active else (d.IVORY if hot else FAINT),d.bold)
 
 func paint(d: Node2D) -> void:
-	d._paper(Rect2(223,117,1000,579),Color("906947"))
-	d._paper(Rect2(217,110,1006,580),d.PAPER)
-	d._line(235,127,233,671,Color("bc674c88"),2)
-	d._line(238,127,236,671,Color("bc674c88"))
-	d._text("操作说明" if keys else "玩法练习",264,177,30,d.INK,d.face)
-	if keys:
-		if d.game.bells or not d._running():
-			d._text("V   标准档试算本单      R   重抽奖励",465,175,18,FAINT,d.bold,368)
-		_tab(d,"guide_keys","玩法练习   Tab",855,146,171,true)
-	else:
-		d._text("随便试，不影响当前对局",420,175,18,FAINT,d.ui,388)
-		_tab(d,"guide_keys","操作说明",909,146,117)
-	_tab(d,"close","返回   Esc",1047,146,135)
-	d._line(262,207,1181,205,Color("9d724d99"),1.4)
+	Pix.enamel(d, Rect2(162,85,1116,640))
+	d._text("按键" if keys else "练习",218,175,43,d.IVORY,d.face,346)
+	if keys and not d.controls.pad and (d.game.bells or not d._running()):
+		d._text("奖励",468,170,21,FAINT,d.ui,95)
+		d._text("R  重抽",578,170,21,d.GOLD,d.bold,128)
+		if d.game._version>=4 or not d._running():
+			d._text("B  追赏",720,170,21,d.GOLD,d.bold,142)
+	elif not keys:
+		d._text("不影响本局",566,170,21,FAINT,d.ui,295)
+	var label:= "练习   Tab" if keys else "按键   Tab"
+	if d.controls.pad: label = "X   "+d.tr_text("练习" if keys else "按键")
+	d._button("guide_keys",label,881,134,178,55,"",21)
+	d._button("close","B   "+d.tr_text("返回") if d.controls.pad else "返回   Esc",1077,134,147,55,"",21)
 	if keys:
 		_controls(d)
-	else:
-		var lesson := _lesson()
-		if page==0 or page==2: d._item_tile(sample.deck[SYMBOLS[page]],264,254,66)
-		else: d._tile(SYMBOLS[page],264,254,66)
-		d._text(HEADINGS[page],346,302,35,d.INK,d.face,248)
-		d._text(lesson[0],264,372,21,d.INK,d.ui,335)
-		d._text(lesson[1],264,411,21,d.INK,d.ui,335)
-		if page==4 and (d.game.bells or not d._running()):
-			d._text("连赢两夜可按 R 重抽一次",264,446,17,FAINT,d.bold,335)
-		var hot: bool = d.hover=="guide_try"
-		var rise := 2 if hot and not d.calm else 0
-		d.zones["guide_try"] = Rect2(264,470,312,63)
-		d._wash(Rect2(267,474,312,63),Color("763625"),2)
-		d._wash(Rect2(264,470-rise,312,63),Color("c94629") if hot else d.RED,2)
-		d._mid(lesson[2],267,509-rise,224,22,d.IVORY,d.bold)
-		d._line(494,481-rise,493,522-rise,Color("fff1c778"))
-		d._mid("空格",495,507-rise,78,16,d.IVORY,d.ui)
-		d._wash(Rect2(617,235,563,328),BOARD,2.5)
-		if page==4: _prize(d)
-		elif page==5: _audit(d)
-		else: _chart(d)
-	d._line(262,590,1181,588,Color("9d724d99"),1.4)
-	if keys:
-		_mouse_hint(d)
+		if not d.controls.pad: _mouse_hint(d)
 		return
-	_tab(d,"guide_prev","←",262,612,58)
+	var lesson := _lesson()
+	var kind := "card" if page in [0,2,5] else "relic"
+	d._item_tile({"kind":kind,"id":ICONS[page]},218,248,72)
+	var heading:String=HEADINGS[page]
+	if page==2 and _piles: heading="杠杆"
+	if page==4 and _routes: heading=[HEADINGS[4],"拍卖行","印务局","牌库"][stage]
+	d._text(heading,307,297,36,d.GOLD,d.face,275)
+	d._text(lesson[0],218,372,26,d.IVORY,d.bold,364)
+	d._text(lesson[1],218,413,24,d.PAPER,d.ui,364)
+	if page==0:
+		d._text("单根最多 9 点，末根右边是首根",218,450,18,FAINT,d.bold,364)
+	if page==4 and stage==2:
+		d._text("下夜必抽    /    整局生效",218,450,19,FAINT,d.bold,364)
+	elif page==4 and stage==3:
+		d._text("每夜抽牌不重复",218,450,19,FAINT,d.bold,364)
+	elif page==4 and (d.game.bells or not d._running()):
+		d._text("2 连胜点可重抽或追赏" if d.game._version>=4 or not d._running() else "2 连胜点可重抽",218,450,19,FAINT,d.bold,364)
+	d._button("guide_try", lesson[2],218,479,257,67,"action",24)
+	d._mid("A" if d.controls.pad else "空格",481,521,105,19,FAINT,d.bold)
+	Pix.rounded(d, Rect2(612,223,582,350), Pix.HOLLOW, 8, Color(Pix.RIM,0.75))
+	if page==4: _prize(d)
+	elif page==5: _audit(d)
+	else: _chart(d)
+	_tab(d,"guide_prev","←",200,623,65)
 	for i in SUBJECTS.size():
-		_tab(d,"guide_page%d"%i,SUBJECTS[i],333+i*130,612,124,i==page)
-	_tab(d,"guide_next","→",1121,612,58)
+		_tab(d,"guide_page%d"%i,"杠杆" if _piles and i==2 else SUBJECTS[i],267+i*151,623,148,i==page)
+	_tab(d,"guide_next","→",1174,623,65)
 
 func _chart(d: Node2D) -> void:
 	var side := -1 if page==3 or (page==1 and stage==1) else 1
-	var stake := 2 if page==2 and stage==1 else 1
+	var stake := sample.stakes()[stage] if page==2 else 1
 	var q := sample.preview(side,stake)
-	var cap := ("押涨" if side==1 else "押跌")+"    /    "+("单倍" if stake==1 else "双倍")
-	d._text(cap,644,279,20,d.PAPER,d.bold)
+	var cap:String=("押涨" if side==1 else "押跌")+"    /    "+["单倍","双倍","四倍"][stage if page==2 else 0]
+	d._text(cap,644,279,23,d.PAPER,d.bold,191)
 	if page==0:
 		d._right("第一根",1014 if stage else 1100,279,116,19,d.GOLD,d.bold)
 		d._right(d._pm(sample.original[0]),1061 if stage else 1151,279,46,21,d._amount_color(sample.original[0]),d.bold)
@@ -173,50 +202,84 @@ func _chart(d: Node2D) -> void:
 		d._right("合计",1088,279,120,19,d.GOLD,d.bold)
 		d._right(d._pm(total),1151,279,58,21,d._amount_color(total),d.bold)
 	else:
-		var caption := "累计亏 %d 点就停手"%q.stop if page==2 else String(sample.contract.rule)
-		d._right(caption,1151,279,326,19,d.GOLD,d.bold)
-	var prices: Array[int] = [0]
-	for v in sample.deltas: prices.append(prices[-1]+v)
-	var lo := mini(-2,prices.min())
-	var hi := maxi(2,prices.max())
+		var caption := "亏 %d 点停手"%q.stop if page==2 else String(sample.contract.rule)
+		d._right(caption,1151,279,305,22,d.GOLD,d.bold)
+	motion.sync(sample,d.clock,d.calm)
+	var prices:=motion.prices
+	# Practice only permits one particular play. Reserve room for its
+	# before and after values so that the short lesson can be read at a glance.
+	var lo := -2
+	var hi := 2
+	var example:=sample.original
+	var options: Array=[example]
+	if page==0 or page==3: options.append(sample.effect_on(example,0,0 if page==0 else 2))
+	for option: Array in options:
+		var price:=0
+		for v:int in option:
+			price+=v
+			hi=maxi(price,hi)
+			lo=mini(price,lo)
 	var unit := 112.0/(hi-lo)
 	var zero := 313+hi*unit
 	d._line(646,zero,1152,zero,d.FRAME,1.4)
 	if page==2 and stage:
-		d.draw_dashed_line(Vector2(646,zero+q.stop*unit),Vector2(1152,zero+q.stop*unit),d.HOT,1.7,7)
+		d._line(646,zero+q.stop*unit,1152,zero+q.stop*unit,d.HOT,1.7)
 	for i in 5:
 		var x := 689+i*105
 		var v := sample.deltas[i]
-		var c: Color = d.up_color if v>0 else d.down_color
-		if i>q.exit: c=d.FRAME
-		var y := zero-maxi(prices[i],prices[i+1])*unit
-		var h := absi(v)*unit
+		var c: Color = d.down_color.lerp(d.up_color,smoothstep(-.7,.7,prices[i+1]-prices[i]))
+		if i>q.exit: c=Color(c,0.38)
+		var y := zero-maxf(prices[i],prices[i+1])*unit
+		var h := maxf(1.,absf(prices[i+1]-prices[i])*unit)
 		var lit := (page==0 and i==0) or (page==3 and i<3)
 		if lit:
 			var pulse := 0.0 if d.calm else 1.7*sin(d.clock*3)
 			d._wash(Rect2(x-26,y,52,h).grow(3.5+pulse),d.GOLD,1.4)
 		d._line(x,y-9,x,y+h+9,c,2)
-		d._wash(Rect2(x-26,y,52,h),c,1.9)
-		d._mid("不计" if i>q.exit else d._pm(v),x-49,468,98,21,d.DIM if i>q.exit else c,d.bold)
-	d._line(645,489,1151,488,d.FRAME)
+		Pix.candle(d, Rect2(x-26,y,52,h), c, v < 0, i > q.exit)
+		if q.liquidated and q.exit == i:
+			Pix.diamond(d, x, zero - prices[i+1]*unit, 8, d.HOT)
+			Pix.diamond(d, x, zero - prices[i+1]*unit, 3, d.IVORY)
+		d._mid("不计" if i>q.exit else d._pm(v),x-49,468,98,24,d.DIM if i>q.exit else c,d.mono)
+	d._line(645,489,1151,489,d.FRAME)
 	var note := "净收益"
-	if page==2 and stage: note="连押双倍，每晚多收 $%d 手续费"%Market.STREAK_FEE
+	if page==2 and stage:
+		var fee := "下夜四倍手续费 $%d" if stake==4 else "下夜双倍手续费 $%d"
+		d._text(fee % sample.margin_fee(1,stake),218,450,19,FAINT,d.bold,364)
+		if _piles:
+			note="连续杠杆，每夜加收 $%d"%(sample.margin_fee(1,stake)-q.fee)
 	elif page==3:
-		if stage==0: note="达成 +$%d    违约 −$%d"%[sample.contract.reward,sample.contract.penalty]
+		if stage==0: note="履约 +$%d    违约 −$%d"%[sample.contract.reward,sample.contract.penalty]
 		else:
-			note="行情 "+d._money(q.path[q.exit])
+			note=d.tr_text("押跌")+" "+d._money(q.path[q.exit])
 			for item: Dictionary in q.details:
 				note+="    "+item.name+" "+d._money(item.value)
-	d._text(note,645,532,19,d.PAPER,d.ui,354)
+	d._text(note,645,532,21,d.PAPER,d.ui,354)
 	var bounce := 0.0 if d.calm else 7.0*(1.0-smoothstep(0,0.17,d.clock-_changed))
-	d._right(d._money(q.pnl),1151,535-bounce,142,32,d._amount_color(q.pnl),d.mono)
+	d._right(d._money(q.pnl),1151,535-bounce,142,36,d._amount_color(q.pnl),d.mono)
 
 func _prize(d: Node2D) -> void:
+	if stage==3:
+		var counts:=[Market.OPENING_SIZE-Market.HAND_SIZE,Market.HAND_SIZE,0]
+		for i in 3:
+			var x:=635+i*182
+			d._mid(["抽牌堆","手牌","弃牌堆"][i],x,327,166,23,d.GOLD,d.bold)
+			d._mid(str(counts[i]),x,418,166,57,d.IVORY,d.mono)
+			if i<2: d._mid("→",x+155,396,36,25,FAINT,d.bold)
+		d._mid("收盘后，手牌进入弃牌堆",642,512,522,22,d.PAPER,d.ui)
+		return
+	if stage==2:
+		var upgraded:Dictionary=sample.deck[0]
+		d._item_tile(upgraded,647,289,201)
+		d._text("升级一张牌",882,320,23,d.GOLD,d.bold,265)
+		d._text(d.tr_text(upgraded.name)+" +",882,382,41,d.IVORY,d.face,262)
+		d._text("+$%d"%Market.UPGRADE_BONUS,882,450,38,d.GOLD,d.mono,262)
+		return
 	var prize := sample.rewards[0 if stage==0 else 2]
 	d._item_tile(prize,647,289,201)
-	d._text("新牌" if stage==0 else "藏品",882,320,20,d.GOLD,d.bold)
-	d._text(prize.name,882,382,41,d.IVORY,d.face)
-	var lines: PackedStringArray = prize.desc.split("\n")
+	d._text("新牌" if stage==0 else "藏品",882,320,23,d.GOLD,d.bold,265)
+	d._text(prize.name,882,382,41,d.IVORY,d.face,262)
+	var lines: PackedStringArray = d.tr_text(d.Hand.description(prize)).split("\n")
 	for i in lines.size():
 		d._text(lines[i],884,434+i*30,20,d.PAPER,d.ui,264)
 
@@ -225,32 +288,37 @@ func _audit(d: Node2D) -> void:
 	for i in 3:
 		var x := 650+i*169
 		var on := i==stage
-		if on: d._wash(Rect2(x,272,154,122),d.GOLD,2)
-		d._mid("第 %d 夜"%((i+1)*4),x,316,154,20,d.INK if on else d.DIM,d.bold)
-		d._mid("$%d"%goals[i],x,367,154,31,d.INK if on else d.IVORY,d.mono)
-	d._mid(Market.BOSS_NAMES[stage],638,462,518,28,d.GOLD,d.face)
-	d._mid(Market.BOSS_RULES[stage],640,507,515,21,d.PAPER,d.ui)
+		if on: Pix.rounded(d, Rect2(x,272,154,122),d.GOLD,11)
+		d._mid("第 %d 夜"%((i+1)*4),x,316,154,22,d.INK if on else d.DIM,d.bold)
+		d._mid("$%d"%goals[i],x,367,154,34,d.INK if on else d.IVORY,d.mono)
+	d._mid(Market.BOSS_NAMES[stage],638,462,518,32,d.GOLD,d.face)
+	d._mid(Market.BOSS_RULES[stage],640,507,515,23,d.PAPER,d.ui)
 
 func _controls(d: Node2D) -> void:
-	d._line(718,236,718,562,Color("9d724d66"))
-	for i in KEY_ROWS.size():
-		for j in KEY_ROWS[i].size():
-			var x := 264+i*482
+	d._line(718,241,718,607,Color(Pix.RIM,0.52))
+	var rows:=PAD_ROWS if d.controls.pad else KEY_ROWS
+	for i in rows.size():
+		for j in rows[i].size():
+			var x := 220+i*530
 			var y: int = 242+55*j
-			var entry: Array = KEY_ROWS[i][j]
+			var entry: Array = rows[i][j]
+			if entry[1]=="路线" and not _routes: continue
 			var caps: Array = entry[0]
-			var w := 36 if caps.size()==3 else 55
+			var label:String=entry[1]
+			if _piles and label=="1× / 2×":
+				label="1× / 2× / 4×"
+				if not d.controls.pad: caps=["↑","↓","Q"]
+			var w := 42 if caps.size()==3 else 66
 			for k in caps.size():
 				var left := x+(w+6)*k
-				d._wash(Rect2(left+1,y+3,w,35),Color("a58357"),1.3)
-				d._wash(Rect2(left,y,w,35),d.INK,1.3)
-				d._mid(caps[k],left,y+24,w,18,d.PAPER,d.bold)
-			d._text(entry[1],x+140,y+25,20,d.INK,d.ui,290)
+				Pix.rounded(d, Rect2(left,y,w,38), Pix.HOLLOW, 7, Color(Pix.RIM,0.78))
+				d._mid(caps[k],left+2,y+26,w-4,20,d.GOLD,d.bold)
+			d._text(label,x+153,y+26,23,d.IVORY,d.ui,318)
 
 func _mouse_hint(d: Node2D) -> void:
 	d._wash(Rect2(456,614,34,40),d.INK,1.5)
 	d._item_tile(sample.deck[0],459,620,28)
-	d.draw_dashed_line(Vector2(499,634),Vector2(567,634),FAINT,1.7,5)
+	d._line(499,634,567,634,FAINT,1.7)
 	d._line(559,628,567,634,FAINT,2)
 	d._line(559,640,567,634,FAINT,2)
 	d._wash(Rect2(580,614,40,40),d.INK,1.5)
@@ -263,4 +331,4 @@ func _mouse_hint(d: Node2D) -> void:
 	d.draw_colored_polygon(cursor,Color(d.IVORY,opacity))
 	cursor.append(p)
 	d.draw_polyline(cursor,Color(d.INK,opacity),1.7,true)
-	d._text("拖牌到 K 线上，或先点牌再点 K 线",651,642,21,d.INK,d.bold,511)
+	d._text("拖牌，或依次点牌和 K 线",651,642,23,d.IVORY,d.bold,554)
