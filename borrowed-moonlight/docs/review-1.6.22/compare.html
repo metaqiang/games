@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>借月 · 雨夜的光</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--moon:#aceadf;--gold:#ffd495;--ink:#06101e;--quiet:#9eb8cb}
+body{max-width:1520px;margin:auto;padding:2.8vw;background:radial-gradient(ellipse at 50% 25%,#10273e,var(--ink) 75%);font:16px/1.65 system-ui,sans-serif;color:#f2f7ff}
+header,nav,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font:500 clamp(22px,3vw,38px)/1.4 ui-serif,serif;letter-spacing:.1em}
+small,footer{font-size:13px;color:var(--quiet)}
+small{letter-spacing:.2em;color:var(--moon)}
+button,a{color:inherit;font:inherit;cursor:pointer}
+button{border:1px solid #415871;border-radius:4px;background:transparent;padding:6px 12px}
+button[aria-pressed=true]{color:var(--gold);background:#302c2b;border-color:#a6794e}
+button:hover,a:hover{color:white;border-color:var(--moon)}
+a{text-decoration-color:#68969e;text-underline-offset:4px}
+main{margin:1.2em auto}
+figure{margin:0 auto;position:relative;overflow:hidden;outline:1px solid #405267;--cut:44%;width:100%;aspect-ratio:16/9;isolation:isolate}
+figure.phone{aspect-ratio:390/844;max-height:72vh;width:min(100%,33.27vh)}
+img{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#divider{background:#fff2c9;position:absolute;left:var(--cut);height:100%;width:1px;box-shadow:0 0 5px #000;pointer-events:none}
+#divider::after{content:"◂  ▸";white-space:pre;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#041727dc;width:38px;height:38px;text-align:center;line-height:35px;color:var(--gold);border:1px solid;border-radius:50%}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid var(--moon)}
+section{margin:12px 0;color:var(--quiet);font-size:14px}
+b{color:var(--gold)}
+section span:first-child{color:var(--moon)}
+p{margin:1.2em 0 0}
+footer{border-top:1px solid #20384b;padding-top:1.1em}
+@media(max-width:650px){body{padding:20px 12px}nav{gap:6px}button{font-size:13px;padding:6px}section{font-size:12px;gap:2px}p{font-size:14px}}
+</style>
+<header>
+<div><small>BORROWED MOONLIGHT</small><h1>借月 · 雨夜的光</h1></div>
+<nav aria-label="切换场景"><button>08 并联火线</button><button>04 降压阀</button><button>01 相邻灭火</button><button>H5 竖屏</button></nav>
+</header>
+<main>
+<figure id="stage">
+<img id="current" alt="新版">
+<img id="old" alt="上版">
+<div id="divider"></div>
+<input aria-label="左侧旧版所占比例" type="range" value="44" min="0" max="100">
+</figure>
+<section><span>← 1.6.21</span><span>拖动分界线或按左右键</span><b>1.6.22 →</b></section>
+<p id="caption" aria-live="polite"></p>
+</main>
+<footer><span>Finbone　/　画面记录　·　相同局面，雨丝与火舌随时间变化</span><nav><a id="full">打开新图</a><a href="turn.mp4">观看 8 秒实录</a><a href="opengl8.png">兼容模式</a><a href="h5-5.png">H5 横屏</a></nav></footer>
+<script>
+const shots=[
+ ['level8.png','level8.png','看左下的两枚橙红火印。金边圈出能触发机关的落点，石沿和水面上的暖色只是火光。'],
+ ['level4.png','level4.png','沿着水晶往下看。近水的石板更深，高台的边缘接住月光，水纹标出第一个能接影的台面。'],
+ ['pulse32.png','pulse32.png','水晶保留，水流撞上火盏，白汽在接触处升起。观察火灭后石板边缘的暖光。'],
+ ['phone21-0.png','h5-0.png','竖屏仍能分清火影与水影。天空、港灯和潮水沿着棋盘边缘展开，底部留给提示和触控。']
+];
+const one=s=>document.querySelector(s),tabs=[...document.querySelectorAll('header button')];
+function show(i){
+ const [a,b,caption]=shots[i];
+ one('#old').src='../review-1.6.21/'+a;
+ one('#current').src=one('#full').href=b;
+ one('#caption').textContent=caption;
+ one('#stage').classList.toggle('phone',i===3);
+ tabs.forEach((t,j)=>t.setAttribute('aria-pressed',i===j));
+}
+tabs.forEach((t,i)=>t.onclick=()=>show(i));
+one('input').oninput=e=>one('#stage').style.setProperty('--cut',e.target.value+'%');
+show(0);
+</script>
+</html>
