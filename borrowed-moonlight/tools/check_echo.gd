@@ -5,7 +5,7 @@ extends SceneTree
 const Rules := preload("res://scripts/core/puzzle_engine.gd")
 const LEVELS := "res://data/levels.json"
 const ROUTES := "res://data/routes.json"
-const EXPECTED := {49: 10, 50: 12, 53: 19, 54: 22, 75: 19}
+const EXPECTED := {49: 19, 50: 20, 53: 22, 54: 28, 75: 19}
 enum Mode { PLAY, DISABLE, NO_RELAY }
 var _failures := 0
 

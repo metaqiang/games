@@ -245,8 +245,9 @@ func check_hundred_migration() -> void:
 	GameData.change_board(0)
 	GameData.save_session(0, [])
 	GameData.load_save()
-	check(GameData.has_parked_game(48) and not GameData.island_story_due(5), "parked legacy stop locked again")
-	check(GameData.change_board(48).get("history", []).size() == 3, "lost parked legacy moves")
+	check(GameData.is_level_unlocked(48) and not GameData.has_parked_game(48) and not GameData.island_story_due(5),
+			"legacy stop locked again or kept stale parked state")
+	check(GameData.change_board(48).is_empty(), "entering legacy stop should start fresh")
 	GameData.save_session(48, [])
 	GameData.prefs.reopen.erase("48")
 	GameData.change_board(0)
@@ -580,12 +581,13 @@ func check_interrupted_ending() -> void:
 			game.execute_world_key(solution[-1])
 			for tick in 60:
 				game._process(0.1)
-			check(game.picker.visible and not game.story.visible, "ending replayed after acknowledgement")
+			check(game.picker.visible and not game.story.visible and game.picker.station_level() == FINAL,
+						"ending replayed or sent the cat away after acknowledgement")
 		elif interruption == "retry":
 			check(game.hud.visible and game.state == PuzzleEngine.initial(level) and game.level_idx == FINAL,
 					"ending lost a restart at step zero")
 		else:
-			check(game.picker.visible and game.picker.selected_level == FINAL, "missing finale map")
+			check(game.picker.visible and game.picker.station_level() == 81, "first ending missed L82")
 		game.free()
 
 
@@ -596,6 +598,7 @@ func check_suspended_boards() -> void:
 		if GameData.level_number(idx) < 18:
 			GameData.prefs.record[str(idx)] = true
 	const BRIDGE := 26  # 18 in chart order
+	var bridge_initial := PuzzleEngine.initial(GameData.get_level(BRIDGE))
 	game.start_level(BRIDGE)
 	for command: String in String(GameData.get_level(BRIDGE).solution).left(20):
 		game.execute_world_key(command)
@@ -603,29 +606,401 @@ func check_suspended_boards() -> void:
 			if not game._busy:
 				break
 			game._process(0.1)
-	var board: Dictionary = game.state.duplicate(true)
 	check(game.history.size() == 20, "bridge setup")
+	# Re-entering the same level from the map must start from its initial state.
+	game._handle_action("levels")
+	game._request_level(BRIDGE)
+	for tick in 30:
+		game._process(0.1)
+	check(game.level_idx == BRIDGE and game.state == bridge_initial and game.history.is_empty(),
+			"re-entering same level from map did not start fresh")
+	for command: String in String(GameData.get_level(BRIDGE).solution).left(20):
+		game.execute_world_key(command)
+		for tick in 40:
+			if not game._busy:
+				break
+			game._process(0.1)
 	game._handle_action("levels")
 	game._request_level(0)
 	for tick in 30:
 		game._process(0.1)
-	check(game.level_idx == 0 and game.history.is_empty() and GameData.has_parked_game(BRIDGE), "detour lost the bridge")
+	check(game.level_idx == 0 and game.history.is_empty() and not GameData.has_parked_game(BRIDGE)
+			and not GameData.prefs.session.has("parked"), "detour parked old bridge moves")
 	for command: String in String(GameData.get_level(0).solution):
 		game.execute_world_key(command)
 		for tick in 40:
 			if not game._busy:
 				break
 			game._process(0.1)
-	check(game.is_win and GameData.has_parked_game(BRIDGE), "detour win lost suspended game")
+	check(game.is_win and not GameData.has_parked_game(BRIDGE), "detour win left stale parked state")
+	# Walking away on the map after a clear must stop Z from jumping back into the old board.
+	_settle_board()
+	check(game.picker.visible and game.picker.is_zoomed(), "detour clear did not open map")
+	press(KEY_RIGHT)
+	press(KEY_Z)
+	check(game.picker.visible and not game.picker.is_zoomed(), "Z after browsing map jumped back into cleared board")
 	GameData.load_save()
 	game._resume_journey()
 	game._request_level(BRIDGE)
 	for tick in 30:
 		game._process(0.1)
-	check(game.state == board and game.history.size() == 20, "round trip did not restore exact board")
+	check(game.state == bridge_initial and game.history.is_empty(), "round trip did not start from initial state")
 	check(not GameData.prefs.session.has("parked"), "stale suspended copy")
-	game.undo_move()
-	check(game.history.size() == 19, "could not undo after detour")
+
+
+func _settle_board() -> void:
+	for tick in 45:
+		if not game.transition.visible and not game._busy:
+			return
+		game._process(0.1)
+	check(false, "transition did not finish")
+
+
+# Compare equal-sized groups, so a short discovery on one branch is fine.
+func check_rise(before: Vector3i, after: Vector3i, where: String) -> void:
+	check(after.x > before.x, "board area stalled " + where)
+	check(after.y > before.y, "playable terrain stalled " + where)
+	check(after.z > before.z, "solution length stalled " + where)
+
+
+func check_progression_curve() -> void:
+	var chart: Array[Dictionary] = []
+	for island: int in GameData.CHAPTERS:
+		for local in GameData.PER_ISLAND:
+			chart.append(GameData.get_level(island * GameData.PER_ISLAND + local))
+	for idx in GameData.voyage_ids:
+		chart.append(GameData.moonrise[str(idx)])
+
+	var previous_island := Vector3i.ZERO
+	for start in range(0, chart.size(), GameData.PER_ISLAND):
+		var island_total := Vector3i.ZERO
+		var previous_group := Vector3i.ZERO
+		var longest := 0
+		for offset in range(start, start + GameData.PER_ISLAND, 3):
+			var group := Vector3i.ZERO
+			for i in range(offset, offset + 3):
+				var level := chart[i]
+				var area: int = String(level.map[0]).length() * level.map.size()
+				var terrain := "".join(level.map) + "".join(level.get("inside", []))
+				var steps := String(level.solution).length()
+				check(area < 128, "board exceeds cell encoding L%d" % (i + 1))
+				group += Vector3i(area, terrain.replace("#", "").length(), steps)
+				longest = maxi(longest, steps)
+			check_rise(previous_group, group, "at L%d–%d" % [offset + 1, offset + 3])
+			previous_group = group
+			island_total += group
+		var last := start + GameData.PER_ISLAND
+		check(String(chart[last - 1].solution).length() == longest, "short finale L%d" % last)
+		check_rise(previous_island, island_total, "on island starting at L%d" % (start + 1))
+		previous_island = island_total
+
+
+# Public map IDs are consecutive. Save keys continue to use the internal
+# board ID, including the two main-story chapters whose order was swapped.
+func check_voyage_data() -> void:
+	GameData.prepare_rescues()
+	check(GameData.CHART_ORDER == GameData.CHAPTERS + [9, 10, 11], "locked islands hidden on a fresh chart")
+	check(GameData.moonrise.size() == 27 and GameData.voyage_ids.size() == 27, "voyage size")
+	check(GameData.trail_stops.size() == 108 and GameData.trail_cells.size() == 12, "missing island trails")
+	check(not GameData.is_valid_stop(-1) and not GameData.is_valid_stop(108), "out-of-bounds chart stop")
+	var sources := [5, 6, 21, 16, 20, 24, 17, 18, 7, 29, 34, 47, 42, 37, 50, 38, 35, 52,
+			55, 59, 75, 66, 70, 76, 78, 61, 65]
+	var crossings := 0
+	for offset in GameData.voyage_ids.size():
+		var idx := GameData.voyage_ids[offset]
+		var key := str(idx)
+		var stop := 81 + offset
+		var island := floori(float(stop) / GameData.PER_ISLAND)
+		check(GameData.level_number(idx) == sources[offset] and GameData.chart_index(idx, false) == idx,
+				"board ID moved at L%d" % (stop + 1))
+		check(GameData.chart_index(idx, true) == stop and GameData.level_number(stop) == stop + 1
+				and GameData.island_for(stop) == island and GameData.island_number(island) == island + 1, "voyage numbering " + key)
+		check(GameData.trail_cells[island].get(GameData.trail_stops[stop]) == stop, "missing voyage lamp " + key)
+		check(not GameData.is_valid_level(stop) and not GameData.is_level_unlocked(stop)
+				and not GameData.can_play(idx, true), "early voyage access " + key)
+		var side: Dictionary = GameData.moonrise[key]
+		check(side.id == idx and side.island == GameData.get_level(idx).island, "incompatible legacy board " + key)
+		var rescue: Dictionary = GameData._rescues.get("+" + key, {})
+		check(rescue.get("layout") == GameData.Store.signature(side), "stale voyage rescue " + key)
+		var board := PuzzleEngine.initial(side)
+		var spin := board
+		for turn in 4:
+			spin = PuzzleEngine.command_for(spin, "E").state
+			check(PuzzleEngine.remaining(spin) == PuzzleEngine.remaining(board), "free opening quench L%d" % (stop + 1))
+		var old := board
+		var crossed := false
+		for command in String(GameData.get_level(idx).solution):
+			var try_old := PuzzleEngine.command_for(old, command)
+			if try_old.has("state"):
+				old = try_old.state
+			check(PuzzleEngine.remaining(old) > 0, "main route still wins " + key)
+		for command in String(side.solution):
+			check(PuzzleEngine.remaining(board) > 0, "extra input after win " + key)
+			check(command not in String(rescue.get("moves", {}).get(PuzzleEngine.position_key(board), "")), "false rescue " + key)
+			var action := PuzzleEngine.command_for(board, command)
+			if not action.has("state"):
+				check(false, "illegal voyage solution " + key)
+				break
+			board = action.state
+			crossed = crossed or board.worlds[0].p in board.worlds[0].gaps
+		check(PuzzleEngine.remaining(board) == 0, "unsolved voyage " + key)
+		if crossed:
+			crossings += 1
+	var original_lang: String = GameData.prefs.lang
+	for lang: String in GameData.Store.LANGUAGE_NAMES:
+		GameData.prefs.lang = lang
+		var names := {}
+		for island in range(9, 12):
+			var name_text := GameData.island_name(island)
+			check(not name_text.is_empty() and not names.has(name_text), "missing island name " + lang)
+			names[name_text] = true
+			var reason := GameData.island_lock_reason(island)
+			check(not reason.is_empty() and reason == GameData.level_lock_reason(island * 9), "missing island lock " + lang)
+			check(reason.contains("81" if island == 9 else GameData.island_name(island - 1)), "wrong island lock " + lang)
+		for idx in GameData.voyage_ids:
+			var title := GameData.level_name(GameData.chart_index(idx, true))
+			check(not title.is_empty() and not names.has(title) and title != GameData.level_name(idx), "duplicate voyage title " + lang)
+			names[title] = true
+			check(GameData.moonrise[str(idx)].get("nudge_" + lang, "").length() > 4, "missing question %d %s" % [idx, lang])
+	GameData.prefs.lang = original_lang
+	print("VOYAGE: ", GameData.moonrise.size(), " routes, ", crossings, " use a bridge")
+
+
+func check_voyage_gates() -> void:
+	GameData.store.directory = "user://qa-crossing-%d/" % Time.get_ticks_usec()
+	GameData.load_save()
+	# The ending is available before every main-story lantern is collected.
+	seed_lights(54, [18, 9, 10, 27, 36, 45, 48, 54, 63])
+	for trial in range(TRIAL_START, TRIAL_START + 4):
+		GameData.prefs.record[str(trial)] = true
+	check(GameData.is_level_unlocked(FINAL) and not GameData.is_island_unlocked(9), "opening the finale started a voyage")
+	GameData.record_win(FINAL, 1)
+	GameData.mark_story_seen("ending")
+	check(GameData.cleared_count() == 59 and GameData.is_island_unlocked(9), "first island requires a perfect campaign")
+	for origin: int in [9, 10]:
+		for stop in range(81, 108):
+			var accessible := stop < (origin + 1) * GameData.PER_ISLAND
+			check(GameData.is_level_unlocked(stop) == accessible, "incorrect opening access L%d" % (stop + 1))
+		var prior: Dictionary = GameData.prefs.session.get("moons", {}).duplicate()
+		for mask in 512:
+			var wins := prior.duplicate()
+			for local in 9:
+				if mask & (1 << local):
+					wins[str(GameData.voyage_ids[(origin - 9) * 9 + local])] = true
+			GameData.prefs.session["moons"] = wins
+			var count := wins.size() - prior.size()
+			check(GameData.island_cleared_count(origin) == count and GameData.is_island_unlocked(origin + 1) == (count >= 3),
+					"three-light crossing after island %d, mask %d" % [origin + 1, mask])
+		# Start the next check with only three non-adjacent wins.
+		for local in [2, 4, 7]:
+			prior[str(GameData.voyage_ids[(origin - 9) * 9 + local])] = true
+		GameData.prefs.session["moons"] = prior
+	for stop in range(81, 108):
+		var idx := GameData.voyage_ids[stop - 81]
+		check(GameData.is_level_unlocked(stop) and GameData.can_play(idx, true), "unfinished shore blocked L%d" % (stop + 1))
+	# L104 has an inaccessible main-story counterpart. An offshore win must
+	# count on this shore alone, even when the player has skipped that fork.
+	check(not GameData.is_level_unlocked(69), "skipped main fork setup")
+	GameData.change_board(69, true)
+	GameData.save_session(69, [])
+	GameData.load_save()
+	check(GameData.moon_idx == 69 and GameData.resume_level() == 69 and not GameData.is_level_unlocked(69), "offshore stop opened main fork")
+	GameData.record_win(69, 1)
+	GameData.load_save()
+	check(GameData.is_cleared(103) and GameData.moon_total() == 7 and not GameData.is_level_unlocked(69)
+			and GameData.cleared_count() == 59, "offshore victory lost or awarded main access")
+
+
+func check_replay(stop: int) -> void:
+	var snapshot: Dictionary = game.state.duplicate(true)
+	var records: Dictionary = GameData.prefs.duplicate(true)
+	check(game.hud.btn_hint.is_visible_in_tree() and not game.hud.btn_hint.disabled, "hidden developer replay %d" % stop)
+	if stop % 2 == 0:
+		press(KEY_H)
+	else:
+		press_pad(JOY_BUTTON_Y)
+	check(game._demo_active and not game.modals.is_open(), "missing replay %d" % stop)
+	check(game._demo_keys == GameData.play_board(game.level_idx).solution, "wrong replay %d" % stop)
+	check(not game.hud.btn_hint.visible, "replay prompt during playback %d" % stop)
+	if stop == 0:
+		press(KEY_SPACE)
+		game._process(1.0)
+		check(game._demo_paused and not game._busy, "pause")
+		press(KEY_SPACE)
+		game._process(1.0)
+		press(KEY_R)
+		check(game._demo_active and game.state == snapshot and not game._busy, "rewind")
+	var complete := false
+	for tick in 1200:
+		game._process(0.11)
+		game.camera_rig._process(0.11)
+		complete = complete or (game.is_win and PuzzleEngine.remaining(game.state) == 0)
+		if not game._demo_active:
+			break
+	check(complete and not game._demo_active and not game.is_win, "incomplete replay %d" % (stop + 1))
+	check(game.state == snapshot and game.history.is_empty() and GameData.prefs == records, "replay side effects %d" % stop)
+
+
+func check_developer_voyage() -> void:
+	var lamps := GameData.cleared_count()
+	for idx in GameData.levels.size():
+		check(GameData.moon_open(idx) == GameData.moonrise.has(str(idx)), "developer voyage access %d" % idx)
+	for stop in range(81, 108):
+		var idx := GameData.voyage_ids[stop - 81]
+		var side: Dictionary = GameData.moonrise[str(idx)]
+		game._open_chart(stop, true)
+		var chart: IslandMapCanvas = game.picker.island_canvas
+		chart._process(1.0)
+		check(chart.station_level() == stop and chart.station_title().contains(GameData.level_name(stop)), "wrong station %d" % stop)
+		var landing: Dictionary = game.picker.snapshot()
+		game.picker.go_back()
+		game.picker.restore_position(game.picker.snapshot())
+		game.picker.return_to_island()
+		chart._process(1.0)
+		check(game.picker.snapshot() == landing, "lost voyage stop on chart round trip %d" % stop)
+		if stop % 2 == 0:
+			press(KEY_ENTER)
+		else:
+			press_pad(JOY_BUTTON_A)
+		_settle_board()
+		if game.picker.visible or GameData.moon_idx != idx or game.state != PuzzleEngine.initial(side):
+			check(false, "developer opened wrong board %d" % stop)
+			return
+		check(GameData.puzzle_label(idx) == str(stop + 1) and GameData.level_nudge(idx) == side["nudge_" + GameData.prefs.lang],
+				"main label or clue on voyage %d" % stop)
+		check_replay(stop)
+		if stop == 81:
+			for command in String(side.solution):
+				game.execute_world_key(command)
+				_settle_board()
+			check(GameData.moon_solved(idx) and not GameData.is_cleared(idx), "developer victory lit main lantern")
+			check(game.picker.visible and game.picker.station_level() == stop, "developer lost solved stop")
+		await get_tree().process_frame
+	check(GameData.moon_total() == 1 and GameData.cleared_count() == lamps, "developer voyage changed lanterns")
+
+
+# Legacy saves use +id for a parked log, far=true for the active log and
+# chart.moon for an old islet. Exercise each source of passage independently.
+func check_voyage_migration() -> void:
+	var idx := 69
+	var side: Dictionary = GameData.moonrise[str(idx)]
+	var moves := String(side.solution).left(3)
+	var logbook := {"level": idx, "layout": GameData.Store.signature(side), "moves": moves}
+	var expected: Dictionary = PuzzleEngine.replay(side, moves).state
+	var active := logbook.duplicate()
+	active["far"] = true
+	var cases := [
+		[active, idx, 11],
+		[{"parked": {"+69": logbook}}, 0, 11],
+		[{"moons": {"28": true}}, 0, 10],
+		[{"chart": {"level": 5, "x": 1, "y": 2, "zoom": true, "moon": true}}, 5, 9],
+		[{"chart": {"level": 0, "home": 28, "x": -2, "y": 1, "zoom": false, "moon": true}}, 0, 10],
+	]
+	for fixture: Array in cases:
+		GameData.store.directory = "user://qa-old-voyage-%d/" % Time.get_ticks_usec()
+		GameData.load_save()
+		var session: Dictionary = fixture[0]
+		var last: int = fixture[2]
+		GameData.prefs.started = true
+		GameData.prefs.level = fixture[1]
+		GameData.prefs.session = session.duplicate(true)
+		GameData.save_progress()
+		for attempt in 2:
+			GameData.load_save()
+			for island in range(9, 12):
+				check(GameData.is_island_unlocked(island) == (island <= last), "lost or excessive old passage %d" % last)
+			check(not GameData.save_failed and GameData.cleared_count() == 0 and not GameData.is_cleared(FINAL),
+					"migration fabricated a main win")
+			if session.has("far"):
+				var restored := GameData.restore_session(idx)
+				check(GameData.moon_idx == idx and GameData.resume_level() == idx and GameData.prefs.session.get("far") == true
+						and restored.get("state") == expected and restored.get("history", []).size() == 3, "lost live voyage")
+			elif session.has("parked"):
+				check(GameData.change_board(idx, true).is_empty(), "legacy parked voyage should start fresh")
+				GameData.change_board(0)
+			elif session.has("moons"):
+				check(GameData.moon_solved(28) and GameData.is_cleared(90) and GameData.moon_total() == 1, "lost legacy win")
+			else:
+				var chart := GameData.saved_chart(GameData.prefs)
+				var home := 82 if session.chart.zoom else 90
+				check(chart.get("level") == (home if session.chart.zoom else 0) and chart.get("home", home) == home
+						and not chart.has("moon") and Vector2i(chart.x, chart.y) == GameData.trail_stops[home],
+						"old chart lost its selected island or home")
+			check(GameData.switch_slot(1, true) and not GameData.is_island_unlocked(9) and GameData.moon_total() == 0,
+					"old passage copied to a new slot")
+			check(GameData.switch_slot(0, false) and GameData.is_island_unlocked(last), "lost dormant voyage")
+		GameData.change_board(0)
+		GameData.save_session(0, [])
+		GameData.load_save()
+		check(GameData.is_island_unlocked(last), "passage lost after visiting another puzzle")
+
+
+func check_voyage_sessions() -> void:
+	GameData.store.directory = "user://qa-voyage-boards-%d/" % Time.get_ticks_usec()
+	GameData.load_save()
+	game.start_level(0)
+	game._open_chart(0, false)
+	var chart: IslandMapCanvas = game.picker.island_canvas
+	chart._process(1.0)
+	for island in range(1, 12):
+		chart.island_clicked.emit(island)
+		var reason := GameData.island_lock_reason(island)
+		check(not reason.is_empty() and game.picker.island_id == island and chart.accessibility_name.contains(reason)
+				and not game.picker.is_zoomed() and not game.transition.visible, "locked island preview %d" % island)
+	game._request_level(5, true)
+	check(not game.transition.visible and GameData.moon_idx == -1, "locked voyage shortcut")
+	# Two boards with internal ID 5 keep independent layouts and undo logs.
+	for idx in 81:
+		GameData.prefs.record[str(idx)] = true
+	GameData.mark_story_seen("ending")
+	game.start_level(5)
+	game.execute_world_key("Q")
+	_settle_board()
+	var original: Dictionary = game.state.duplicate(true)
+	game._open_chart(82, true)
+	chart._process(1.0)
+	press(KEY_ENTER)
+	_settle_board()
+	check(GameData.moon_idx == 5 and game.state == PuzzleEngine.initial(GameData.moonrise["5"]), "wrong L83 layout")
+	for command in "DRUU":
+		game.execute_world_key(command)
+		_settle_board()
+	check(GameData.rescue_distance(5, game.history) == 1, "missing rewind across a proved loss")
+	var side_state: Dictionary = game.state.duplicate(true)
+	GameData.load_save()
+	game._resume_journey()
+	var summary: Dictionary = GameData.slot_summaries()[0]
+	check(GameData.moon_idx == 5 and summary.far and summary.level == 5 and GameData.prefs.session.get("far") == true,
+			"lost offshore identity on reload")
+	check(game.state == side_state and game.history.size() == 4, "lost offshore checkpoint")
+	game._handle_action("levels")
+	check(game.picker.station_level() == 82, "L from L83 missed its island")
+	game._request_level(5)
+	_settle_board()
+	check(game.state == PuzzleEngine.initial(GameData.get_level(5)) and game.history.is_empty()
+			and not GameData.has_parked_game(5, true), "entering main board after offshore did not start fresh")
+	game._handle_action("levels")
+	check(game.picker.station_level() == 5, "L from L06 missed its island")
+	game._request_level(5, true)
+	_settle_board()
+	check(game.state == PuzzleEngine.initial(GameData.moonrise["5"]) and game.history.is_empty()
+			and not GameData.has_parked_game(5), "entering offshore board after detour did not start fresh")
+	game._restart_level()
+	_settle_board()
+	for command in String(GameData.play_board(5).solution):
+		game.execute_world_key(command)
+		_settle_board()
+	check(GameData.moon_total() == 1 and GameData.is_cleared(82) and GameData.cleared_count() == 81,
+			"voyage changed main progression")
+	game._save_before_quit()
+	GameData.load_save()
+	game._resume_journey()
+	check(game.picker.visible and game.picker.station_level() == 82, "lost solved L83 landing")
+	summary = GameData.slot_summaries()[0]
+	check(summary.far and summary.level == 5, "L83 landing lost its slot label")
+	check(GameData.switch_slot(1, true) and GameData.moon_total() == 0, "voyage copied into a fresh slot")
+	check(GameData.switch_slot(0, false) and GameData.moon_total() == 1, "voyage lost on return")
+	check(not GameData.has_parked_game(5), "stale parked main board remained")
 
 
 func _ready() -> void:
@@ -643,6 +1018,8 @@ func _ready() -> void:
 		check(GameData.is_level_unlocked(i) == (i == 0), "new profile access %d" % i)
 	var slide := StageTransition.new()
 	add_child(slide)
+	check_voyage_data()
+	check_progression_curve()
 	check_trails()
 	check_island_gates()
 	check_landings(slide)
@@ -651,6 +1028,8 @@ func _ready() -> void:
 	check_mirrorbloom_migration()
 	check_chapter_migration()
 	check_trail_migration()
+	check_voyage_gates()
+	check_voyage_migration()
 	check_story_slots()
 	check_last_lamp()
 	check_interrupted_ending()
@@ -705,39 +1084,16 @@ func _ready() -> void:
 	check(game.is_win and GameData.store.read(GameData.Store.PROGRESS) == profile, "test play leaked a win")
 	for i in GameData.levels.size():
 		game.start_level(i)
-		var snapshot: Dictionary = game.state.duplicate(true)
-		var records: Dictionary = GameData.prefs.duplicate(true)
-		check(game.hud.btn_hint.is_visible_in_tree() and not game.hud.btn_hint.disabled, "hidden developer replay %d" % i)
-		if i % 2 == 0:
-			press(KEY_H)
-		else:
-			press_pad(JOY_BUTTON_Y)
-		check(game._demo_active and not game.modals.is_open(), "missing replay %d" % i)
-		check(not game.hud.btn_hint.visible, "replay prompt during playback %d" % i)
-		if i == 0:
-			press(KEY_SPACE)
-			game._process(1.0)
-			check(game._demo_paused and not game._busy, "pause")
-			press(KEY_SPACE)
-			game._process(1.0)
-			press(KEY_R)
-			check(game._demo_active and game.state == snapshot and not game._busy, "rewind")
-		var complete := false
-		for tick in 1200:
-			game._process(0.11)
-			game.camera_rig._process(0.11)
-			complete = complete or (game.is_win and PuzzleEngine.remaining(game.state) == 0)
-			if not game._demo_active:
-				break
-		check(complete and not game._demo_active and not game.is_win, "incomplete replay %d" % (i + 1))
-		check(game.state == snapshot and game.history.is_empty() and GameData.prefs == records, "replay side effects %d" % i)
+		check_replay(i)
 		await get_tree().process_frame
+	await check_developer_voyage()
 	press(KEY_ESCAPE)
 	check(button("developer") == null, "developer button exposed")
 	for b: JoyButton in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER]:
 		press_pad(b)
 	check(game.modals.current_modal == "pause" and game.modals._focused_name() == "close", "developer toggle left pause")
 	check(not GameData.developer_mode and not GameData.is_level_unlocked(FINAL), "lock restoration")
+	check(GameData.moon_idx == -1 and GameData.moon_total() == 0 and not GameData.moon_open(4), "developer voyage leaked into normal play")
 	check(not game.title_screen.active and game.hud.visible, "normal board not restored")
 	game.modals.close_modal()
 	check(game.state == prior and game.history.size() == 1, "normal game restoration")
@@ -766,6 +1122,7 @@ func _ready() -> void:
 			var second := GameData.level_hint(i)
 			check(first != second and first.length() > 5 and second.length() > 5, "duplicate or missing clue")
 	check_suspended_boards()
+	check_voyage_sessions()
 	GameData.prefs.record = {}
 	for pair: Array in [[20, 5], [21, 7], [23, 6], [30, 9], [38, 11], [50, 31]]:
 		check(GameData.missed_lesson(pair[0]) == GameData.level_cue(pair[1]), "skipped a lesson")
@@ -774,7 +1131,7 @@ func _ready() -> void:
 	game.queue_free()
 	GameData.store = store
 	GameData.prefs = previous
-	print("Checked island branches, 3328 finale combinations, 81 replays, localized level data and saved progress.")
+	print("Checked island branches, 3328 finale and 1024 crossing combinations, 108 replays, localized level data and saved progress.")
 	if failed == 0:
 		print("CAMPAIGN CHECK PASSED")
 	get_tree().quit(1 if failed else 0)

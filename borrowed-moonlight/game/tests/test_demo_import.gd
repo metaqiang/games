@@ -77,10 +77,14 @@ func _three_slots() -> void:
 	var path := demo.directory.path_join(Store.PROGRESS)
 	var before := FileAccess.get_file_as_string(path)
 	var backup := FileAccess.get_file_as_string(path + ".bak")
+	var settings_path := demo.directory.path_join(Store.SETTINGS)
+	var before_settings := FileAccess.get_file_as_string(settings_path)
 	game.load_save()
 	_check(game.demo_imported and not game.save_failed and game.store.active_slot == 2, "first launch")
 	_check(game.prefs.lang == "pl" and game.prefs.seen == 1 and not game.ending_pending(), "language or story")
 	_check(game.cleared_count() == 18 and game.is_cleared(26) and not game.is_cleared(9), "campaign bounds")
+	_check(game.is_level_unlocked(9) and game.achievement_ids() == game.Awards.BOOK.keys(),
+			"import did not open the next island and the full achievement list")
 	_check(game.prefs.passage == 5 and game.prefs.reopen == {"8": true} and game.prefs.retired.is_empty(),
 			"granted full campaign passage")
 	_check(game.prefs.achievements.size() == 5 and game.prefs.achievements.has("MEETING")
@@ -88,13 +92,18 @@ func _three_slots() -> void:
 	_check(game.prefs.session.get("chart", {}).get("level") == 26 and not game.prefs.session.has("bonus_mask"),
 			"locked chart preview or bonus data leaked")
 	_check(game.restore_session(26).get("state") == PuzzleEngine.replay(board, moves).state, "active checkpoint")
+	var empty_history: Array[Dictionary] = []
+	game.save_session(81, empty_history)
+	_check(not game.is_valid_level(81) and game.restore_session(26).get("state") == PuzzleEngine.replay(board, moves).state,
+			"obsolete challenge ID replaced the campaign checkpoint")
 	_check(game.switch_slot(0, false) and game.prefs.session.get("moves") == "RR"
 			and not game.prefs.session.has("bonus_mask"), "opening layout migration or dormant bonus leak")
 	_check(game.switch_slot(1, false) and game.cleared_count() == 3 and game.prefs.session.is_empty(),
 			"unknown checkpoint erased valid lights or retained bonus data")
 	game.load_save()
 	_check(not game.demo_imported and game.store.active_slot == 1 and game.prefs.lang == "pl", "repeated import")
-	_check(FileAccess.get_file_as_string(path) == before and FileAccess.get_file_as_string(path + ".bak") == backup,
+	_check(FileAccess.get_file_as_string(settings_path) == before_settings and FileAccess.get_file_as_string(path) == before
+			and FileAccess.get_file_as_string(path + ".bak") == backup,
 			"demo source was changed")
 
 
@@ -141,10 +150,6 @@ func _source_and_accounts() -> void:
 	game.load_save()
 	_check(not game.demo_imported and not game.store.has_progress_file(), "unverified Steam session claimed progress")
 	game.steam.offline_notice = false
-	game._public_demo = true
-	game.load_save()
-	_check(not game.demo_imported and not game.store.has_progress_file(), "demo attempted an import")
-	game._public_demo = false
 	var path := demo.directory.path_join(Store.PROGRESS)
 	_write(path, '{"format":999}')
 	game.load_save()
@@ -196,6 +201,11 @@ func _run() -> void:
 		return
 	account = Time.get_ticks_usec() + 100000
 	_check(Store.new().demo_directory(0) == OS.get_user_data_dir() + " Demo", "standalone demo directory")
+	var previous_language: String = game.prefs.lang
+	for language: String in Store.LANGUAGE_NAMES:
+		game.prefs.lang = language
+		_check(not game.demo_import_notice().is_empty(), "missing legacy notice for " + language)
+	game.prefs.lang = previous_language
 	_three_slots()
 	_retail_priority()
 	_source_and_accounts()

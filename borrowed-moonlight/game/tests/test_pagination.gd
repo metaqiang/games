@@ -292,7 +292,8 @@ func _check_controls() -> void:
 		_check(actions.has("clue") == (scene == "level"), "Clue outside a puzzle")
 		if scene == "level":
 			# Check a long clue and an opening observation in the live menu.
-			for idx: int in [0, 20, 21, 23, 30, 38, 50, 80]:
+			for idx: int in [0, 3, 20, 21, 23, 30, 38, 50, 80]:
+				menus.rescue_steps = 0 if idx == 0 else GameData.Store.MAX_MOVES
 				menus.open_modal("clue", idx)
 				await get_tree().process_frame
 				await get_tree().process_frame
@@ -307,8 +308,23 @@ func _check_controls() -> void:
 					_check_label(body)
 					_check(menus.card.get_global_rect().encloses(body.get_global_rect()), "Clue clipped")
 				_check(get_viewport().get_visible_rect().encloses(menus.card.get_global_rect()), "Clue panel clipped")
+				_check(menus._focused_name() == "back", "Opening a clue should never select rewind")
+				_check((menus.card.find_child("rescue", true, false) != null) == (idx != 0), "Conditional rewind missing")
+				if idx == 3:
+					var deeper := menus.card.find_child("deeper", true, false) as Button
+					_check(deeper != null, "L4 second clue missing")
+					if deeper:
+						deeper.pressed.emit()
+						await get_tree().process_frame
+						await get_tree().process_frame
+						body = menus.card.find_child("ClueText", true, false) as Label
+						_check(body.text == GameData.level_hint(3) and body.text != GameData.level_nudge(3), "L4 repeated first clue")
+						_check_label(body)
+						_check(get_viewport().get_visible_rect().encloses(menus.card.get_global_rect()), "L4 detailed clue clipped")
+						_check(menus._focused_name() == "back", "L4 clue selected rewind")
 				menus.go_back()
 				_check(menus._focused_name() == "clue", "Clue lost focus")
+			menus.rescue_steps = 0
 		_check(not actions.has("developer"), "wrong developer row")
 		_check(actions.size() <= 11 and shortcuts.has("achievements"), "pause list or shortcut mismatch")
 		for category: String in ["graphics", "sound", "keyboard", "gamepad", "language", "quit"]:

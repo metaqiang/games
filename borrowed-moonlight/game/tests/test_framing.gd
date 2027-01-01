@@ -5,9 +5,9 @@ extends Node
 
 const SAMPLES := [
 	# Window, actual high-resolution board, reduced-resolution board.
-	[Vector2i(1280, 720), Vector2i(1280, 720), Vector2i(1280, 720)],
-	[Vector2i(1600, 1000), Vector2i(1600, 1000), Vector2i(1214, 759)],
-	[Vector2i(2520, 1080), Vector2i(2520, 1080), Vector2i(1466, 628)],
+	[Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1280, 720)],
+	[Vector2i(1600, 1000), Vector2i(2400, 1500), Vector2i(1214, 759)],
+	[Vector2i(2520, 1080), Vector2i(2933, 1257), Vector2i(1466, 628)],
 	[Vector2i(3840, 2160), Vector2i(3840, 2160), Vector2i(1280, 720)]
 ]
 
@@ -54,19 +54,25 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check(get_window().title == "Borrowed Moonlight", "Unexpected window title: " + get_window().title)
 	print("Main window title: ", get_window().title)
-	_check(game.pixel_viewport.size == SAMPLES[0][1], "Default viewport must be 1280x720")
-	for i in GameData.levels.size():
-		game.start_level(i)
+	_check(game.pixel_viewport.size == SAMPLES[0][1], "Default viewport should supersample 720p")
+	_check_adapter_budget()
+	var total := GameData.levels.size() + GameData.voyage_ids.size()
+	for i in total:
+		var far := i >= GameData.levels.size()
+		var idx: int = GameData.voyage_ids[i - GameData.levels.size()] if far else i
+		GameData.change_board(idx, far)
+		game.start_level(idx)
 		_check_blossoms(i)
 		await get_tree().process_frame
 		await _measure_room(i, 0)
 		if game.state["worlds"].size() == 2:
 			_enter_courtyard(i)
 			await _measure_room(i, 1)
+	GameData.change_board(0)
 	GameData.developer_mode = false
 	GameData.prefs = prefs
 	GameData.save_progress()
-	_check(crossings > 0 and crossings == rooms - GameData.levels.size(), "Unverified courtyard hand-off")
+	_check(crossings > 0 and crossings == rooms - total, "Unverified courtyard hand-off")
 	_check(max_shift < 0.5, "Courtyard hand-off drift exceeds half a pixel")
 	print("Courtyard entries ", crossings, ", worst camera shift ", max_shift, " px")
 	print("Passage samples ", samples, ", worst reversal drift ", reverse_drift, " px")
@@ -75,6 +81,25 @@ func _ready() -> void:
 	print("Screen bounds ", minimum, " to ", maximum, ", max span / height ", coverage, ", height ", height_range)
 	print("FRAMING CHECK PASSED" if not failures else "FRAMING FAILURES: %d" % failures)
 	get_tree().quit(0 if not failures else 1)
+
+
+func _check_adapter_budget() -> void:
+	for name_tag in ["Intel(R) HD Graphics 530", "ANGLE (Intel, Intel HD 530, D3D11)"]:
+		_check(BiomeEnvironment.is_hd530(name_tag), "unrecognized adapter " + name_tag)
+	for name_tag in ["Intel UHD Graphics 630", "Intel HD Graphics 5300", "GeForce GT 530", ""]:
+		_check(not BiomeEnvironment.is_hd530(name_tag), "wrong adapter cap " + name_tag)
+	get_window().size = Vector2i(3840, 2160)
+	for high in [true, false]:
+		GameData.prefs.graphics_high = high
+		game._size_board(true)
+		var expected := Vector2i(1920, 1080) if high else Vector2i(1280, 720)
+		_check(game.pixel_viewport.size == expected, "integrated GPU board budget")
+		_check(game.pixel_container.material == null and not game._wave.get_shader_parameter("edge_focus"),
+				"Integrated GPU must keep the direct blit")
+		_check(game.pixel_viewport.msaa_3d == Viewport.MSAA_2X, "integrated GPU AA")
+	GameData.prefs.graphics_high = true
+	get_window().size = SAMPLES[0][0]
+	game._sync_sampling()
 
 
 # Inspect the indexed render data used by the shader. Godot triangles face
@@ -436,7 +461,7 @@ func _entry_path(initial: Dictionary, solution: String) -> String:
 
 func _enter_courtyard(i: int) -> void:
 	var before: Dictionary = game.state
-	for key in _entry_path(before, GameData.get_level(i)["solution"]):
+	for key in _entry_path(before, GameData.play_board(game.level_idx)["solution"]):
 		var op := PuzzleEngine.command_for(before, key)
 		if op.has("error"):
 			break
@@ -501,7 +526,7 @@ func _check_shore(room: Dictionary) -> void:
 
 
 # Check the actual articulated silhouette. A centre point still passed
-# when only the keeper's feet were in frame on the north pier.
+# when only the plinth was in frame on the north pier.
 func _check_keeper(label: String, size: Vector2) -> void:
 	var cam: Camera3D = game.camera_rig.camera
 	var watch: Node3D = game.lagoon._watch
@@ -553,14 +578,14 @@ func _measure_room(i: int, layer: int) -> void:
 			_check(size == sample[mode], "%s: viewport %s, expected %s" % [label, size, sample[mode]])
 			for turn in 4:
 				game.camera_rig.snap_to_board(turn)
-				if layer == 0 and turn == 0 and mode == 1 and size.x <= 1600:
+				if layer == 0 and turn == 0 and mode == 1 and sample[0].x <= 1600:
 					_check_keeper(label, Vector2(size))
 				var ray: Vector3 = -game.biome_env.moon_light.global_basis.z
 				var camera_space: Vector3 = game.camera_rig.camera.global_basis.inverse() * ray
 				_check(camera_space.y < -0.87 and absf(camera_space.x) < 0.24, "Sun drifted away from the top")
 				_check(is_equal_approx(Vector2(ray.x, ray.z).length(), -ray.y), "Shadow should travel one cell per layer")
 				_project(label + " turn %d %s" % [turn, size], board, points, room, Vector2(size))
-				if GameData.lesson_for(i) >= 0:
+				if GameData.moon_idx < 0 and GameData.lesson_for(i) >= 0:
 					_check_lesson_placement(board, room, label + " turn %d %s" % [turn, size])
 
 

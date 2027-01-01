@@ -8,7 +8,7 @@ const EXTRA_MOVES := 3
 # Push the low court to an off-route position and check the square beyond it.
 # Each entry gives board-local input, the light source and the exposed floor.
 const OVER_RIM := {
-	12: ["RUULDDRRUUR", 3, 17]
+	12: ["RUULDDURURR", 3, 17]
 }
 
 # Keep the original off-route low-wall captures when their puzzles change.
@@ -234,18 +234,18 @@ func _court_18(level: Dictionary) -> void:
 	var walk := "RURULLRDDDDDDDLULLURUQ"
 	var shot: Dictionary = Rules.replay(level, walk).state
 	var m: Dictionary = shot.worlds[0]
-	_check(m.b == 31 and m.gold == 33 and m.p == 28 and shot.view == 3, "screenshot setup")
-	_check(_preview(shot).spots.has(Vector2i(31, 34)), "light ended over the low rim")
+	_check(m.b == 45 and m.gold == 47 and m.p == 40 and shot.view == 3, "screenshot setup")
+	_check(_preview(shot).spots.has(Vector2i(45, 48)), "light ended over the low rim")
 	var stop: Dictionary = Rules.replay(level, walk + "DDRRDR").state
 	var centre := Rules.window_rays(stop)
-	_check(stop.worlds[0].gold == 34 and centre.size() == 1 and centre[0].dst == 7
-			and Rules.remaining(stop) == 9, "occupied side door changed the empty centre")
+	_check(stop.worlds[0].gold == 48 and centre.size() == 1 and centre[0].dst == 7
+			and Rules.remaining(stop) == 10, "occupied side door changed the empty centre")
 	var ready: Dictionary = Rules.replay(level, "RURULLRDDDDDDDQ").state
 	var push := Rules.command_for(ready, "R")
 	_push(ready, push, _preview(ready), "RURULLRDDDDDDDQ/R")
 	var gates := Rules.window_rays(push.state)
-	_check(gates.size() == 1 and gates[0].src == 31 and gates[0].dst == 7
-			and Rules.remaining(push.state) == 3, "water missed occupied centre")
+	_check(gates.size() == 1 and gates[0].src == 45 and gates[0].dst == 7
+			and Rules.remaining(push.state) == 4, "water missed occupied centre")
 
 
 # Facing the flipped board, pressing right moves the fire left in world

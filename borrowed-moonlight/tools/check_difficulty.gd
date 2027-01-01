@@ -14,6 +14,9 @@ var failures := 0
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	var far := args.has("--moonrise")
+	if far:
+		args.remove_at(args.find("--moonrise"))
 	var source := args[0] if not args.is_empty() else "res://data/levels.json"
 	var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(source))
 	var levels: Array = book.levels
@@ -37,6 +40,8 @@ func _initialize() -> void:
 		if seen.has(board):
 			_fail(i + 1, "Repeated geometry from L%d" % seen[board])
 		seen[board] = i + 1
+		if far:
+			continue
 
 		# Compare groups of three. A branch may offer a shorter spatial
 		# puzzle, and the fourth lesson removes walking to isolate height.
@@ -66,12 +71,33 @@ func _initialize() -> void:
 			_fail(i + 1, "The first rotation lesson must actually require turning")
 		if i == 7:
 			_check_parallel_circuits(level)
+		if i == 25:
+			_check_recovery(level, "RU", "RUQQLULDLDRRQQ")
+			_check_recovery(level, "REEU", "RULULDLDRRQQ")
+		if i == 26:
+			var bridge := Rules.replay(level, "R")
+			if bridge.has("error") or Rules.remaining(bridge.state) != 2 or bridge.state.worlds[0].bridge < 0:
+				_fail(i + 1, "First push must put out one flame and open the return bridge")
+			_check_recovery(level, "RDDRRRURURRUL", "DDLLDDRULLLLUURQ")
+		if i == 50:
+			_check_recovery(level, "RQU", "RRURLULLQDDRDLDLUU")
 		if i + 1 in [6, 23, 48]:
 			if _can_skip(level, "blue"):
 				_fail(i + 1, "A shortest route can bypass the crystal slide")
 		if i + 1 in [7, 21, 23, 24, 27, 41, 47, 53, 57, 61, 63] and _can_skip(level, "red"):
 			_fail(i + 1, "A shortest route can bypass the fire slide")
 		_probe(level)
+	if far:
+		var pairs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moonrise.json"))
+		var voyage: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/voyage.json"))
+		for offset: int in voyage.ids.size():
+			var key := str(int(voyage.ids[offset]))
+			var board := _geometry(pairs[key])
+			var number := levels.size() + offset + 1
+			if seen.has(board):
+				_fail(number, "Outer island repeats another geometry")
+			seen[board] = number
+			_probe(pairs[key], number)
 	if failures == 0:
 		print("DIFFICULTY CHECK PASSED")
 	quit(1 if failures else 0)
@@ -91,11 +117,15 @@ func _check_parallel_circuits(level: Dictionary) -> void:
 		"ULLLD": "URRRULLLLLLDDRDDRQULULUURRRRDDDLE",
 	}
 	for approach: String in detours:
-		var opening := Rules.replay(level, approach)
-		var finish := Rules.replay(level, approach + String(detours[approach]))
-		if opening.has("error") or Rules.remaining(opening.state) == 0 \
-				or finish.has("error") or Rules.remaining(finish.state) != 0:
-			_fail(8, "Lost the recovery after " + approach)
+		_check_recovery(level, approach, detours[approach])
+
+
+func _check_recovery(level: Dictionary, approach: String, continuation: String) -> void:
+	var opening := Rules.replay(level, approach)
+	var finish := Rules.replay(level, approach + continuation)
+	if opening.has("error") or Rules.remaining(opening.state) == 0 \
+			or finish.has("error") or Rules.remaining(finish.state) != 0:
+		_fail(int(level.id) + 1, "Lost the recovery after " + approach)
 
 
 # Compare each pair of boards under the eight rotations/reflections of the
@@ -129,6 +159,9 @@ func _mechanics(op: Dictionary, before: Dictionary, used: Dictionary) -> void:
 	used[op.type] = true
 	if op.moves.size() >= 2:
 		used["row"] = true
+		if op.moves.any(func(move: Dictionary) -> bool: return move.kind == "red") \
+				and op.moves.any(func(move: Dictionary) -> bool: return move.kind == "blue"):
+			used["joint_push"] = true
 	if op.get("ferry", false):
 		used["ride"] = true
 	if op.state.worlds[0].gaps.has(op.state.worlds[0].p):
@@ -153,12 +186,19 @@ func _mechanics(op: Dictionary, before: Dictionary, used: Dictionary) -> void:
 		if int(move.get("glide", 0)) > 0:
 			used["glide"] = true
 			used["glide_" + String(move.kind)] = true
+			if move.kind == "red":
+				var lane := Vector3i(move.l, move.from, move.to)
+				if used.has(lane):
+					used["repeat_lane"] = true
+				used[lane] = true
 		if Rules.tile_height(before, move.l, move.from) > Rules.tile_height(before, move.tl, move.to):
 			used["drop"] = true
 	for frame: Dictionary in op.get("auto", {}).get("frames", []):
 		for wave: Dictionary in frame.waves:
 			if wave.get("special") == "memory" and wave.from != wave.to:
 				used["meet"] = true
+			if wave.get("special") == "window":
+				used["window"] = true
 			if wave.get("echo", false):
 				used["echo"] = true
 			if wave.get("mirror", false):
@@ -178,11 +218,22 @@ func _check_lesson(number: int, used: Dictionary) -> void:
 		25: ["bridge", "slide"], 26: ["drop", "glide"], 27: ["bridge", "glide_red"],
 		28: ["warp_blue"], 33: ["bridge", "warp_player"], 47: ["bridge", "glide_red"], 53: ["glide_red"],
 		56: ["push"], 57: ["glide_red", "warp_player", "warp_red"], 58: ["warp_player", "shadow_portal"],
-		59: ["warp_player", "warp_red"], 60: ["ride", "drop"], 65: ["bridge"],
-		37: ["mirror"], 38: ["unload", "mirror"], 39: ["load", "drive"], 40: ["drive", "warp_player"], 41: ["unload", "glide_red", "warp_player", "warp_red", "drive"], 42: ["drive"], 50: ["slide"], 45: ["warp_player", "glide_red", "unload"], 43: ["warp_gold", "mirror"], 44: ["warp_gold"],
+		59: ["warp_player", "warp_red"], 60: ["ride", "drop"], 65: ["bridge"], 67: ["bridge", "warp_blue"],
+		37: ["mirror"], 38: ["unload", "mirror"], 39: ["load", "drive", "bridge"], 40: ["drive", "warp_player"], 41: ["bridge", "unload", "glide_red", "warp_player", "warp_red", "drive"], 42: ["drive"], 50: ["slide"], 45: ["warp_player", "glide_red", "unload"], 43: ["warp_gold", "mirror"], 44: ["warp_gold"],
 		48: ["glide_blue"], 61: ["glide_red", "warp_player", "warp_red"], 63: ["glide_red"], 69: ["mirror"],
-		73: ["brake_blue"], 74: ["brake_blue"], 75: ["brake_red"], 76: ["ride", "glide_red"], 77: ["brake_blue", "enter"], 78: ["warp_red", "shadow_portal", "meet"], 79: ["mirror"],
-		80: ["blast"], 81: ["blast"]
+		73: ["brake_blue"], 74: ["brake_blue", "bridge", "warp_player"], 75: ["brake_red"], 76: ["ride", "glide_red"], 77: ["brake_blue", "enter"], 78: ["warp_red", "shadow_portal", "meet"], 79: ["mirror"],
+		80: ["blast"], 81: ["blast"],
+		# The voyage uses chart numbers here, independent of the shared save IDs.
+		82: ["row", "orbit"], 83: ["joint_push", "glide_blue"], 84: ["drive", "unload", "window"],
+		85: ["bridge", "orbit"], 86: ["drive", "window"], 87: ["drive", "unload"],
+		88: ["glide_blue", "orbit"], 89: ["bridge", "row", "glide_red"], 90: ["repeat_lane"],
+		91: ["warp_player", "bridge", "warp_red"], 92: ["warp_player", "warp_blue"],
+		93: ["bridge", "glide_red", "meet"], 94: ["drive", "window"], 95: ["mirror", "orbit"],
+		96: ["echo"], 97: ["glide_red", "mirror", "unload"], 98: ["warp_blue", "shadow_portal"],
+		99: ["meet"], 100: ["ride", "row"], 101: ["ride", "warp_red", "warp_player"],
+		102: ["echo", "row", "glide_blue"], 103: ["blast", "warp_red"], 104: ["blast", "glide_blue"],
+		105: ["ride", "glide_red"], 106: ["warp_red", "shadow_portal", "meet"],
+		107: ["ride", "glide_red", "warp_red"], 108: ["blast", "bridge", "orbit"]
 	}
 	if number == 3 and used.get("drop", false):
 		_fail(number, "Save the first drop for the next lesson")
@@ -199,7 +250,7 @@ func _check_lesson(number: int, used: Dictionary) -> void:
 		expected.append("ride")
 	if number >= 64 and number <= 72:
 		expected.append("blast")
-	if number >= 73:
+	if number >= 73 and number <= 81:
 		expected.append("glide")
 	for effect: String in expected:
 		if not used.has(effect):
@@ -246,8 +297,8 @@ func _can_skip(level: Dictionary, kind: String) -> bool:
 	return false
 
 
-func _probe(level: Dictionary) -> void:
-	var number := int(level.id) + 1
+func _probe(level: Dictionary, stop: int = 0) -> void:
+	var number := stop if stop > 0 else int(level.id) + 1
 	var used := {}
 	var start := Rules.initial(level)
 	var state := start
@@ -275,15 +326,17 @@ func _probe(level: Dictionary) -> void:
 	if Rules.remaining(state) > 0:
 		_fail(number, "Route left fires burning")
 	_check_lesson(number, used)
+	if stop > 0 and pushes < 1:
+		_fail(number, "Outer island can be solved without pushing")
 	if number == 3 and orbit_hits != [6, 3]:
 		_fail(number, "The two turns must quench six fires and then three")
 	# Movement always follows the rotating board on screen. Test that same
 	# mapping with a larger fixed sample instead of also simulating the
 	# retired fixed-board controls. Keep the original seed and thresholds.
-	_probe_inputs(start, number, seq, pushes, changes)
+	_probe_inputs(start, number, seq, pushes, changes, int(level.id) + 1)
 
 
-func _probe_inputs(start: Dictionary, number: int, seq: String, pushes: int, changes: int) -> void:
+func _probe_inputs(start: Dictionary, number: int, seq: String, pushes: int, changes: int, seed_id: int) -> void:
 	graph = {}
 	var patterns := 0
 	for k in Rules.GAME_KEYS:
@@ -295,7 +348,7 @@ func _probe_inputs(start: Dictionary, number: int, seq: String, pushes: int, cha
 			for n in Rules.GAME_KEYS:
 				if (k != m or k != n) and _wins(start, k + m + n):
 					patterns += 1
-	rng.seed = SEED + number
+	rng.seed = SEED + seed_id
 	var won := 0
 	for trial in SAMPLES:
 		if _wins(start, ""):

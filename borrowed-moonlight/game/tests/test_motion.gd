@@ -38,7 +38,7 @@ func sample_flow() -> void:
 		return
 	var wave: Dictionary = {}
 	for candidate in phase["op"]["frame"]["waves"]:
-		if candidate["shadow"]:
+		if candidate["shadow"] or ShadowFlow.is_neighbor(candidate, phase.state.worlds[candidate.layer]):
 			wave = candidate
 			break
 	if wave.is_empty() or wave["layer"] != game._active_layer_visual:
@@ -53,6 +53,9 @@ func sample_flow() -> void:
 		return
 	check(count > 0, "missing water L%d %s %s" % [game.level_idx + 1, kind, wave])
 	flow_samples[kind] += 1
+	if not wave.shadow and kind == "pulse":
+		var active_board = game.board_outer if wave.layer == 0 else game.board_inner
+		check(active_board._shadow_flow.steam.multimesh.visible_instance_count > 0, "Adjacent flame must steam")
 	if kind == "link":
 		var room: Dictionary = phase["state"]["worlds"][wave["layer"]]
 		var src := int(wave["from"])
@@ -231,7 +234,7 @@ func check_single_afterimage() -> void:
 		GameData.prefs.reduced = reduced
 		game.start_level(45)
 		# On the high ledge only the far tile can retain water.
-		for key in "LLLLUR":
+		for key in "ULLDR":
 			game.execute_world_key(key)
 			settle()
 		var ledge: Dictionary = game.state.duplicate(true)
@@ -659,7 +662,7 @@ func check_walk_interruptions() -> void:
 			game._handle_key_press(KEY_ESCAPE)
 			game._handle_key_press(KEY_ESCAPE)
 		else:
-			var dest := board.to_global(board.cell_to_local(room, 35))
+			var dest := board.to_global(board.cell_to_local(room, 0))
 			game._click_board_at(camera.unproject_position(dest) * game.pixel_container.scale)
 			game._process(1.0 / 60.0)
 			game._process(1.0 / 60.0)
@@ -980,7 +983,7 @@ func check_memory_window() -> void:
 		GameData.settings_changed.emit()
 		var animate: bool = flags[0] and not flags[1]
 		game.start_level(45)
-		for key: String in "LLLLUR":
+		for key: String in "ULLDR":
 			game.execute_world_key(key)
 			settle()
 		check(is_zero_approx(light.get_shader_parameter("imprint")), "window bright before turn")
@@ -1199,14 +1202,14 @@ func check_wall_push() -> void:
 			check(game.state == prior and pip._gold_node.position.is_equal_approx(start), "L31 drive undo")
 	# L18: reach the real upper ledge, then click the gold frame below it.
 	game.start_level(17)
-	for key in "RURULULLDDDUUURD":
+	for key in "RURULDDULLLURURD":
 		game.execute_world_key(key)
 		settle()
 	var before: Dictionary = game.state.duplicate(true)
 	var board: BoardRenderer3D = game.board_outer
 	var hit: Vector2 = game.camera_rig.camera.unproject_position(board._gold_node.global_position + Vector3.UP * 0.27)
 	hit *= get_viewport().get_visible_rect().size / Vector2(game.pixel_viewport.size)
-	check(before.worlds[0].p == 9 and before.worlds[0].gold == 8 and game._ray_pick_cell(hit) == 8, "L18 high ledge fixture")
+	check(before.worlds[0].p == 13 and before.worlds[0].gold == 12 and game._ray_pick_cell(hit) == 12, "L18 high ledge fixture")
 	game._click_board_at(hit)
 	check(not game._busy and game.state == before and not game.hud.pip_frame.visible, "L18 entered a lower courtyard")
 	print("L31 rail, arrow and minimap checked at four headings. L18 high ledge blocked.")
@@ -1228,7 +1231,7 @@ func check_live_cascade() -> void:
 			game._handle_key_press(keys[screen])
 			if during and i < GameData.PER_ISLAND and not GameData.is_cleared(i) and not game._input_queue.is_empty():
 				var op: Dictionary = game._cur_phase.op
-				check(game._cur_phase.type == "link" and (op.get("show_landing", false) or op.frame.waves.any(
+				check(game._cur_phase.type == "link" and (op.get("first_pour", false) or op.get("show_landing", false) or op.frame.waves.any(
 						func(w: Dictionary) -> bool: return w.get("meet") != null)), "L%d buffered outside a projection lesson" % (i + 1))
 				for tick in 90:
 					if game._input_queue.is_empty():
@@ -1375,9 +1378,11 @@ func check_time_wave() -> void:
 	GameData.prefs.reduced = false
 	game.start_level(1)
 	var board: SubViewportContainer = game.pixel_container
-	check(board.material == null, "level load must not play a restart")
+	var idle: ShaderMaterial = game._rest_filter
+	check(idle == null or (idle != game._wave and idle.get_shader_parameter("strength") == 0.0), "resting lens changed time")
+	check(board.material == idle, "level load must not play a restart")
 	game.undo_move()
-	check(board.material == null, "empty undo played a rewind")
+	check(board.material == idle, "empty undo played a rewind")
 	var start: Dictionary = game.state.duplicate(true)
 	for key in "UR":
 		game.execute_world_key(key)
@@ -1399,7 +1404,7 @@ func check_time_wave() -> void:
 	var fading: float = mat.get_shader_parameter("strength")
 	check(fading > 0.0 and fading < 1.0, "undo must smoothly restore colour")
 	game._process(0.15)
-	check(game.state == start and board.material == null, "rewind left residual state or colour")
+	check(game.state == start and board.material == idle, "rewind left residual state or colour")
 	game.execute_world_key("U")
 	settle()
 	game._handle_action("reset")
@@ -1409,7 +1414,7 @@ func check_time_wave() -> void:
 	game._process(0.08)
 	game._handle_action("menu")
 	game._process(0.01)
-	check(board.material == null, "pause held a frozen crest")
+	check(board.material == idle, "pause held a frozen crest")
 	game._handle_action("menu")
 	game.execute_world_key("U")
 	settle()
@@ -1417,13 +1422,13 @@ func check_time_wave() -> void:
 	game._process(0.04)
 	GameData.prefs.reduced = true
 	game._process(0.01)
-	check(board.material == null, "reduced motion did not cancel a running wave")
+	check(board.material == idle, "reduced motion did not cancel a running wave")
 	settle()
 	for action in ["undo", "reset"]:
 		game.execute_world_key("U")
 		settle()
 		game._handle_action(action)
-		check(board.material == null and game.state == start, "reduced motion wave on " + action)
+		check(board.material == idle and game.state == start, "reduced motion wave on " + action)
 	GameData.prefs.reduced = false
 	print("Rewind, repeat, restart and reduced-motion wave checks complete")
 
@@ -1514,7 +1519,7 @@ func _ready() -> void:
 						"L4 crystal did not land on the lower step")
 			if i == 4:
 				var room: Dictionary = game.state.worlds[0]
-				check(room.trace.is_empty() and room.b == 27, "L5 left a stored water shadow")
+				check(room.trace.is_empty() and room.b == 23, "L5 left a stored water shadow")
 				check(PuzzleEngine.remaining(game.state) == (3 if snapshots.size() < 9 else (1 if snapshots.size() == 9 else 0)),
 						"L5 must clear the lower row before the turn")
 			if i == 63 and snapshots.back().worlds[0].bomb >= 0 and game.state.worlds[0].bomb < 0:

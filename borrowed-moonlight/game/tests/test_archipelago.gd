@@ -52,8 +52,12 @@ func inspect_projection() -> void:
 	var view := chart._view
 	check(view.own_world_3d and view.size == Vector2i(chart.size), "Chart shares a world or scale with the board")
 	check(view.eye.projection == Camera3D.PROJECTION_ORTHOGONAL, "Lost the chart projection")
-	for id in GameData.islands.size():
+	for id: int in GameData.CHART_ORDER:
 		var shore := view.shores[id]
+		if is_zero_approx(chart.zoom_progress):
+			check(shore.visible, "Overview hid island %d" % id)
+			var paint := shore.material_override as StandardMaterial3D
+			check(paint.emission_enabled != GameData.is_island_unlocked(id), "Stale lock tint on island %d" % id)
 		if not shore.visible:
 			continue
 		check(shore.mesh is ArrayMesh and shore.mesh.get_aabb().size.y > 8.0, "Missing relief on island %d" % id)
@@ -76,20 +80,43 @@ func inspect_projection() -> void:
 					"Projected trail and pointer diverged at %d / %d" % [id, j])
 
 
+# Exercise all 108 chart stops without changing the player's slots. The
+# original 81 flags stay separate from the later voyage's stable save IDs.
+func light_stop(idx: int) -> void:
+	if idx < GameData.levels.size():
+		GameData.prefs.record[str(idx)] = true
+	else:
+		var key := GameData.voyage_ids[idx - GameData.levels.size()]
+		GameData.prefs.session.moons[str(key)] = true
+
+
 func record_first(count: int) -> void:
 	GameData.prefs.record = {}
+	GameData.prefs.session = {"moons": {}}
 	for i in count:
-		GameData.prefs.record[str(i)] = true
+		light_stop(i)
+
+
+func open_after_stop(stop: int, first := false) -> void:
+	# Victory enters through the gameplay ID. Map selection returns the
+	# chart position, even if a voyage shares its source ID with a puzzle.
+	var previous := GameData.moon_idx
+	var offshore := stop >= GameData.levels.size()
+	var board := GameData.voyage_ids[stop - GameData.levels.size()] if offshore else stop
+	GameData.moon_idx = board if offshore else -1
+	check(GameData.chart_index(board, offshore) == stop, "Wrong chart position for %d" % stop)
+	picker.open_after_clear(board, first)
+	GameData.moon_idx = previous
 
 
 func inspect_channels() -> void:
 	# Every open port must be accessible from every other open port via
 	# direction keys at each unlock threshold, including the lesson gates.
-	for threshold: int in [0, 5, 9, 15, 22, 28, 34, 46, 48, 64]:
+	for threshold: int in [0, 5, 9, 15, 22, 28, 34, 46, 48, 64, 80, 81, 83, 84, 92, 93, 108]:
 		record_first(threshold)
 		picker.open_for_level(0)
 		var routes := {}
-		for id in GameData.islands.size():
+		for id: int in GameData.CHART_ORDER:
 			if not GameData.is_island_unlocked(id):
 				continue
 			routes[id] = []
@@ -108,18 +135,28 @@ func inspect_channels() -> void:
 					if not seen.has(target):
 						seen[target] = true
 						queue.append(target)
-			for id in GameData.islands.size():
+			for id: int in GameData.CHART_ORDER:
 				check(seen.has(id) == GameData.is_island_unlocked(id), "Stranded island %d from %d at %d lights" % [id, start, threshold])
-	GameData.prefs.record = {}
+	record_first(0)
 
 
 # A turn between two lamps is fine, a hidden fork on a plain slab
 # would make the unlocking choices impossible to read from the map.
 func inspect_road_shapes() -> void:
 	var unique := {}
-	for trail in chart._charts:
+	var plans := GameData.ISLAND_TRAILS + GameData.OUTER_TRAILS
+	for id: int in GameData.CHART_ORDER:
+		var trail := chart._charts[id]
+		check(trail.first == id * 9 and trail.path.size() == 9 and trail.stops.size() == 9, "Wrong lamp count on %d" % id)
+		check(trail.cells.size() == GameData.trail_cells[id].size() + 2 * trail.wharves.size(),
+				"Unexpected landing outside the trail on %d" % id)
+		for j in 9:
+			var idx := trail.first + j
+			var at := GameData.trail_stops[idx]
+			check(GameData.is_valid_stop(idx) and GameData.island_for(idx) == id
+					and trail.station(at) == idx and trail.stops[j] == trail.cells[at], "Misplaced lamp %d" % idx)
 		var shape := ""
-		for row: String in GameData.ISLAND_TRAILS[GameData.island_for(trail.first)]:
+		for row: String in plans[id]:
 			check(row.length() == 13, "Island plan width changed")
 			for symbol in row:
 				shape += "." if symbol == "." else "#"
@@ -130,7 +167,7 @@ func inspect_road_shapes() -> void:
 				continue
 			var exits_on_land := 0
 			for dir in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				if trail.cells.has(at + dir) and trail.destination(at + dir) < 0:
+				if trail.connected(at, at + dir) and trail.destination(at + dir) < 0:
 					exits_on_land += 1
 			check(exits_on_land == 2, "Branch or dead end between lamps")
 
@@ -138,7 +175,21 @@ func inspect_road_shapes() -> void:
 func inspect_directional_trails() -> void:
 	# Traverse the real grid via input, with no position assignments.
 	# Every tile has to be reachable and each move must be reversible.
-	record_first(GameData.levels.size())
+	record_first(GameData.trail_stops.size())
+	# Early charts kept the first plank one or two columns closer to
+	# the landmark. Reload each recorded position, then step back ashore.
+	for home: int in [28, 65, 74]:
+		var trail := chart._charts[GameData.island_for(home)]
+		var old := GameData.trail_stops[home]
+		old.y = -1 if old.y == 0 else 5
+		picker.restore_position({"level": home, "zoom": true, "x": old.x, "y": old.y})
+		var target := chart.pier_destination()
+		check(chart.cell == Vector2i(-6, old.y) and target >= 0 and not chart.at_departure(),
+				"Legacy pier lost at %d" % home)
+		if target >= 0:
+			var back := -trail.outward(target)
+			picker.navigate_dir(back.x, back.y)
+			check(chart.cell == trail.shore(target) and not picker.sailing(), "Stranded at legacy pier %d" % home)
 	for trail in chart._charts:
 		var previous_moves := moves
 		picker.open_for_level(trail.first, true, true)
@@ -148,7 +199,7 @@ func inspect_directional_trails() -> void:
 		check(seen.size() == trail.cells.size(), "Disconnected squares on island %d" % picker.island_id)
 		for j in GameData.PER_ISLAND:
 			check(seen.get(trail.path[j]) == trail.first + j, "Lamp %d unreachable" % (trail.first + j))
-	GameData.prefs.record = {}
+	record_first(0)
 
 
 func visit_square(trail: IslandMapCanvas.Trail, seen: Dictionary) -> void:
@@ -162,13 +213,13 @@ func visit_square(trail: IslandMapCanvas.Trail, seen: Dictionary) -> void:
 	check(chosen == level, "Mismatched lamp under the cat")
 	for dir: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 		var next := start + dir
-		if trail.is_tip(next):
+		if trail.is_tip(next) and trail.connected(start, next):
 			# End planks have their own traversal and checkpoint tests.
 			seen[next] = -1
 			continue
 		var previous_moves := moves
 		picker.navigate_dir(dir.x, dir.y)
-		if not trail.cells.has(next):
+		if not trail.connected(start, next):
 			check(chart.cell == start and moves == previous_moves, "Walked off the trail")
 			continue
 		check(chart.cell == next and moves == previous_moves + 1, "A step skipped a square")
@@ -186,6 +237,13 @@ func _stand_at_shore(source: int, target: int) -> void:
 	check(picker.island_id == source and chart.cell == shore and chart.pier_destination() == -1, "Missing shore %d → %d" % [source, target])
 
 
+func _grant_passage(id: int) -> void:
+	if id < GameData.islands.size():
+		GameData.prefs.passage |= 1 << id
+	else:
+		GameData.prefs.session["passage_to"] = maxi(id, int(GameData.prefs.session.get("passage_to", -1)))
+
+
 func _check_channel(source: int, target: int, solved: int) -> void:
 	var label := "%d → %d (%d solved)" % [source, target, solved]
 	var trail := chart._charts[source]
@@ -200,12 +258,13 @@ func _check_channel(source: int, target: int, solved: int) -> void:
 			"Bad departure square " + label)
 	# A migrated slot can have passage to a distant coast without having
 	# cleared intermediate islands. Closed neighbours must never be skipped.
-	record_first(GameData.levels.size() if solved == GameData.PER_ISLAND else 0)
+	record_first(GameData.trail_stops.size() if solved == GameData.PER_ISLAND else 0)
 	if solved == 1:
-		GameData.prefs.record[str(far.first)] = true
-	GameData.prefs.passage = 1 << source
+		light_stop(far.first)
+	GameData.prefs.passage = 0
+	_grant_passage(source)
 	if solved > 0:
-		GameData.prefs.passage |= 1 << target
+		_grant_passage(target)
 	_stand_at_shore(source, target)
 	chosen = -1
 	var prior := departures
@@ -216,11 +275,11 @@ func _check_channel(source: int, target: int, solved: int) -> void:
 	var plank := picker.snapshot()
 	var saves := moves
 	picker.confirm_selected()
-	if solved == 0 and target != 0:
+	if solved == 0 and not GameData.is_island_unlocked(target):
 		check(chart.accessibility_name.contains(GameData.island_lock_reason(target)), "No unlocking requirement " + label)
 		picker.navigate_dir(direction.x, direction.y)
 		check(picker.snapshot() == plank and departures == prior and moves == saves, "Bypassed locked channel " + label)
-		GameData.prefs.passage |= 1 << target
+		_grant_passage(target)
 		picker.refresh()
 	picker.navigate_dir(direction.x, direction.y)
 	var landing: Vector2i = far.path[0] if solved == 0 else far.shore(source)
@@ -255,8 +314,8 @@ func _check_channel(source: int, target: int, solved: int) -> void:
 
 func inspect_coasts() -> void:
 	var passage: int = GameData.prefs.passage
-	check(chart.CHANNELS.size() == 15, "Changed the number of charted channels")
-	for source in GameData.islands.size():
+	check(chart.CHANNELS.size() == 18, "Changed the number of charted channels")
+	for source: int in GameData.CHART_ORDER:
 		var trail := chart._charts[source]
 		var routes := chart._neighbours(source)
 		check(trail.wharves.size() == routes.size(), "Extra or missing pier on %d" % source)
@@ -291,9 +350,10 @@ func inspect_voyages() -> void:
 	picker.open_for_level(0, true)
 	picker.navigate_dir(-1, 0)
 	check(picker.station_level() == 0, "West edge of the archipelago wrapped")
-	picker.open_for_level(GameData.levels.size() - 1, true)
+	record_first(GameData.trail_stops.size())
+	picker.open_for_level(GameData.trail_stops.size() - 1, true)
 	picker.navigate_dir(1, 0)
-	check(picker.station_level() == GameData.levels.size() - 1, "East edge of the archipelago wrapped")
+	check(picker.station_level() == GameData.trail_stops.size() - 1, "Last lamp wrapped to the start")
 	record_first(5)
 	GameData.prefs.reduced = false
 	picker.open_for_level(8, true)
@@ -381,8 +441,8 @@ func inspect_checkpoint() -> void:
 func inspect_signs() -> void:
 	var lang: String = GameData.prefs.lang
 	var bounds := Rect2(Vector2.ZERO, chart.size)
-	record_first(GameData.levels.size())
-	for id in GameData.islands.size():
+	record_first(GameData.trail_stops.size())
+	for id: int in GameData.CHART_ORDER:
 		picker.open_for_level(id * GameData.PER_ISLAND, true, true)
 		var trail := chart._charts[id]
 		var unit := chart._unit()
@@ -410,7 +470,7 @@ func inspect_stops() -> void:
 	check(not picker.is_zoomed() and is_zero_approx(chart.zoom_progress), "Map did not open in overview")
 	inspect_projection()
 	var bounds := Rect2(Vector2.ZERO, chart.size)
-	for i in GameData.islands.size():
+	for i in GameData.CHART_ORDER.size():
 		var harbour := chart._island_hit(i)
 		var overview_unit := chart._unit()
 		check(bounds.encloses(harbour), "Navigation outside the map")
@@ -448,7 +508,8 @@ func inspect_stops() -> void:
 			check(number.y > pos.y and absf(number.x - pos.x + unit * chart.Trail.LENS.x) <= 0.51,
 					"Lamp number not aligned with slab %d" % idx)
 			check(bounds.encloses(Rect2(pos, Vector2.ZERO).grow(chart._radius(unit) * 1.3)), "Stop clipped %d" % idx)
-			check(pos.x >= previous_x, "Local route not left to right at %d" % idx)
+			if i < GameData.islands.size():
+				check(pos.x >= previous_x, "Main trail reversed at %d" % idx)
 			for k in j:
 				var other := chart._stop(i * GameData.PER_ISLAND + k, unit)
 				check(pos.distance_to(other) > 2.55 * chart._radius(unit), "Overlapping stops at %d" % idx)
@@ -471,7 +532,7 @@ func inspect_stops() -> void:
 		picker.go_back()
 		check(not picker.is_zoomed() and is_zero_approx(chart.zoom_progress) and picker.island_id == i and exits == 0,
 				"Back should return to the same harbour immediately")
-		if i < GameData.islands.size() - 1:
+		if i < GameData.CHART_ORDER.size() - 1:
 			check(bounds.has_point(chart._stop((i + 1) * GameData.PER_ISLAND, overview_unit)), "Broken sea route at %d" % i)
 			if not GameData.is_island_unlocked(i + 1):
 				chosen = -1
@@ -623,11 +684,11 @@ func inspect_navigation() -> void:
 
 func inspect_replay_prompts() -> void:
 	var language := String(GameData.prefs.lang)
-	record_first(GameData.levels.size())
+	record_first(GameData.trail_stops.size())
 	for code: String in GameData.Store.LANGUAGE_NAMES:
 		GameData.prefs.lang = code
-		for idx in GameData.levels.size():
-			picker.open_after_clear(idx)
+		for idx in GameData.trail_stops.size():
+			open_after_stop(idx)
 			var layout := chart._arrival_layout(true)
 			check(layout.verb == GameData.loc("重玩", "Restart"), "Solved stage needs an explicit replay label")
 			check(layout.width < chart.size.x - 120, "Replay prompt overlaps navigation in %s, L%d" % [code, idx + 1])
@@ -776,7 +837,7 @@ func inspect_landing(source: int, reduced: bool) -> void:
 	GameData.prefs.reduced = reduced
 	record_first(source + 1)
 	chosen = -1
-	picker.open_after_clear(source)
+	open_after_stop(source)
 	check(picker.is_zoomed() and is_equal_approx(chart.zoom_progress, 1.0), "Clear lost the local map")
 	for frame in 64:
 		await get_tree().process_frame
@@ -787,7 +848,7 @@ func inspect_landing(source: int, reduced: bool) -> void:
 	check(chosen == source, "Replay did not start at %d" % source)
 	if source == 4 or source == 18:
 		for dir: int in [-1, 1]:
-			picker.open_after_clear(source)
+			open_after_stop(source)
 			for step in 2:
 				picker.navigate_dir(0, dir)
 			for step in 2:
@@ -796,6 +857,74 @@ func inspect_landing(source: int, reduced: bool) -> void:
 			check(picker.selected_level == branch and picker.station_level() == branch, "Branch unavailable after clear")
 			picker.confirm_selected()
 			check(chosen == branch, "Could not confirm chosen branch")
+
+
+func inspect_outer_voyage() -> void:
+	var previous := GameData.prefs.duplicate(true)
+	GameData.prefs.reduced = true
+	GameData.prefs.passage = 0
+	record_first(0)
+	picker.open_for_level(0)
+	inspect_projection()
+	chosen = -1
+	_walk("RRRRR")
+	for id in [9, 10, 11]:
+		if id != 9:
+			_walk("D")
+		check(picker.island_id == id, "Directional navigation missed offshore stop %d" % id)
+		picker.confirm_selected()
+		var reason := GameData.island_lock_reason(id)
+		check(not chart._open[id] and picker.island_id == id and not picker.is_zoomed() and chosen == -1
+				and not reason.is_empty() and chart.accessibility_name.contains(reason),
+				"Missing locked preview of outer island %d" % id)
+	GameData.developer_mode = true
+	picker.open_for_level(0)
+	for idx in GameData.trail_stops.size():
+		check(GameData.is_level_unlocked(idx), "Rehearsal blocked stop %d" % idx)
+	GameData.developer_mode = false
+	check(not GameData.is_island_unlocked(9), "Rehearsal granted a crossing")
+
+	record_first(80)
+	check(not GameData.is_island_unlocked(9), "Skipped the homecoming")
+	light_stop(80)
+	open_after_stop(80, true)
+	check(picker.station_level() == 81 and picker.snapshot() == picker.chart_after_clear(80)
+			and chosen == -1 and GameData.level_number(81) == 82, "Homecoming missed lamp 82")
+	for id: int in [9, 10]:
+		var first := id * GameData.PER_ISLAND
+		record_first(first)
+		for j in GameData.PER_ISLAND:
+			check(GameData.is_level_unlocked(first + j), "Outer lamp gated by a main trail %d" % (first + j))
+		# A player can start anywhere. Check all 84 triples, including
+		# selections that omit both ends of the trail.
+		for a in 7:
+			for b in range(a + 1, 8):
+				for c in range(b + 1, 9):
+					record_first(first)
+					light_stop(first + a)
+					light_stop(first + b)
+					check(not GameData.is_island_unlocked(id + 1), "Two lamps opened the strait at %d" % id)
+					light_stop(first + c)
+					check(GameData.is_island_unlocked(id + 1) and GameData.island_cleared_count(id) == 3,
+							"Strait did not open for %d lamps %d/%d/%d" % [id, a, b, c])
+		open_after_stop(first + 8, true)
+		check(picker.station_level() == first + 8 and not picker.sailing(), "Three lights forced a voyage")
+		picker.open_for_level(first)
+		picker.navigate_dir(0, 1)
+		check(picker.island_id == id + 1 and not picker.is_zoomed(), "Down missed the next outer island")
+		picker.confirm_selected()
+		check(picker.station_level() == first + 9 and chosen == -1, "Crossing opened the wrong lamp")
+	record_first(90)
+	open_after_stop(80, true)
+	check(picker.station_level() == 80 and picker.chart_after_clear(80).is_empty(),
+			"Homecoming skipped over a completed first destination")
+	record_first(108)
+	check(GameData.cleared_count() == 81 and GameData.island_cleared_count(11) == 9,
+			"Outer lamps changed campaign progress")
+	open_after_stop(107, true)
+	check(picker.station_level() == 107 and chosen == -1 and not picker.sailing(), "Last voyage wrapped around")
+	picker.close_picker()
+	GameData.prefs = previous
 
 
 func inspect_chapter_voyages() -> void:
@@ -809,7 +938,7 @@ func inspect_chapter_voyages() -> void:
 		var end := (port + 1) * GameData.PER_ISLAND - 1
 		for offset in GameData.PER_ISLAND:
 			GameData.prefs.record[str(port * GameData.PER_ISLAND + offset)] = true
-		var lamp: int = GameData.CHAPTERS[chapter + 1] * GameData.PER_ISLAND if chapter < 8 else end
+		var lamp: int = GameData.CHART_ORDER[chapter + 1] * GameData.PER_ISLAND
 		picker.open_after_clear(end, true)
 		check(picker.station_level() == lamp and not picker.sailing() and chosen == -1,
 				"Reduced voyage skipped a chapter or auto-entered a puzzle at %d" % GameData.level_number(end))
@@ -895,13 +1024,20 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var previous := GameData.prefs.duplicate(true)
-	GameData.prefs.record = {}
+	record_first(0)
+	GameData.prefs.passage = 0
+	GameData.prefs.started = false
+	GameData.prefs.reopen = {}
 	GameData.prefs.reduced = true
 	GameData.prefs.sfx_enabled = false
 	add_child(picker)
 	chart = picker.island_canvas
+	check(GameData.CHART_ORDER.size() == 12 and chart.HARBOURS.size() == 12 and chart._view.shores.size() == 12
+			and GameData.ISLAND_TRAILS.size() + GameData.OUTER_TRAILS.size() == 12 and chart._charts.size() == 12,
+			"Expected twelve islands on the chart")
+	check(GameData.trail_stops.size() == 108 and GameData.PER_ISLAND == 9 and not GameData.is_valid_stop(108),
+			"Expected 108 individually numbered stops")
 	inspect_road_shapes()
-	check(chart.HARBOURS.size() == GameData.islands.size() and GameData.ISLAND_TRAILS.size() == GameData.islands.size(), "Campaign and chart dimensions differ")
 	picker.level_selected.connect(func(idx: int) -> void: chosen = idx)
 	picker.closed.connect(func() -> void: exits += 1)
 	picker.location_changed.connect(func() -> void: moves += 1)
@@ -919,7 +1055,7 @@ func _ready() -> void:
 		inspect_signs()
 		for language: String in ["zh", "en"]:
 			GameData.prefs.lang = language
-			GameData.prefs.record = {}
+			record_first(0)
 			inspect_stops()
 			record_first(GameData.lights_required(2))
 			inspect_stops()
@@ -927,6 +1063,9 @@ func _ready() -> void:
 			inspect_stops()
 			record_first(GameData.levels.size() - GameData.PER_ISLAND)
 			inspect_stops()
+			record_first(GameData.levels.size())
+			inspect_stops()
+			record_first(0)
 			GameData.developer_mode = true
 			inspect_stops()
 			GameData.developer_mode = false
@@ -942,9 +1081,10 @@ func _ready() -> void:
 	inspect_lanterns()
 	inspect_lamp_states()
 	for reduced: bool in [false, true]:
-		for source in [0, 4, 5, 8, 18, GameData.levels.size() - 1]:
+		for source in [0, 4, 5, 8, 18, 80, 81, 94, 107]:
 			await inspect_landing(source, reduced)
 	inspect_chapter_voyages()
+	inspect_outer_voyage()
 	inspect_finale()
 	picker.go_back()
 	check(exits == 0, "Backing out of the local map closed the picker")

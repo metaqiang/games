@@ -50,6 +50,8 @@ const RESOURCES: Array[String] = [
 	"res://shaders/ocean_backdrop.gdshader",
 	"res://shaders/ink_outline.gdshader",
 	"res://assets/fonts/ark_pixel_12px_zh_cn.ttf",
+	"res://assets/fonts/moonquay_text.ttf",
+	"res://assets/fonts/moonquay_display.ttf",
 	"res://scripts/world/tabletop_mesh.gd",
 	"res://assets/models/sprout_toy.glb",
 	"res://assets/models/water_crystal.glb",
@@ -80,6 +82,8 @@ const RESOURCES: Array[String] = [
 	"res://assets/models/mirror_gem.glb",
 	"res://assets/models/portal_ring.glb",
 	"res://scripts/ui/finbone.gd",
+	"res://scripts/core/launch_cache.gd",
+	"res://shaders/reflected_enamel.gdshader",
 	"res://scenes/launch.tscn",
 	"res://scenes/main.tscn"
 ]
@@ -117,6 +121,12 @@ func _run() -> void:
 			quit(1)
 			return
 		var still: Image = logo.fish()
+		var strip: Image = logo._poses.get_image()
+		var end_x: int = 0 if reduced else logo.REST_POSE * logo.WIDTH
+		if strip.get_width() != end_x + logo.WIDTH or strip.get_region(Rect2i(end_x, 0, 24, 24)).get_data() != still.get_data():
+			printerr("FAIL: Swimming strip does not finish on the studio mark")
+			quit(1)
+			return
 		if still.get_size() != Vector2i(24, 24) or still.get_used_rect().size != still.get_size() \
 				or still.get_pixel(18, 7).a != 0.0 or still.get_pixel(12, 12) != Color.WHITE \
 				or still.get_data() != logo.fish(2.1, 0.0).get_data() \
@@ -125,10 +135,18 @@ func _run() -> void:
 			quit(1)
 			return
 		logo.set_process(false)
-		for tick in 210:
+		var held := false
+		for tick in 600:
 			logo._process(1.0 / 60.0)
+			if not held and (logo._cache != null or inst.has_node("Main")):
+				printerr("FAIL: Game resources requested before the complete studio mark")
+				quit(1)
+				return
+			held = held or logo._at_rest
 			if logo.get_parent().is_queued_for_deletion():
 				break
+			OS.delay_msec(2)
+			await process_frame
 		await process_frame
 		await process_frame
 		if inst.has_node("Studio") or inst.get_child_count() != 1 or not inst.has_node("Main") \
@@ -136,6 +154,20 @@ func _run() -> void:
 			printerr("FAIL: Studio handoff")
 			quit(1)
 			return
+		var main := inst.get_node("Main")
+		var total: int = data.levels.size() + data.moonrise.size()
+		if main.lagoon._districts.size() != total \
+				or data._rescues.size() != total or data._catalogues.size() != data.Store.LANGUAGE_NAMES.size():
+			printerr("FAIL: Incomplete launch cache")
+			quit(1)
+			return
+		for island: Dictionary in data.islands:
+			for pattern: String in ["res://assets/backdrops/cave_%02d.png", "res://assets/backdrops/ring_%02d.png", "res://assets/audio/bgm/isle_%d.mp3"]:
+				var path := pattern % int(island.previous_id)
+				if main.launch_assets.get(path) == null or not ResourceLoader.has_cached(path):
+					printerr("FAIL: Missing pinned resource ", path)
+					quit(1)
+					return
 		inst.queue_free()
 		await process_frame
 	data.prefs.reduced = previous

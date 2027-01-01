@@ -142,11 +142,11 @@ func _replay(level: Dictionary, route: String, probe: bool) -> int:
 						and m.z[42] == 1 and m.z[44] == 1 and m.z[52] == 0 and m.c[52] == 1,
 						context + " two side walls and raised flame")
 			if number == 80:
-				_expect(Rules.remaining(game) == 5 and b.target == 30 and b.lowered == [20, 21, 31, 40],
+				_expect(Rules.remaining(game) == 23 and b.target == 48 and b.lowered == [38, 39, 49, 58],
 						context + " light the upper lane before dropping it")
 			if number == 81:
-				_expect(Rules.remaining(game) == 5 and b.target == 33 and b.fires == [43]
-						and b.lowered == [24, 25, 41] and chosen.state.worlds[0].c[25] == 1,
+				_expect(Rules.remaining(game) == 11 and b.target == 60 and b.fires == [70]
+						and b.lowered == [51, 52, 68] and chosen.state.worlds[0].c[52] == 1,
 						context + " distinguish falling and extinguished flames")
 		game = chosen.state
 	_expect(Rules.remaining(game) == 0, "L%d unfinished %s" % [number, route])
@@ -259,13 +259,13 @@ func _probe_threshold(game: Dictionary, d: int, target: int, context: String) ->
 func _check_east_gate(level: Dictionary) -> void:
 	# The lower-right tile is two steps below the ledge. Bring the
 	# courtyard back down and approach the ledge from the north.
-	var approach := Rules.replay(level, "RURULULLDDDUUURD")
+	var approach := Rules.replay(level, "RURULDDULLLURURD")
 	_expect(not approach.has("error"), "L18 reach the ledge east of the courtyard")
 	if approach.has("error"):
 		return
 	var game: Dictionary = approach.state
 	var outer: Dictionary = game.worlds[0]
-	_expect(game.layer == 0 and outer.p == 9 and outer.gold == 8 and outer.z[9] == 2 and outer.z[8] == 1
+	_expect(game.layer == 0 and outer.p == 13 and outer.gold == 12 and outer.z[13] == 2 and outer.z[12] == 1
 			and Rules.is_free(game.worlds[1], game.gates[1]), "L18 expected an unobstructed lower gate")
 	var snapshot := game.duplicate(true)
 	_expect(Rules.command_for(game, "L").has("error") and game == snapshot, "L18 entered lower courtyard from ledge")

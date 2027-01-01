@@ -92,6 +92,11 @@ func _check_modals() -> void:
 	_check(menus._focused_name() == "close", "Resume needs initial focus")
 	_check(_button("toggle_lang") == null and _button("title") == null and _button("help") == null, "Unexpected pause actions")
 	_check(_button("hint") == null and _button("hint_demo") == null, "Pause exposed a hint or replay")
+	var credit := menus.content_vb.find_child("StudioCredit", true, false)
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	var labels := credit.find_children("*", "Label", false, false) if credit != null else []
+	_check(labels.size() == 1 and labels[0].text == "Finbone   ·   v" + version,
+			"Pause must identify the studio and current release")
 	_check(menus._focus_buttons.size() <= 11, "Pause has too many entries")
 	menus.cycle_focus(1)
 	_check(menus._focused_name() == "levels", "Levels needs the second row")
@@ -101,6 +106,11 @@ func _check_modals() -> void:
 	await _settle()
 	var clue := menus.card.find_child("ClueText", true, false) as Label
 	_check(clue != null and clue.text == GameData.level_nudge(0), "Clue must contain only a nudge")
+	_check(menus._focused_name() == "back", "Clue should default to Back")
+	_activate("deeper")
+	await _settle()
+	clue = menus.card.find_child("ClueText", true, false) as Label
+	_check(clue.text == GameData.level_hint(0) and menus._focused_name() == "back", "Opt-in second clue")
 	menus.confirm_focused()
 	_check(menus._focused_name() == "clue", "Clue lost its parent focus")
 	menus.cycle_focus(1)
@@ -226,15 +236,33 @@ func _check_harbour() -> void:
 	for lang: String in GameData.Store.LANGUAGE_NAMES:
 		GameData.prefs.lang = lang
 		GameData.prefs.record = {}
+		GameData.prefs.session = {"moons": {}}
 		for shore: int in GameData.CHAPTERS:
 			for stop: int in GameData.PER_ISLAND:
 				var idx: int = shore * GameData.PER_ISLAND + stop
 				GameData.prefs.record[str(idx)] = true
 				var home: bool = stop == GameData.PER_ISLAND - 1
 				slide.celebrate(idx, home, true)
+				var count: int = GameData.prefs.record.size()
+				_check(slide._lamps.size() == GameData.PER_ISLAND and slide._lamps.count(true) == stop + 1
+						and slide.caption.begins_with(GameData.loc("点亮第 %d 盏海灯", "Lantern %d lit") % count),
+						"Wrong lantern count at %d in %s" % [count, lang])
 				_check(slide._width(slide.caption, 24, 1) <= 1200, "Clipped clear caption " + lang)
 				if home:
 					_check(slide.accessibility_name.contains(GameData.island_resident(shore)), "Lost resident on unlock " + lang)
+		_check(slide.heading == GameData.island_name(8), "An early ALL CLEAR at 81 in " + lang)
+		for offset: int in GameData.voyage_ids.size():
+			var id := GameData.voyage_ids[offset]
+			var stop := GameData.levels.size() + offset
+			GameData.moon_idx = id
+			GameData.prefs.session.moons[str(id)] = true
+			slide.introduce(id, true)
+			_check(slide.heading == GameData.level_name(stop) and slide.caption.contains(str(stop + 1)), "Wrong intro " + lang)
+			slide.celebrate(id, false, true)
+			_check(slide._lamps.count(true) == offset % 9 + 1 and slide._width(slide.caption, 24, 1) <= 1200, "Offshore count or width " + lang)
+			if offset in [2, 11]:
+				_check(slide.caption.contains(GameData.island_name(GameData.island_for(stop) + 1)), "Missing passage " + lang)
+		GameData.moon_idx = -1
 		_check(slide.heading == GameData.loc("全部通过", "ALL CLEAR"), "Missing final celebration " + lang)
 	slide.queue_free()
 	GameData.prefs = saved
@@ -243,7 +271,7 @@ func _check_harbour() -> void:
 func _check_islands() -> void:
 	GameData.developer_mode = true
 	picked = -1
-	var last := GameData.levels.size() - 1
+	var last := GameData.trail_stops.size() - 1
 	picker.open_for_level(last)
 	picker.confirm_selected()
 	_check(picker.is_zoomed() and picked == -1, "Map launched a level before zooming")
@@ -253,11 +281,11 @@ func _check_islands() -> void:
 	var rect := get_viewport().get_visible_rect()
 	var back := picker.btn_back.get_global_rect()
 	var title := picker.lbl_island_title.get_global_rect()
-	_check(picker.find_children("*", "Button", true, false).size() == 1, "Map needs only Back")
+	_check(picker.btn_back.visible and not picker.find_child("FarSide", true, false), "Obsolete alternate action on chart")
 	_check(absf(title.get_center().x - rect.get_center().x) <= 1, "Header off-centre")
 	_check(picker.lbl_island_title.visible, "Local trail lost the island title")
 	_check(rect.encloses(back) and not back.intersects(title), "Clipped map header")
-	for island: int in GameData.CHAPTERS:
+	for island: int in GameData.CHART_ORDER:
 		picker.change_island(1)
 		await get_tree().process_frame
 		_check(picker.island_id == island and picker.selected_level == island * GameData.PER_ISLAND, "Island skip")
@@ -363,9 +391,10 @@ func _check_shadow_lesson(main: Node) -> void:
 	var lang: String = GameData.prefs.lang
 	for language in ["zh", "en"]:
 		GameData.prefs.lang = language
-		for idx in [1, 2]:
+		for idx in [1, 2, 3]:
 			main.start_level(idx)
 			_check(hud.lbl_banner.visible and hud.lbl_banner.text == GameData.level_cue(idx), "Missing shadow rule")
+			_check(main.board_outer.teach_reach == (idx == 3) and main.board_outer.teach_shadow, "Missing shadow lesson")
 			_check(hud.lbl_subtitle.visible == (idx == 2), "Only L3 adds turn controls to the shadow lesson")
 			var headline := hud.lbl_banner.get_theme_font_size("font_size")
 			_check(headline >= 26 and headline <= 30, "Shadow lesson size")
@@ -432,17 +461,27 @@ func _check_shadow_lesson(main: Node) -> void:
 	_finish_action(main)
 	_check(hud.lbl_banner.text == rotate, "Undo replaced turn lesson")
 	main.start_level(3)
+	var reach_rule := hud.lbl_banner.text
+	strip = hud._caption_rect
+	_check_landing(main, 2, 39)
 	for key in "RRQDR":
 		main.execute_world_key(key)
 		_finish_action(main)
+		_check(hud.lbl_banner.text == reach_rule and hud._caption_rect == strip, "Height lesson shifted on the ridge")
 	_check(main.state.view == 3, "Unexpected L4 orientation")
 	_check_landing(main, 2, 34)
 	main.execute_world_key("U")
 	_finish_action(main)
 	_check_landing(main, 1, 24)
+	_check(hud.lbl_banner.text == reach_rule and not hud.lbl_subtitle.visible, "Drop replaced the fixed height rule")
 	main.undo_move()
 	_finish_action(main)
 	_check_landing(main, 2, 34)
+	_check(hud.lbl_banner.text == reach_rule and hud._caption_rect == strip, "Undo moved the height lesson")
+	main._restart_level()
+	_finish_action(main)
+	_check_landing(main, 2, 39)
+	_check(hud.lbl_banner.text == reach_rule and main.board_outer.teach_reach, "Retry lost the height lesson")
 	# Check the short impact first on a fresh board. Doing it after
 	# clearing the far bank would legitimately record a win on this visit.
 	main.start_level(3)
@@ -467,6 +506,7 @@ func _check_shadow_lesson(main: Node) -> void:
 	for idx: int in [3, 4, 6, 7, 8, 11, 27]:
 		var teaches := idx not in [4, 8]
 		main.start_level(idx)
+		_check((main.board_outer.teach_reach) == (idx == 3), "Height cue outlived the lesson")
 		for language: String in GameData.Store.LANGUAGE_NAMES:
 			GameData.prefs.lang = language
 			hud._on_device_changed(InputGlyphs.using_gamepad, InputGlyphs.pad_style)
@@ -542,7 +582,7 @@ func _check_turn_lesson(main: Node) -> void:
 	_finish_action(main)
 	main._stop_demo(true)
 	_check(hud.lbl_banner.text == cue and hud.lbl_subtitle.text == keys and hud.lbl_notice.visible,
-			"Returning from demo replaced turn lesson")
+			"Returning from solution replay replaced turn lesson")
 	hud.clear_notice()
 	main.execute_world_key("E")
 	_finish_action(main)
@@ -563,6 +603,81 @@ func _check_inspection(main: Node) -> void:
 	main.camera_rig.inspect(1)
 	main.camera_rig.recenter()
 	_check(hud.lbl_banner.text == GameData.level_cue(3) and main.state.steps == 0, "Inspection changed L4")
+
+
+func _check_rescue(main: Node) -> void:
+	# Pressure Drop. Leave the other bank burning, then walk the crystal
+	# down to sea level. A turn alone or an intercepted ray must stay quiet.
+	main.start_level(3)
+	var rule: String = main.hud.lbl_banner.text
+	for key in "RRDR":
+		main.execute_world_key(key)
+		_finish_action(main)
+	main._process(8.0)
+	_check(not main.hud.lbl_notice.visible, "L04 offered to rewind a viable path")
+	for key in "ULUQQRE":
+		main.execute_world_key(key)
+		_finish_action(main)
+	_check(main.state.worlds[0].b == 24 and PuzzleEngine.remaining(main.state) == 5, "L04 wrong east bank")
+	main._process(2.0)
+	_check(not main.hud.lbl_notice.visible, "L04 interrupted an active exploration")
+	main._process(2.2)
+	_check(main.hud.lbl_notice.visible and main.hud.lbl_notice.text.contains("7")
+			and main.hud.lbl_banner.text == rule and main.history.size() == 11, "L04 lost the optional rescue")
+	main._handle_action("menu")
+	main._handle_action("clue")
+	_check(main.modals.rescue_steps == 7 and main.modals._focused_name() == "back", "L04 unsafe rescue")
+	main.modals.cycle_focus(1)
+	main.modals.confirm_focused()
+	_check(main.state == PuzzleEngine.replay(GameData.get_level(3), "RRDR").state
+			and main.history.size() == 4, "L04 did not restore the last viable fork")
+	main._process(10.0)
+	_check(not main.hud.lbl_notice.visible, "L04 stale fork notice")
+
+	# L37 puts out three fires on the second left push, but there is no
+	# route to the other three. Two turns later we need the first push back.
+	main.start_level(36)
+	for key in "LLQQ":
+		main.execute_world_key(key)
+		_finish_action(main)
+	var trapped: Dictionary = main.state
+	_check(PuzzleEngine.remaining(trapped) == 3, "Missing misleading clear in Mirror lesson")
+	_check(main.lagoon._fires == 3 and main.board_outer._reflections.visible_instance_count == 4, "Stale quay after quench")
+	main._handle_action("menu")
+	main._handle_action("clue")
+	_check(main.modals.rescue_steps == 3 and main.modals._focused_name() == "back", "Wrong fork or unsafe default")
+	main.modals.confirm_focused()
+	_check(main.state == trapped and main.history.size() == 4, "Reading the clue changed the board")
+	main._handle_action("clue")
+	main.modals.cycle_focus(1)
+	main.modals.confirm_focused()
+	_check(not main.modals.is_open() and not main._busy and main.state == PuzzleEngine.replay(GameData.get_level(36), "L").state
+			and main.history.size() == 1 and main.camera_rig.current_turn == 0, "Wrong rewind checkpoint")
+	_check(main.board_outer._reflections.visible_instance_count == 7, "Rewind lost a fire reflection")
+	_check(main.lagoon._fires == 6, "Rewind left the quay half lit")
+	_check(GameData.rescue_distance(36, main.history) == 0, "Still reporting a dead end after rewind")
+	main.undo_move()
+	_finish_action(main)
+	_check(main.state.steps == 0, "Rewind discarded the earlier undo stack")
+	# A pending command already has a history checkpoint. Don't let an old
+	# commit reapply the losing move when the modal is dismissed.
+	main.start_level(26)
+	main.execute_world_key("R")
+	_finish_action(main)
+	var safe: Dictionary = main.state
+	main.execute_world_key("R")
+	main._handle_action("menu")
+	main._handle_action("clue")
+	_check(main.modals.rescue_steps == 1, "L18 missed pending second push")
+	main._handle_action("rescue")
+	_finish_action(main)
+	_check(main.state == safe and main.history.size() == 1 and main._phases.is_empty(), "Pending push survived rewind")
+	for example: Array in [[25, "RU"], [25, "REEU"], [50, "RQU"]]:
+		main.start_level(example[0])
+		for key in example[1]:
+			main.execute_world_key(key)
+			_finish_action(main)
+		_check(GameData.rescue_distance(example[0], main.history) == 0, "Recovery route marked as blocked")
 
 
 func _check_progression() -> void:
@@ -601,6 +716,7 @@ func _check_progression() -> void:
 	await _settle()
 	_check_turn_lesson(main)
 	_check_inspection(main)
+	_check_rescue(main)
 	_check(GameData.cleared_count() == 0, "Visiting levels awarded progress")
 	GameData.developer_mode = false
 	GameData.prefs.reduced = false
@@ -1010,15 +1126,18 @@ func _check_after_clear() -> void:
 	await _key(KEY_RIGHT)
 	await _key(KEY_L)
 	_check(game.picker.station_level() == 0, "L did not return from a locked preview")
-	_check(game.picker.island_canvas._arrival_layout(true).verb == GameData.loc("继续", "Resume"),
-			"In-progress replay must show Resume")
+	_check(game.picker.island_canvas._arrival_layout(true).verb == GameData.loc("重玩", "Restart"),
+			"Solved stop must show Restart")
 	# Confirm is intentionally gated during the 0.42 s camera move.
 	if game.picker.island_canvas.zoom_progress < 1.0:
 		game._handle_key_press(KEY_ENTER)
 		_check(game.picker.visible and not game.transition.visible, "Accidental confirmation during zoom")
 		game.picker.island_canvas._process(1.0)
 	await _key(KEY_ENTER)
-	_check(not game.picker.visible and game.hud.visible, "Failed to return to replay")
+	# Entering a level always replays the intro and starts from the initial state.
+	_finish_intro(game)
+	_check(not game.picker.visible and game.hud.visible and game.level_idx == 0 and game.state.steps == 0,
+			"Failed to return to replay")
 	game._save_before_quit()
 	GameData.load_save()
 	game._resume_journey()

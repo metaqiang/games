@@ -11,12 +11,12 @@ const CASES := {
 	16: [Omit.WINDOW, Omit.DRIVE, Omit.UNLOAD], 17: [Omit.WINDOW], 18: [Omit.WINDOW, Omit.SCOOP, Omit.DRIVE],
 	37: [Omit.MIRROR, Omit.SHADOW], 38: [Omit.SCOOP, Omit.MIRROR], 42: [Omit.WINDOW], 43: [Omit.FERRY, Omit.MIRROR],
 	19: [Omit.CROSS], 20: [Omit.CROSS], 22: [Omit.CROSS, Omit.SHADOW], 25: [Omit.CROSS], 27: [Omit.CROSS],
-	33: [Omit.CROSS], 65: [Omit.CROSS],
+	33: [Omit.CROSS], 39: [Omit.CROSS], 41: [Omit.CROSS], 65: [Omit.CROSS], 67: [Omit.CROSS],
 	46: [Omit.MEMORY], 47: [Omit.MEMORY, Omit.CROSS], 48: [Omit.MEMORY],
 	51: [Omit.MEMORY], 52: [Omit.MEMORY], 53: [Omit.SHADOW], 54: [Omit.MEMORY, Omit.SHADOW],
 	55: [Omit.CROSS], 56: [Omit.CROSS], 57: [Omit.CROSS], 58: [Omit.CROSS],
 	59: [Omit.CROSS], 60: [Omit.CROSS], 61: [Omit.CROSS], 62: [Omit.CROSS], 63: [Omit.CROSS],
-	73: [Omit.BRAKE]
+	73: [Omit.BRAKE], 74: [Omit.CROSS, Omit.BRAKE]
 }
 # Run separately with -- --finale. These larger boards combine mechanics
 # and we want to rule out longer detours, not just shorter solutions.
@@ -70,7 +70,7 @@ func _alternate_cost(level: Dictionary, mode: int) -> int:
 	var seen := {Rules.layout_key(first): {Rules.part_id(first): true}}
 	var head := 0
 	var commands := Rules.GAME_KEYS
-	var exhaustive := FINALE.has(int(level.id) + 1) or int(level.id) + 1 in [10, 11, 14, 17, 19, 20, 22, 25, 27, 33, 37, 46, 47, 65, 73]
+	var exhaustive := FINALE.has(int(level.id) + 1) or int(level.id) + 1 in [10, 11, 14, 17, 19, 20, 22, 25, 27, 33, 37, 39, 41, 46, 47, 65, 67, 73, 74]
 	while head < queue.size():
 		var state := queue[head]
 		queue[head] = {}

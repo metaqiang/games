@@ -169,6 +169,35 @@ func check_story_cuts() -> void:
 			and story._narration.modulate.a == 1.0, "Interrupted motion did not respect the last input")
 
 
+func check_ambient_controls() -> void:
+	var previous_ambient: bool = GameData.prefs.ambient
+	var previous_motion: bool = GameData.prefs.reduced
+	GameData.prefs.ambient = false
+	GameData.prefs.reduced = false
+	story.begin(false)
+	var frozen := story._scene_time()
+	for frame in 70:
+		story.advance(0.1)
+	for target: int in range(1, Story.TIDEPORT_PAGE + 1):
+		story.next_page()
+		check(story._shot == target - 1, "Ambient setting skipped camera motion")
+		for frame in 36:
+			story.advance(0.1)
+		check(story._shot == target and story._narration.modulate.a == 1.0,
+				"Ambient setting prevented caption handoff")
+		check(story._scene_time() == frozen, "Ambient setting restarted the waves")
+		check(story._cue_age(target) > 3.0, "Frozen wave clock stalled a scripted action")
+		var tick := story._tick
+		story.advance(0.1)
+		check(story._tick == tick, "Static scene is still repainting")
+	GameData.prefs.ambient = true
+	story.begin(false)
+	story.advance(0.1)
+	check(story._scene_time() == story.clock, "Weather did not resume on the next story")
+	GameData.prefs.ambient = previous_ambient
+	GameData.prefs.reduced = previous_motion
+
+
 func check_opening() -> void:
 	check(Story.DIALOGUE.size() - Story.PROLOGUE_PAGES == 1, "Expected a one-page ending")
 	check(game.title_screen.active and not story.visible, "First launch did not open on the quay")
@@ -177,7 +206,16 @@ func check_opening() -> void:
 		game.title_screen._process(0.18)
 	check(story.visible and story.story_key() == "prologue", "First launch skipped prologue")
 	check(story.arrival == 0.0 and game.title_screen.visible and game.title_screen._frozen,
-			"Last bridge frame was removed before the mist")
+			"Lost the last bridge frame under the departing ferry")
+	var centre := (story.size * 0.5).round()
+	var moon := story._moon_position()
+	var bow := story._bow_position(story._scene_time())
+	check((centre + moon * story._pixel_scale()).is_equal_approx(game.title_screen.moon_uv() * story.size),
+			"Meter moved at the start of the crossing")
+	check((centre + bow * story._pixel_scale()).is_equal_approx(game.title_screen.bow_light_uv() * story.size),
+			"Bow lamp moved at the start of the crossing")
+	var time := story._scene_time()
+	check(is_equal_approx(time, game.title_screen.harbour_time()), "Moon meter reset at the quay")
 	key(KEY_SPACE)
 	key(KEY_RIGHT)
 	pad(JOY_BUTTON_A)
@@ -185,10 +223,19 @@ func check_opening() -> void:
 	var prior := 0.0
 	for frame in 48:
 		game._process(1.0 / 30.0)
+		var next_moon := story._moon_position()
+		var next_bow := story._bow_position(story._scene_time())
+		check(story._scene_time() > time, "Harbour clock froze in transit")
+		check(next_moon.x <= moon.x and next_bow.x <= bow.x, "Crossing camera doubled back")
+		check(moon.distance_to(next_moon) < 10.0 and bow.distance_to(next_bow) < 7.0, "Crossing camera jumped")
+		moon = next_moon
+		bow = next_bow
+		time = story._scene_time()
 		check(game.title_screen.visible == (story.arrival < Story.HANDOFF), "Quay handoff at incorrect time")
 		check(story.page == 0 and story._narration.modulate.a >= prior, "First line disappeared during arrival")
 		prior = story._narration.modulate.a
 	check(prior == 1.0 and story.arrival == 1.0 and not game.title_screen.active, "Opening never settled")
+	check(moon == Vector2(-53, -61) and bow.x == -55, "Ferry missed the berth")
 	check(not GameData.story_seen("prologue"), "Arrival consumed prologue before reading it")
 	await wait_on_page(0)
 	key(KEY_SPACE)
@@ -237,6 +284,8 @@ func check_opening() -> void:
 	await wait_on_page(5)
 	key(KEY_RIGHT)
 	check(not story.visible and game.picker.visible and game.picker.selected_level == 0, "Right arrow bypassed the first map")
+	check(is_instance_valid(story._departing) and story._departing.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"Departure image is missing or captures chart input")
 	check(GameData.story_seen("prologue") and not GameData.prefs.session.has("level"), "Prologue started a board")
 	game._process(0.05)
 	check(not story.visible and game.picker.island_canvas.first_flight, "Story covered the opening flight")
@@ -304,9 +353,6 @@ func check_arrivals() -> void:
 	for i in GameData.lights_required(2):
 		GameData.prefs.record[str(i)] = true
 	check(GameData.island_story_due(2), "New harbour missing after unlock")
-	GameData._public_demo = true
-	check(not GameData.island_story_due(2), "Demo offers chapter")
-	GameData._public_demo = false
 	var previous: Dictionary = GameData.prefs.session
 	GameData.prefs.session = {"level": 18}
 	check(not GameData.island_story_due(2), "Interrupted old puzzle with a new story")
@@ -349,8 +395,10 @@ func check_arrivals() -> void:
 		check(game.level_idx == first and game.history.is_empty() and game.state.steps == 0, "Story input reached puzzle")
 		game._handle_action("levels")
 		game.picker.confirm_selected()
-		check(not story.visible and not game.transition.visible and not game.picker.visible and game.hud.visible, "Repeated chapter at the same node")
+		check(not story.visible and game.transition.visible and game.transition.index == first, "Repeated chapter at the same node")
 		finish_transition()
+		check(not game.picker.visible and game.hud.visible and game.history.is_empty() and game.state.steps == 0,
+				"Re-entering same node did not start fresh")
 		GameData.prefs.record[str(first)] = true
 		game._request_level(first + 1)
 		check(not story.visible and game.transition.visible, "Repeated chapter at the next node")
@@ -383,7 +431,10 @@ func check_finale() -> void:
 	check(story.visible and story.page == Story.PROLOGUE_PAGES and GameData.ending_pending(), "Input dismissed the ending")
 	key(KEY_SPACE)
 	check(not story.visible and GameData.story_seen("ending") and not GameData.ending_pending(), "Ending was not acknowledged")
-	check(game.picker.is_zoomed() and game.picker.selected_level == final, "Ending lost the last puzzle")
+	check(game.picker.sailing() and game.picker.selected_level == final, "Ending missed the voyage")
+	key(KEY_ENTER)
+	check(game.picker.is_zoomed() and game.picker.station_level() == final + 1 and not game.transition.visible,
+			"Crossing should stop at the first new lantern")
 	key(KEY_Z)
 	for tick in 80:
 		game._process(0.05)
@@ -431,6 +482,51 @@ func check_layout() -> void:
 			check(bounds.position.x > story.size.x * 0.75 and Rect2(Vector2.ZERO, story.size).encloses(bounds), "Skip layout " + lang)
 			check(bounds.size.x >= story._font.get_string_size(story._skip_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 20,
 					"Skip label clipped " + lang)
+
+
+func check_crossing_input() -> void:
+	var motion: bool = GameData.prefs.reduced
+	var ambient: bool = GameData.prefs.ambient
+	var book := Story.new()
+	add_child(book)
+	var covers: Array[bool] = []
+	book.quay_covered.connect(func() -> void: covers.append(true))
+	var press := InputEventScreenTouch.new()
+	press.index = 1
+	press.position = book.size * 0.5
+	for reduced: bool in [false, true]:
+		GameData.prefs.reduced = reduced
+		GameData.prefs.ambient = false
+		for steps in [0, 3, 10, 20]:
+			covers.clear()
+			book.begin_from_quay(Vector2(0.58, 0.61))
+			var frozen := book._scene_time()
+			for i in steps:
+				book.advance(0.1)
+			check(frozen == book._scene_time(), "Ambient animation resumed during a crossing")
+			book.skip()
+			check(not book.visible and covers.size() == 1 and not is_instance_valid(book._departing),
+					"Skip replayed the handoff or left the ferry on screen")
+		book.begin_from_quay(Vector2(0.58, 0.61))
+		press.pressed = true
+		book.accept(press)
+		for i in 20:
+			book.advance(0.1)
+		press.pressed = false
+		book.accept(press)
+		check(book.page == 0 and book.arrival == 1.0, "A crossing touch released onto the first line")
+		book.begin(true)
+		check(book._landfall == (1.0 if reduced else 0.0), "Incorrect dawn transition")
+		for i in 20:
+			book.advance(0.1)
+		check(book._landfall == 1.0 and book._narration.modulate.a == 1.0, "Dawn never settled")
+		book.next_page()
+		check(is_instance_valid(book._departing) != reduced, "Incorrect motion setting on the return to the chart")
+		book.begin_island(1)
+		check(not is_instance_valid(book._departing), "New chapter retained the old harbour")
+	book.free()
+	GameData.prefs.reduced = motion
+	GameData.prefs.ambient = ambient
 
 
 # Exercise a standalone story so repeated skips cannot update a campaign slot.
@@ -494,13 +590,11 @@ func check_island_dialogue() -> void:
 							for tick in 10:
 								book.advance(0.1)
 					check(not book.visible and done == [false], "Wrong island exit " + context)
-	GameData._public_demo = true
-	book.begin(false)
-	book._set_page(4)
-	check(book.is_last_page() and book._page_count() == 5, "Demo gained a retail page")
-	GameData._public_demo = false
 	book.begin(false)
 	check(book.story_key() == "prologue" and book.page == 0, "Island replaced prologue")
+	book._set_page(Story.TIDEPORT_PAGE)
+	check(book.is_last_page() and book._page_count() == 6
+			and book._narration.text == lines[GameData.prefs.lang][0][1], "Missing Tideport handoff")
 	book.begin(true)
 	check(book.story_key() == "ending" and book.is_last_page(), "Island replaced ending")
 	book.free()
@@ -528,11 +622,13 @@ func _ready() -> void:
 	await check_opening()
 	await check_arrivals()
 	await check_finale()
+	check_ambient_controls()
 	for reduced: bool in [false, true]:
 		GameData.prefs.reduced = reduced
 		check_story_cuts()
 		await check_layout()
 	game.free()
+	check_crossing_input()
 	await check_island_dialogue()
 	GameData.store = store
 	GameData.prefs = previous

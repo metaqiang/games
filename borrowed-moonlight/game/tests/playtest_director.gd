@@ -25,15 +25,15 @@ func _process(_delta: float) -> void:
 		29:
 			main_scene._handle_action("R")
 		51:
-			# The first chain opens a new stance. Walk through it to
-			# turn the second push without rotating the board.
-			if main_scene.is_win or PuzzleEngine.remaining(main_scene.state) != 2:
-				push_error("L01 first contact must leave the second fire burning")
+			# The first pour still has a steam tail at this input. Check the
+			# settled pair on the next beat, after the queued walk commits.
 			main_scene._handle_action("U")
 		57:
+			if main_scene.is_win or PuzzleEngine.remaining(main_scene.state) != 2 or main_scene.state.steps != 3:
+				push_error("L01 first contact must leave the second fire burning")
 			main_scene._handle_action("R")
 		63:
-			if main_scene.state.worlds[0].p != 32:
+			if main_scene.state.worlds[0].p != 12:
 				push_error("L01 cannot stand on the extinguished tile")
 			main_scene._handle_action("D")
 		111:

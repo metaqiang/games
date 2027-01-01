@@ -418,7 +418,7 @@ func _check_pad() -> void:
 		_pad(direction)
 		_finish(game)
 	var before_clear: Dictionary = game.state.duplicate(true)
-	_check(not game.is_win and PuzzleEngine.remaining(before_clear) == 2 and before_clear.worlds[0].p == 32,
+	_check(not game.is_win and PuzzleEngine.remaining(before_clear) == 2 and before_clear.worlds[0].p == 12,
 			"first contact should open the tile above the crystal")
 	_pad(JOY_BUTTON_DPAD_DOWN)
 	_finish(game)

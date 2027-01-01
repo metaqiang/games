@@ -489,6 +489,41 @@ func _check_step(level: Dictionary) -> void:
 			and _cell_at(room, _tip(sources[32])) == 34, "L4 missing water shaft")
 
 
+func _check_reach_lesson(level: Dictionary) -> void:
+	var data := root.get_node("GameData")
+	board.teach_shadow = level.teach_shadow
+	board.teach_reach = level.teach_reach
+	board.rebuild_for_level(PuzzleEngine.initial(level), level.island)
+	# A ledge catches the opening ray one tile away, even at full height.
+	# On the ridge a wall blocks the ray altogether. The quarter turn then
+	# exposes the full two tiles. Pushing down shortens the reach to one.
+	for reduced: bool in [false, true]:
+		data.prefs.reduced = reduced
+		for sample: Array in [["", 30, 39], ["RR", 32, -1], ["RQQ", 31, 22],
+				["RRQDR", 32, 34], ["RRQDRU", 23, 24], ["RRQDR", 32, 34]]:
+			var state: Dictionary = PuzzleEngine.replay(level, sample[0]).state
+			var room: Dictionary = state.worlds[0]
+			board.sync_state(state, {}, 1.0, false)
+			_check(room.b == sample[1], "L4 crystal location")
+			_check(board._tile_nodes[room.b].surface.get_shader_parameter("source_tint") == 1.0, "L4 crystal reflection")
+			_check(board._water_node.get_node("Enamel").cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Opaque crystal")
+			for rec: Dictionary in board._fire_nodes.values():
+				_check(rec.node.get_node("Enamel").cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Opaque flame")
+			for cell: int in board._tile_nodes:
+				_check((_tile_uniform(cell, &"pool_light").z > 0.0) == (cell == sample[2]), "L4 false receiver " + sample[0])
+		if not reduced:
+			var before := PuzzleEngine.replay(level, "RRQDR").state as Dictionary
+			var drop := PuzzleEngine.command_for(before, "U")
+			drop.before = before
+			for t: float in [0.0, 0.5, 1.0, 0.5, 0.0]:
+				board.sync_state(drop.state, drop, t, false)
+				var hidden := _tile_uniform(34, &"pool_light").z <= 0.0 and _tile_uniform(24, &"pool_light").z <= 0.0
+				_check(hidden == (t == 0.5), "L4 marked a false landing mid-drop or on undo")
+	board.teach_shadow = false
+	board.teach_reach = false
+	data.prefs.reduced = false
+
+
 # On the flipped board, a right press tucks a flame under the beam.
 # The roof intercepts the beam before it reaches the stone. L20 is a fixed
 # historical fixture. L55 is replayed directly from the current campaign.
@@ -628,8 +663,38 @@ func _check_blockers() -> void:
 	_check(_check_air(state, "tall wall").is_empty(), "Mist crossed a wall before a hole")
 
 
+# Other flames can cast independent floor marks while one ray hits enamel.
+# Account for every shaft and mark, then match the live tip without relying
+# on the order of the renderer's effect pool.
+func _check_contact_lights(lit: Dictionary, expected: Dictionary, source: int, tag: String) -> Dictionary:
+	var room: Dictionary = lit.worlds[0]
+	var paths := PuzzleEngine.projections(lit)
+	var blocked := PuzzleEngine.blocked_rays(lit, 0)
+	var sources := _sources(room, tag)
+	var marks := _receiver_snapshot()
+	_check(paths.size() == expected.size() and marks.size() == expected.size()
+			and sources.size() == expected.size() + blocked.size(),
+			tag + "extra or missing light")
+	for ray: Dictionary in blocked:
+		_check(sources.has(ray.i), tag + "missing blocked shaft")
+	for ray: Dictionary in paths:
+		_check(expected.get(ray.i) == ray.j and ray.live == (ray.i == source)
+				and sources.has(ray.i) and _cell_at(room, _tip(sources[ray.i])) == ray.j,
+				tag + "wrong shaft or landing")
+		# The live tip follows the shrinking piece. Floor marks sit just
+		# below their shafts, so a fixed enamel height cannot test both.
+		var hits := marks.filter(func(mark: Array) -> bool:
+				return _cell_at(room, mark[0]) == ray.j and mark[1] == (room.b == ray.i))
+		_check(hits.size() == 1 and sources.has(ray.i)
+				and (hits[0][0].is_equal_approx(_tip(sources[ray.i])) if ray.live
+				else hits[0][0].distance_to(_tip(sources[ray.i])) < 0.02),
+				tag + "duplicate or detached receiver")
+	return sources
+
+
 # Exercise actual surface contacts in both directions, including link and undo.
-func _check_shadow_contact(level: Dictionary, keys: String, source: int, receiver: int) -> void:
+func _check_shadow_contact(level: Dictionary, keys: String, source: int, receiver: int,
+		floor_rays: Dictionary = {}) -> void:
 	var before: Dictionary = PuzzleEngine.replay(level, keys.left(-1)).state
 	var op := PuzzleEngine.command_for(before, keys.right(1))
 	var tag := "L%d contact " % (level.id + 1)
@@ -641,6 +706,8 @@ func _check_shadow_contact(level: Dictionary, keys: String, source: int, receive
 	var room: Dictionary = lit.worlds[0]
 	var frame: Dictionary = op.auto.frames[0]
 	var wave: Dictionary = frame.waves[0]
+	var expected_rays := floor_rays.duplicate()
+	expected_rays[source] = receiver
 	var target: Vector3 = board.cell_to_local(room, receiver)
 	var high: Vector3 = board.cell_to_local(room, source)
 	var forward: bool = room.b == source
@@ -662,20 +729,18 @@ func _check_shadow_contact(level: Dictionary, keys: String, source: int, receive
 	var first_radius: float = 0.0
 	for t: float in [0.05, 0.35, 0.65, 0.96]:
 		board.sync_state(lit, {"type": "link", "frame": frame}, t, false)
-		var sources := _sources(room, tag)
+		var sources := _check_contact_lights(lit, expected_rays, source, tag)
 		_check(sources.has(source), tag + "shaft vanished before contact")
 		if not sources.has(source):
 			continue
 		var shaft: MeshInstance3D = sources[source]
 		var tip := _tip(shaft)
 		var start := tip - shaft.basis.y
-		_check((start - high).dot(direction) >= 0.475 and start.y > high.y + 1.0
-				and _colour(shaft).a > 0.35, tag + "shaft inside emitter")
+		var tip_offset := start - high
+		_check(tip_offset.dot(direction) > 0.0 and tip_offset.slide(Vector3.UP).length() < 0.095
+				and tip_offset.y > 0.90 and tip_offset.y < 1.0 and _colour(shaft).a > 0.35, tag + "detached emitter")
 		_check((tip - target).slide(Vector3.UP).length() < 0.001 and tip.y > target.y + 0.965
 				and tip.y <= target.y + 1.0, tag + "shaft missed enamel")
-		var marks := _receiver_snapshot()
-		_check(marks.size() == 1 and marks[0][0].is_equal_approx(tip) and marks[0][1] == forward,
-				tag + "duplicate or detached receiver")
 		var fire: Node3D = board._fire_nodes[wave.to].node
 		_check(fire.visible and is_equal_approx(fire.scale.x, 1.0), tag + "premature quench")
 		probe.points.clear()
@@ -701,14 +766,11 @@ func _check_shadow_contact(level: Dictionary, keys: String, source: int, receive
 	var data := root.get_node("GameData")
 	data.prefs.reduced = true
 	board.sync_state(lit, {"type": "link", "frame": frame}, 0.4, false)
-	_check(_sources(room, tag).size() == 1 and _receiver_snapshot().size() == 1
-			and board._shadow_flow.multimesh.visible_instance_count == 0, tag + "extra flash in reduced motion")
+	_check_contact_lights(lit, expected_rays, source, tag + "reduced ")
+	_check(board._shadow_flow.multimesh.visible_instance_count == 0, tag + "extra flash in reduced motion")
 	data.prefs.reduced = false
 	board.sync_state(lit, {"type": "pulse", "frame": frame}, 0.5, false)
-	var fading := _sources(room, tag)
-	var marks := _receiver_snapshot()
-	_check(fading.has(source) and marks.size() == 1 and marks[0][0].is_equal_approx(_tip(fading[source])),
-			tag + "light slipped through quenching piece")
+	_check_contact_lights(lit, expected_rays, source, tag + "quenching ")
 	board.sync_state(op.state, {}, 1.0, false)
 	_check_landings(op.state, PuzzleEngine.projections(op.state), tag + "after")
 
@@ -759,19 +821,19 @@ func _check_low_court(level: Dictionary) -> void:
 	var empty_centre: Dictionary = PuzzleEngine.replay(level, walk + "DDRRDR").state
 	var ready: Dictionary = PuzzleEngine.replay(level, "RURULLRDDDDDDDQ").state
 	var received: Dictionary = PuzzleEngine.command_for(ready, "R").state
-	_check(state.view == 3 and m.b == 31 and m.gold == 33 and m.p == 28, "L18 fixture")
+	_check(state.view == 3 and m.b == 45 and m.gold == 47 and m.p == 40, "L18 fixture")
 	board.rebuild_for_level(state, level.island)
-	var stone: Vector3 = board.cell_to_local(m, 34)
+	var stone: Vector3 = board.cell_to_local(m, 48)
 	var data := root.get_node("GameData")
 	for reduced in [false, true]:
 		data.prefs.reduced = reduced
 		board.sync_state(bare, {}, 1.0, false)
 		var bare_marks := _receiver_snapshot()
 		var bare_lights := _sources(bare.worlds[0], "L18 bare")
-		_check(bare.worlds[0].gold == 8 and bare.worlds[0].p == 28
-				and bare_marks.size() == 1 and bare_marks[0][1] and _cell_at(m, bare_marks[0][0]) == 34
-				and bare_lights.has(31) and _tip(bare_lights[31]).distance_to(stone) < 0.05,
-				"L18 the beam must clear empty 33 and land only on 34")
+		_check(bare.worlds[0].gold == 12 and bare.worlds[0].p == 40
+				and bare_marks.size() == 1 and bare_marks[0][1] and _cell_at(m, bare_marks[0][0]) == 48
+				and bare_lights.has(45) and _tip(bare_lights[45]).distance_to(stone) < 0.05,
+				"L18 the beam must clear empty 47 and land only on 48")
 		_check_single_outcome(bare, "L18 bare stone")
 		for pose: Dictionary in [state, empty_centre, received, state]:
 			board.sync_state(pose, {}, 1.0, false)
@@ -780,13 +842,13 @@ func _check_low_court(level: Dictionary) -> void:
 			var enters: bool = board._sill_rays[1].visible
 			var centre: Node3D = board.nested_board._sill_marks[1]
 			_check(centre.visible == enters, "L18 gate and centre disagree")
-			if pose.worlds[0].gold == 33:
-				_check(not enters and shafts.has(31) and _tip(shafts[31]).distance_to(stone) < 0.05,
-						"L18 beam must cross the low rim to tile 34")
-				if shafts.has(31):
-					var beam: MeshInstance3D = shafts[31]
+			if pose.worlds[0].gold == 47:
+				_check(not enters and shafts.has(45) and _tip(shafts[45]).distance_to(stone) < 0.05,
+						"L18 beam must cross the low rim to tile 48")
+				if shafts.has(45):
+					var beam: MeshInstance3D = shafts[45]
 					var origin := beam.position - beam.basis.y * 0.5
-					var rim: Vector3 = board.cell_to_local(m, 33)
+					var rim: Vector3 = board.cell_to_local(m, 47)
 					var above := origin.lerp(_tip(beam), (rim.x - origin.x) / beam.basis.y.x)
 					_check(above.y - rim.y > 0.9, "L18 shaft runs inside the courtyard instead of clearing it")
 				_check(pools.size() == 1 and pools[0][1] and pools[0][0].distance_to(stone) < 0.04,
@@ -796,7 +858,7 @@ func _check_low_court(level: Dictionary) -> void:
 				_check(enters and _cell_at(pose.worlds[1], centre.position) == 7 and pools.is_empty()
 						and shafts.is_empty(), "L18 must transfer the footprint to the centre only")
 	data.prefs.reduced = false
-	# Both miniature poses must show only the landing on 34.
+	# Both miniature poses must show only the landing on 48.
 	var pip: Node3D = board.get_script().new()
 	pip.is_miniature = true
 	root.add_child(pip)
@@ -806,7 +868,7 @@ func _check_low_court(level: Dictionary) -> void:
 		pip.sync_state(inside, {}, 1.0, false)
 		var active: Array = pip._shadow_pool.filter(func(mark: Node3D) -> bool: return mark.visible)
 		_check(inside.layer == 1 and active.size() == 1, "L18 extra miniature landing")
-		_check(pip._shadow_pool[0].visible and _cell_at(m, pip._shadow_pool[0].position) == 34,
+		_check(pip._shadow_pool[0].visible and _cell_at(m, pip._shadow_pool[0].position) == 48,
 				"L18 missing final stone on corner map")
 	pip.queue_free()
 
@@ -896,6 +958,11 @@ func _check_contacts() -> void:
 			"Missing paw or crystal contact")
 	_check(_tile_uniform(6, &"paw_contact").w == 0.0 and _tile_uniform(7, &"box_contact").w == 0.0,
 			"Contact crossed a ledge")
+	_check(_tile_uniform(3, &"heat_edges").z > 0.99 and _tile_uniform(5, &"heat_edges").x > 0.99,
+			"Fire failed to warm both neighbouring faces")
+	_check(_tile_uniform(6, &"heat_edges") == Vector4.ZERO and _tile_uniform(0, &"heat_edges") == Vector4.ZERO,
+			"Heat wrapped a row or leaked across a terrace")
+	_check(board._cinders.visible_instance_count == 3, "Missing ember batch on a real fire receiver")
 	var edge := _tile_uniform(6, &"contact_edges")
 	_check(edge.y == 1.0 and edge.x == 0.0, "Contact missed the upper step or wrapped a row")
 	_check(board._tile_nodes[7].top_mat != null and board._tile_nodes[8].ice_mat != null,
@@ -931,10 +998,12 @@ func _check_contacts() -> void:
 	for interrupted: bool in [false, true]:
 		board.sync_state(clear.arrived, {"type":"pulse", "frame":clear.auto.frames[0]}, 0.20, false)
 		var heat := _tile_uniform(4, &"box_contact").w
+		var spill := _tile_uniform(5, &"heat_edges").x
 		board.finish_quenching(clear.state)
 		board.sync_state(clear.state, {}, 1.0, false)
 		board._process(0.035)
 		var cooled := _tile_uniform(4, &"box_contact").w
+		_check(_tile_uniform(5, &"heat_edges").x < spill, "Neighbour stayed hot as flame cooled")
 		_check(cooled > 0 and cooled < heat, "Shrinking fire left a full-size contact")
 		if interrupted:
 			board.clear_quench_tails()
@@ -945,6 +1014,8 @@ func _check_contacts() -> void:
 	board.sync_state(clear.state, {}, 1.0, false)
 	_check(_tile_uniform(4, &"box_contact").w == 0 and _tile_uniform(10, &"pool_light") == Vector4.ZERO,
 			"Extinguished fire left a contact or lit tile")
+	_check(_tile_uniform(5, &"heat_edges") == Vector4.ZERO and board._cinders.visible_instance_count == 0,
+			"Extinguished fire left light or sparks")
 	var away := PuzzleEngine.copy_state(initial)
 	away.view = 2
 	board.sync_state(away, {}, 1.0, false)
@@ -952,6 +1023,7 @@ func _check_contacts() -> void:
 	var data := root.get_node("GameData")
 	data.prefs.reduced = true
 	board.sync_state(initial, {}, 1.0, false)
+	_check(board._cinders.visible_instance_count == 0, "Reduced motion retained moving sparks")
 	var still := _tile_uniform(7, &"pool_light")
 	_check(still.z > 0.99 and still.w == 0.0, "Reduced motion lost the landing or kept its ripple")
 	data.prefs.reduced = false
@@ -992,9 +1064,15 @@ func _run() -> void:
 	_check_turn(data.levels[4])
 	_check_turn(data.levels[31], "DLQ")
 	_check_step(data.levels[3])
+	_check_reach_lesson(data.levels[3])
 	_check_shadow_contact(data.levels[2], "URQ", 32, 34)
 	_check_shadow_contact(data.levels[3], "RQQRE", 32, 34)
-	_check_shadow_contact(data.levels[69], data.levels[69].solution, 10, 8)
+	# Preserve the isolated red contact from the earlier L70. The current
+	# finale of this puzzle also lights the two bare ledges above it.
+	_check_shadow_contact({"id": 69, "island": 7, "map": ["##1###", "#.@.1#", "...IB.", "..!##1", "#..II.", "##.1##"],
+			"relief": ["000000", "000030", "010000", "000001", "000001", "000000"]},
+			"DDLDRRRRUULRDDLLLUUE", 10, 8)
+	_check_shadow_contact(data.levels[69], data.levels[69].solution, 23, 21, {6: 4, 14: 12})
 	_check_tide_gate(data.levels[27])
 	var relays := 0
 	for level: Dictionary in data.levels:

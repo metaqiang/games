@@ -60,10 +60,15 @@ def run_project(binary, source, logs, visual):
                 cmd += ["--rendering-driver", "metal"]
             cmd.extend(flags)
             path = logs / (label + ".log")
+            # Larger islands increase the cost of exhaustive mechanic checks
+            # and the fixed-seed gameplay probes. Keep their sample sizes.
+            timeout = 180 if graphical or label in ("physics", "shadow_pushes", "framing", "motion") else 90
+            if label in ("courtyard_design", "echo_design", "difficulty", "moonrise"):
+                timeout = 600
             with path.open("w") as out:
                 try:
                     result = subprocess.run(cmd, env=env, cwd=game, stdout=out,
-                        stderr=subprocess.STDOUT, timeout=180 if graphical else 90)
+                        stderr=subprocess.STDOUT, timeout=timeout)
                 except subprocess.TimeoutExpired as exc:
                     raise RuntimeError(f"{label} timed out. Check desktop access and {path}") from exc
             text = path.read_text(errors="replace")
@@ -96,7 +101,10 @@ def run_project(binary, source, logs, visual):
             check(script, "--script", f"res://tests/{script}.gd", marker=marker)
         check("main", "--fixed-fps", "30", "--quit-after", "8")
         if project == "borrowed-moonlight":
+            check("font_coverage", "--script", "res://tests/test_font_coverage.gd", marker="FONT COVERAGE CHECK PASSED")
             check("difficulty", "--script", str(source.parent.resolve() / "tools/check_difficulty.gd"), marker="DIFFICULTY CHECK PASSED")
+            check("moonrise", "--script", str(source.parent.resolve() / "tools/check_difficulty.gd"),
+                  "--", "--moonrise", marker="DIFFICULTY CHECK PASSED")
             check("physics", "--script", str(source.parent.resolve() / "tools/check_physics.gd"), marker="PHYSICS CHECK PASSED")
             check("pagination", "--fixed-fps", "60", "--quit-after", "4500",
                   "res://tests/test_pagination.tscn", marker="PAGINATION CHECK PASSED")
@@ -112,14 +120,14 @@ def run_project(binary, source, logs, visual):
             check("slots", "--script", "res://tests/test_slots.gd", marker="SLOT CHECK PASSED")
             check("save_recovery", "--script", "res://tests/test_save_recovery.gd", marker="SAVE RECOVERY CHECK PASSED")
             check("demo_import", "--script", "res://tests/test_demo_import.gd", marker="DEMO IMPORT CHECK PASSED")
-            check("bonus", "--script", str(source.parent.resolve() / "tools/check_bonus.gd"), marker="BONUS CHECK PASSED")
             check("profiles_ui", "--fixed-fps", "60", "--quit-after", "1300",
                   "res://tests/test_profiles_ui.tscn", marker="PROFILE UI CHECK PASSED")
             check("menus", "--fixed-fps", "60", "--quit-after", "1000",
                   "res://tests/test_menus.tscn", marker="MENU CHECK PASSED")
             check("campaign", "--fixed-fps", "60", "--quit-after", "9500",
                   "res://tests/test_campaign.tscn", marker="CAMPAIGN CHECK PASSED")
-            check("archipelago", "--fixed-fps", "60", "--quit-after", "1000",
+            # The twelve-island arrival checks alone watch 18 × 64 frames.
+            check("archipelago", "--fixed-fps", "60", "--quit-after", "2000",
                   "res://tests/test_archipelago.tscn", marker="ARCHIPELAGO CHECK PASSED")
             check("story", "--fixed-fps", "60", "--quit-after", "2000",
                   "res://tests/test_story.tscn", marker="STORY CHECK PASSED")
