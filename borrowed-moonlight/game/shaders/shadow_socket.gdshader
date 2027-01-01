@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, fog_disabled;
 
+#include "res://shaders/ember_imprint.gdshaderinc"
+#include "res://shaders/moon_palette.gdshaderinc"
+global uniform float wsf_moon_time;
 uniform bool on_stone = false;
 uniform bool meeting = false;
 uniform float weight;
@@ -40,7 +43,7 @@ void fragment() {
 	if (ripples && !is_live) {
 		vec2 cell = (floor(p * 13.0) + 0.5) / 13.0;
 		float across = dot(cell, vec2(-flow.y, flow.x));
-		float advance = dot(cell, flow) - TIME * 0.62;
+		float advance = dot(cell, flow) - wsf_moon_time * 0.62;
 		float ripple = cos(advance * 7.2 + 1.55 * across * across + 0.37 * sin(across * 8.0));
 		float glint = smoothstep(0.77, 0.98, ripple) * smoothstep(-0.4, 0.86, cos(across * 11.0 + advance * 3.0));
 		ALBEDO = mix(ALBEDO, vec3(0.43, 1.0, 0.93), 0.49 * glint);
@@ -50,6 +53,11 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, vec3(0.22, 0.97, 0.88), 0.28 * wash);
 	}
 	ALPHA = coverage * fade * (show_landing ? 0.78 : (is_live ? 0.68 : 0.62));
+	if (!is_water && !meeting && !is_live && !is_relay) {
+		vec4 seal = ember_imprint(p*0.47,flow,wsf_moon_time);
+		ALBEDO = OUTPUT_IS_SRGB ? moon_display(seal.rgb) : seal.rgb;
+		ALPHA = seal.a * fade;
+	}
 	// A very fine inner bevel separates the single receiving surface
 	// from the lighter mist above it, even without motion or bloom.
 	if (!is_live && show_landing) {
@@ -89,5 +97,9 @@ void fragment() {
 		glaze = mix(glaze, vec3(0.87, 1.0, 0.95), pearl) * (1.0 + 0.31 * stage.y);
 		ALBEDO = mix(ALBEDO, glaze, weight);
 		ALPHA = mix(ALPHA, coverage * fade * 0.95, weight);
+	}
+	// Keep the halo round as a live receiver narrows to a point.
+	if (is_live) {
+		ALPHA *= 1.0 - smoothstep(0.27, 0.98, length(p));
 	}
 }

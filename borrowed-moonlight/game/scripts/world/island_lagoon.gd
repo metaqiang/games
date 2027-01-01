@@ -24,6 +24,9 @@ var _afterglow_target: float = 0.0
 var _shrine := MeshInstance3D.new()
 var _water := ShaderMaterial.new()
 var _time := 0.0
+var _initial_fires := 0
+var _fires := -1
+var _districts: Dictionary[int, Dictionary] = {}
 var _field: Image
 var _span := Vector2.ZERO
 static var _stamp := PackedByteArray()
@@ -117,21 +120,18 @@ func set_inner_room(inside: bool) -> void:
 		_shrine.transform = Transform3D.IDENTITY
 
 
-func configure(room: Dictionary, island: int, level: int = 0, inner: Dictionary = {}) -> void:
-	_afterglow_target = 1.0 if not room.get("trace", []).is_empty() else 0.0
-	_set_afterglow(_afterglow_target)
+# One copy per playable layout. The mesh resources, lamp positions and
+# distance field survive retries. Movable pieces and board state never do.
+func bake_district(room: Dictionary, island: int, level: int, inner: Dictionary) -> void:
 	var theme := GameData.get_island(island)
 	var stop := posmod(level, GameData.PER_ISLAND)
 	var court := COURT.new()
-	_quay.mesh = court.build(room, theme, stop)
-	(_quay.get_active_material(0) as ShaderMaterial).set_shader_parameter("outer_quay", true)
-	_watch.transform = court.keeper_pose
-	_water.set_shader_parameter("tide_lamps", court.tide_lamps)
-	_edging.mesh = COURT.new().build(room, theme, stop, true)
-	_axis = CameraRig.deck_center(room)
-	_shrine.mesh = CASKET.new().build(inner, theme, stop) if not inner.is_empty() else null
-	_place_edging()
-	set_inner_room(false)
+	var quay := court.build(room, theme, stop)
+	var masonry := quay.surface_get_material(0) as ShaderMaterial
+	masonry.set_shader_parameter("outer_quay", true)
+	var halo := quay.surface_get_material(quay.get_surface_count() - 1) as ShaderMaterial
+	if halo != masonry:
+		halo.set_shader_parameter("outer_quay", true)
 	if _stamp.is_empty():
 		_make_stamp()
 	var w := int(room["w"])
@@ -151,9 +151,41 @@ func configure(room: Dictionary, island: int, level: int = 0, inner: Dictionary 
 			for x in side:
 				if pixels[row + x] > _stamp[src + x]:
 					pixels[row + x] = _stamp[src + x]
-	_field = Image.create_from_data(size_px.x, size_px.y, false, Image.FORMAT_R8, pixels)
-	_span = Vector2(size_px) / DENSITY
-	_water.set_shader_parameter("shore", ImageTexture.create_from_image(_field))
+	var field := Image.create_from_data(size_px.x, size_px.y, false, Image.FORMAT_R8, pixels)
+	_districts[level] = {
+		"quay": quay, "keeper": court.keeper_pose, "lamps": court.tide_lamps,
+		"edging": COURT.new().build(room, theme, stop, true),
+		"shrine": CASKET.new().build(inner, theme, stop) if not inner.is_empty() else null,
+		"field": field, "shore": ImageTexture.create_from_image(field),
+	}
+
+
+func configure(room: Dictionary, island: int, level: int = 0, inner: Dictionary = {}) -> void:
+	_initial_fires = 0
+	_fires = -1
+	for layer: Dictionary in [room, inner]:
+		for value: int in layer.get("c", []):
+			if value > 0:
+				_initial_fires += 1
+	_afterglow_target = 1.0 if not room.get("trace", []).is_empty() else 0.0
+	_set_afterglow(_afterglow_target)
+	var theme := GameData.get_island(island)
+	var stop := posmod(level, GameData.PER_ISLAND)
+	if not _districts.has(level):
+		bake_district(room, island, level, inner)
+	var district_data := _districts[level]
+	_quay.mesh = district_data.quay
+	_watch.transform = district_data.keeper
+	_water.set_shader_parameter("tide_lamps", district_data.lamps)
+	_edging.mesh = district_data.edging
+	_axis = CameraRig.deck_center(room)
+	_shrine.mesh = district_data.shrine
+	_place_edging()
+	set_inner_room(false)
+	light_beacons(0.0)
+	_field = district_data.field
+	_span = Vector2(_field.get_size()) / DENSITY
+	_water.set_shader_parameter("shore", district_data.shore)
 	_water.set_shader_parameter("span", _span)
 	# Spindrift only where a real gate discharges into the lagoon.
 	var mouths := Vector4.ZERO
@@ -217,6 +249,14 @@ func light_beacons(amount: float) -> void:
 		var last := wall.get_active_material(wall.mesh.get_surface_count() - 1) as ShaderMaterial
 		if last != stone:
 			last.set_shader_parameter("relit", amount)
+
+
+func show_fires(remaining: int) -> void:
+	if _fires == remaining or _initial_fires == 0:
+		return
+	_fires = remaining
+	var stone := _quay.get_active_material(0) as ShaderMaterial
+	stone.set_shader_parameter("quenched", 1.0 - float(remaining) / _initial_fires)
 
 
 func show_imprint(held: bool) -> void:

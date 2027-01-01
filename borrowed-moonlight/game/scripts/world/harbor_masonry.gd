@@ -161,6 +161,34 @@ func block(x: float, out: float, bottom: float, width: float, depth: float, heig
 		_indices.append(base + i)
 
 
+# Two folded halves, visible from either bank. The ridge and wing planes
+# catch different amounts of moonlight while sharing the masonry batch.
+func reed(root: Vector3, shoot: Vector3, half_width: float, paint: Color, bud := false) -> void:
+	var shoulder := root + shoot * 0.41
+	var lateral := shoot.cross(Vector3.FORWARD).normalized() * half_width
+	var crease := shoulder - lateral.cross(shoot.normalized()) * 0.52
+	var base := origin + axes * root
+	var tip := origin + axes * (root + shoot)
+	var fold := origin + axes * crease
+	for side: float in [-1.0, 1.0]:
+		var wing := origin + axes * (shoulder + lateral * side)
+		var tone := Color(paint if side > 0 else paint.darkened(0.18), 1.0 if bud else 0.97)
+		_leaf_triangle(base, wing, fold, tone)
+		_leaf_triangle(fold, wing, tip, tone)
+
+
+func _leaf_triangle(a: Vector3, b: Vector3, c: Vector3, tone: Color) -> void:
+	var normal := (c - a).cross(b - a).normalized()
+	var flip_at := _points.size() + 3
+	for vertex: Vector3 in [a, b, c, a, c, b]:
+		_indices.append(_points.size())
+		_points.append(vertex)
+		_colors.append(tone)
+		_normals.append(normal)
+		if _points.size() == flip_at:
+			normal = -normal
+
+
 func finish(area: Vector2, shader: Shader = STONE) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)

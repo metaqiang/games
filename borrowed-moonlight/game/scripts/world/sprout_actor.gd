@@ -11,8 +11,12 @@ const REACTIONS := {"deny": 0.34, "warp": 0.50, "quench": 0.43, "turn": 0.38}
 var trail_heading := 0.0
 var _heading := 0.0
 var _toy: Node3D
+var _coat := ShaderMaterial.new()
+var _fire_side := Vector3.ZERO
+var _fire_heat := 0.0
 var _head: Node3D
 var _tail: Node3D
+var _scarf: Node3D
 var _eyes: Node3D
 var _pupils: Array[Node3D] = []
 var _smile: MultiMeshInstance3D
@@ -37,13 +41,16 @@ var _phase := 1.0
 
 func _ready() -> void:
 	_toy = MODEL.instantiate()
-	var coat := ShaderMaterial.new()
-	coat.shader = preload("res://shaders/kitten.gdshader")
+	_coat.shader = preload("res://shaders/kitten.gdshader")
 	for part: MeshInstance3D in _toy.find_children("*", "MeshInstance3D", true, false):
-		part.material_override = coat
+		part.material_override = _coat
+		# The keeper has a contact on the supporting tile. A second,
+		# detached shadow on a lower floor resembles a puzzle receiver.
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_toy)
 	_head = _part("Head")
 	_tail = _part("Tail")
+	_scarf = _part("Scarf")
 	_eyes = _part("Eyes")
 	for side in ["L", "R"]:
 		_pupils.append(_part("Pupil" + side))
@@ -55,12 +62,38 @@ func _ready() -> void:
 	_process(0.0)
 
 
-# A single six-block mesh draws two happy, closed eyes. Its centres follow
-# the model, so a new head sculpt needs no hard-coded face coordinates.
+# The keeper and braziers share the board's XZ plane. Use their rendered
+# poses so the reflected warmth follows a push, a fall and its reversal.
+func set_firelight(fires: Dictionary) -> void:
+	var light := Vector3.ZERO
+	var heat := 0.0
+	for rec: Dictionary in fires.values():
+		var lamp: Node3D = rec.node
+		if not lamp.visible:
+			continue
+		var offset := lamp.position - position
+		var height := absf(offset.y)
+		offset.y = 0.0
+		var distance := offset.length_squared()
+		if distance >= 3.61 or height >= 1.05:
+			continue
+		var weight := (1.0 - smoothstep(0.66, 3.61, distance)) * (1.0 - smoothstep(0.24, 1.05, height))
+		weight *= minf(1.0, lamp.scale.x) ** 3
+		light += offset.normalized() * weight
+		heat += weight
+	_fire_side = light / maxf(heat, 0.001)
+	var strength := minf(heat, 1.15)
+	if not is_equal_approx(_fire_heat, strength):
+		_fire_heat = strength
+		_coat.set_shader_parameter("ember_heat", strength)
+
+
+# Alternate, narrow glints under the hood. The ember dims in a bow and
+# draws to a point at the inner corner when pushing.
 func _make_lids(straining: bool) -> MultiMeshInstance3D:
 	var ink := StandardMaterial3D.new()
-	ink.albedo_color = Color("#191928")
-	ink.roughness = 0.9
+	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.albedo_color = Color("#ffcf73" if straining else "#e6a354")
 	var block := BoxMesh.new()
 	block.material = ink
 	var lids := MultiMesh.new()
@@ -70,14 +103,10 @@ func _make_lids(straining: bool) -> MultiMeshInstance3D:
 	for i in 2:
 		var centre := _pupils[i].position
 		for j in 3:
-			var top := j == 1
-			var pos := centre + Vector3(float(j - 1) * 0.057, 0.02 if top else -0.018, 0)
-			var dim := Vector3(0.076 if top else 0.038, 0.038, 0.038)
-			if straining:
-				# Mirrored chevrons. Keep the shape legible at one tile high.
-				var side := -1.0 if i == 0 else 1.0
-				pos = centre + Vector3((-0.025 if top else 0.029) * side, (j - 1) * 0.048, 0.01)
-				dim = Vector3(0.082, 0.052, 0.038)
+			var side := -1.0 if i == 0 else 1.0
+			var lift := 0.015 * (j - 1) if straining else (-0.004 if j == 1 else -0.012)
+			var pos := centre + Vector3(side * (j - 1) * 0.032, lift, 0)
+			var dim := Vector3(0.032, 0.026 if straining else 0.016, 0.022)
 			lids.set_instance_transform(i * 3 + j, Transform3D(Basis.from_scale(dim), pos))
 	var smile := MultiMeshInstance3D.new()
 	smile.name = "EffortEyes" if straining else "HappyEyes"
@@ -164,6 +193,11 @@ func _process(delta: float) -> void:
 	var paw_up := 0.65 if _won and reduced else 0.0
 	# Work in the kitten's parent space, including a rotated miniature.
 	var local_camera := global_basis.orthonormalized().inverse() * cam.global_basis
+	if _fire_heat > 0.0:
+		# A single plane through the actor gives all articulated pieces the
+		# same light direction while the deck turns or the inset shrinks.
+		var side := global_basis * _fire_side / maxf(0.000001, global_basis.x.length_squared())
+		_coat.set_shader_parameter("ember_plane", Vector4(side.x, side.y, side.z, -side.dot(global_position)))
 	_heading = 0.0 if reduced else move_toward(_heading, trail_heading, delta * 10.0)
 	var yaw := atan2(local_camera.z.x, local_camera.z.z) + _heading
 	# Resolve intent against the actual camera, also after a board or view turn.
@@ -208,6 +242,12 @@ func _process(delta: float) -> void:
 	_head.position.y = (_rest[_head] as Transform3D).origin.y + 0.023 * surprise - 0.026 * splash + 0.032 * spring
 	var swish := 0.0 if reduced else 0.13 * sin(3.8 * _age) + 0.25 * walk * _stride + 0.24 * dive - 0.17 * climb
 	_roll(_tail, swish + 0.16 * surprise - 0.22 * joy - 0.41 * crouch + 0.48 * heave - 0.26 * spring)
+	# Keep the knot planted. The free end trails behind the first step and
+	# drops back as the foot lands, using the same reversible phase as the coat.
+	var drift := 0.0 if reduced else 0.079 * sin(_age * 2.1 + 0.6) + 0.027 * sin(_age * 4.9 - 0.8)
+	_roll(_scarf, drift - 0.16 * walk - 0.14 * heave + 0.09 * land - 0.23 * leap)
+	if not reduced:
+		_scarf.rotate_object_local(Vector3.RIGHT, 0.068 * sin(_age * 2.1 - 0.8) - 0.11 * dive)
 
 	for i in range(2):
 		var sign_x := -1.0 if i == 0 else 1.0
@@ -216,7 +256,7 @@ func _process(delta: float) -> void:
 		pupil.position = (_rest[pupil] as Transform3D).origin + Vector3(offset, 0.009 * glance + 0.018 * surprise - 0.022 * toward * focus, 0)
 		pupil.scale = Vector3(1.0 + 0.1 * surprise, 1.0, 1.0)
 		var flick := idle * pow(maxf(0.0, sin(2.64 * _age + i * 0.7)), 26.0)
-		_roll(_ears[i], sign_x * (0.13 * flick + 0.12 * splash + 0.14 * joy - 0.07 * surprise + 0.19 * land + 0.095 * push + 0.26 * crouch - 0.13 * spring))
+		_roll(_ears[i], sign_x * (0.06 * flick + 0.08 * splash + 0.09 * joy - 0.04 * surprise + 0.12 * land + 0.065 * push + 0.14 * crouch - 0.08 * spring))
 
 		var foot := _feet[i]
 		var hand := _hands[i]

@@ -1,17 +1,14 @@
-"""Offline material study using the native mesh profiles, glyphs and camera."""
+"""Blender proof using the indexed Godot models and gameplay camera. Requires godot on PATH."""
 from pathlib import Path
 from math import pi, sin, cos, radians
 from mathutils import Vector, Matrix
-import bpy, bmesh
+import bpy
 import re,sys,ast
-import numpy as np
+import json, shutil, subprocess, tempfile
 
 game=Path(__file__).resolve().parents[1] / 'game'
 mesh=(game/'scripts/world/tabletop_mesh.gd').read_text()
 rig=(game/'scripts/world/camera_rig.gd').read_text()
-renderer=(game/'scripts/world/board_renderer_3d.gd').read_text()
-def const(txt,key):
-    return ast.literal_eval(re.search(r'const '+key+r'\s*:=\s*(\[.*?\])\n',txt,re.S).group(1))
 def profile(key):
     return ast.literal_eval(re.search(r'const '+key+r'\s*:=\s*(\[.*?\n\])',mesh,re.S).group(1))
 def color(hex):
@@ -35,94 +32,57 @@ def material(name, hue, rough=.3, metal=0, glow=0):
     p.inputs['Emission Strength'].default_value=glow
     return m
 
-def side_gradient(mat,base,mid,crown):
-    nt=mat.node_tree
-    p=nt.nodes.get('Principled BSDF')
-    coord=nt.nodes.new("ShaderNodeTexCoord")
-    pos=nt.nodes.new("ShaderNodeSeparateXYZ")
-    ramp=nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation="EASE"
-    for t,col in [(0.,base),(.8,mid),(1.,crown)]:
-        e=ramp.color_ramp.elements.new(t) if t==.8 else ramp.color_ramp.elements[int(t)]
-        e.color=(*col,1)
-    nt.links.new(coord.outputs["Generated"],pos.inputs[0])
-    nt.links.new(pos.outputs[2],ramp.inputs[0])
-    nt.links.new(ramp.outputs[0],p.inputs["Base Color"])
+def game_pieces():
+    """Read actual triangles in an empty project without touching the save or importing assets."""
+    with tempfile.TemporaryDirectory(prefix="moon-models-") as folder:
+        temp = Path(folder)
+        (temp / "project.godot").write_text("config_version=5\n")
+        (temp / "tabletop_mesh.gd").write_text(mesh)
+        (temp / "read_meshes.gd").write_text("""
+extends SceneTree
+const Models := preload("res://tabletop_mesh.gd")
+func _initialize() -> void:
+    var solids := []
+    for water in [true, false]:
+        var data := Models.piece(water).surface_get_arrays(0)
+        var points := []
+        var faces := []
+        var bands := []
+        for point: Vector3 in data[Mesh.ARRAY_VERTEX]:
+            points.append([point.x, -point.z, point.y])
+        var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+        for i in range(0, indices.size(), 3):
+            faces.append([indices[i], indices[i+2], indices[i+1]])
+            bands.append(int(data[Mesh.ARRAY_TEX_UV2][indices[i]].x))
+        solids.append([points, faces, bands])
+    var out := FileAccess.open("res://solids.json", FileAccess.WRITE)
+    out.store_string(JSON.stringify(solids))
+    out.close()
+    quit()
+""")
+        subprocess.run([shutil.which("godot") or "godot", "--headless", "--audio-driver", "Dummy",
+                        "--path", folder, "--script", "res://read_meshes.gd"], timeout=25, check=True)
+        return json.loads((temp / "solids.json").read_text())
 
-def inlay(mat,water,mid,crown,milk):
-    rows=const(renderer,'WATER_RUNE' if water else 'FIRE_RUNE')
-    cols=[Vector((0,0,0)),color('f0fffe' if water else 'fffbc6'),color('118f9a' if water else 'ffd463')]
-    glyph=np.array([[0 if pixel=="." else int(pixel) for pixel in row] for row in rows])
-    n=768
-    Y,X=np.mgrid[0:n,0:n]
-    x=(X+.5)/n-.5
-    y=.5-(Y+.5)/n
-    t=np.clip(.48-1.05*y+.51*x,0,1)[:,:,None]
-    surf=np.array(mid)+(np.array(crown)-np.array(mid))*t
-    surf+=(np.array(milk)-surf)*.21*t*t
-    d=x+.57*y
-    def streak(q,w):
-        a=np.clip(np.abs(q)/w,0,1)
-        return 1-a*a*(3-2*a)
-    surf+=np.array(milk)*(.12*streak(d+.32,.105)+.09*streak(d+.22,.012))[:,:,None]
-    u=x/(.43 if water else .47)+.5
-    v=y/.52+.5
-    def glyph_at(u,v):
-        inside=(u>=0)&(v>=0)&(u<1)&(v<1)
-        q=np.zeros_like(Y)
-        q[inside]=glyph[(v[inside]*len(rows)).astype(int),(u[inside]*len(rows[0])).astype(int)]
-        return q
-    pix=glyph_at(u,v)
-    inset=glyph_at(u,v-.04)
-    surf[inset>0]*=.58
-    surf[pix>0]=np.array(cols)[pix[pix>0]]
-    lighting=np.broadcast_to(np.array(crown)*.15,surf.shape).copy()
-    lighting[pix>0]=np.array(cols)[pix[pix>0]]*.65
-    nt=mat.node_tree
-    bsdf=nt.nodes.get('Principled BSDF')
-    for prop,rgba in [('Base Color',surf),('Emission Color',lighting)]:
-        im=bpy.data.images.new(mat.name+prop,n,n,float_buffer=True,alpha=False)
-        im.colorspace_settings.name='Non-Color'
-        rgb1=np.concatenate((rgba,np.ones((n,n,1))),axis=2).astype(np.float32).reshape(-1)
-        im.pixels.foreach_set(rgb1)
-        im.update()
-        tex=nt.nodes.new('ShaderNodeTexImage')
-        tex.image=im
-        tex.interpolation='Linear'
-        nt.links.new(tex.outputs[0],bsdf.inputs[prop])
-    bsdf.inputs['Emission Strength'].default_value=1
 
-def enamel(w):
-    base=Vector((.006,.075,.19) if w else (.20,.011,.043))
-    mid=Vector((.004,.46,.49) if w else (.85,.041,.056))
-    cr=Vector((.025,.81,.68) if w else (1.,.147,.061))
-    milk=Vector((.50,1.,.96) if w else (1.,.63,.25))
-    out=[]
-    for i,c in enumerate([base,base*.73,base.lerp(milk,.36 if w else .19),mid,mid.lerp(milk,.38) if w else cr.lerp(milk,.14),cr.lerp(milk,.48 if w else .22),milk.lerp(cr,.2),mid*.78,cr]):
-        mat=material(('Sea' if w else 'Sun')+str(i),c,.175 if w else .29,.23 if i in [1,6] else .04,.18 if i==6 else .036)
-        if i==3:
-            side_gradient(mat,base,mid,cr)
-            if w:
-                nt=mat.node_tree
-                # Narrow refractions within the water under the rolled shoulder.
-                mapping=nt.nodes.new('ShaderNodeTexCoord')
-                ray=nt.nodes.new('ShaderNodeVectorMath')
-                ray.operation='DOT_PRODUCT'
-                ray.inputs[1].default_value=(.65,.06,.29)
-                nt.links.new(mapping.outputs['Generated'],ray.inputs[0])
-                ramp=nt.nodes.new('ShaderNodeValToRGB')
-                for e in ramp.color_ramp.elements: e.color=(0,0,0,1)
-                for x,width,strength in [(.315,.034,.23),(.399,.01,.15),(.629,.009,.126)]:
-                    for f,power in [(-1,0),(0,strength),(1,0)]:
-                        e=ramp.color_ramp.elements.new(x+f*width)
-                        e.color=(*(milk*power),1)
-                nt.links.new(ray.outputs[1],ramp.inputs[0])
-                shader=nt.nodes.get('Principled BSDF')
-                shader.inputs['Emission Strength'].default_value=1
-                nt.links.new(ramp.outputs[0],shader.inputs['Emission Color'])
-        if i==8: inlay(mat,w,mid,cr,milk)
-        out.append(mat)
-    return out
+def piece(data, pos, water):
+    points, faces, bands = data
+    name = "Aquamarine" if water else "Brazier"
+    model = bpy.data.meshes.new(name)
+    model.from_pydata(points, [], faces)
+    tones = ["192132", "98643d", "f5c687"] + (
+        ["05666e", "0c7991", "20cbc3", "afffef"] if water else
+        ["ae270b", "ff611c", "ffac42", "ffcd73"])
+    for index, tone in enumerate(tones):
+        lit = index >= 3
+        model.materials.append(material(name + str(index), color(tone), .24 if lit else .38,
+                                        0 if lit else .54, (.22 if water else 1.25) if lit else 0))
+    for poly, band in zip(model.polygons, bands, strict=True):
+        poly.material_index = band
+    obj = bpy.data.objects.new(name, model)
+    scene.collection.objects.link(obj)
+    obj.location = pos
+
 
 def solid(name,profile,cuts,materials,pos):
     points=[]; faces=[]; bands=[]
@@ -171,8 +131,9 @@ def stage():
     left=rt*(-1.33)-back*.11
     right=rt*1.33-back*.11
     for spot in (hero,left,right):pedestal(spot)
-    solid('Water',profile("CRYSTAL"),1,enamel(True),left)
-    solid('Flame',profile("PORCELAIN"),4,enamel(False),right)
+    water, fire = game_pieces()
+    piece(water, left, True)
+    piece(fire, right, False)
     bpy.ops.import_scene.gltf(filepath=str(game/'assets/models/sprout_toy.glb'))
     bpy.context.view_layer.update()
     pose=Matrix.Translation(hero)@Matrix.Rotation(yaw,4,'Z')
@@ -214,7 +175,7 @@ def render():
     scene.camera=bpy.context.object
     scene.camera.rotation_euler=(-direction).to_track_quat('-Z','Y').to_euler()
     scene.camera.data.type='ORTHO';scene.camera.data.ortho_scale=4.68
-    scene.render.filepath = str(game.parent / 'docs' / 'screens' / ('material-study.png' if final else 'material-draft.png'))
+    scene.render.filepath = sys.argv[sys.argv.index('--output') + 1] if '--output' in sys.argv else str(game.parent / 'docs' / 'screens' / ('material-study.png' if final else 'material-draft.png'))
     bpy.ops.render.render(write_still=True)
 
 stage()

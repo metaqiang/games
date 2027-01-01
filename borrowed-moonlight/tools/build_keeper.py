@@ -17,8 +17,8 @@ EDITABLE = ROOT / "art/keeper_statue.blend"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-# The mask looks up at the returning boat. Body and lamp stay plumb.
-tilt = Matrix.Translation((0, 0.055, 1.025)) @ Matrix.Rotation(math.radians(-40), 4, 'X')
+# Tilt the plane of the lunar dial toward the boat.
+tilt = Matrix.Translation((0, 0.055, 1.035)) @ Matrix.Rotation(math.radians(-46), 4, 'X')
 ink, base, stone, jade = '15273b', '254159', '44647b', '418387'
 edge, foam, raw, gold, glass = '75b2af', 'bdd4bf', '97593a', 'dea557', 'ffdf86'
 signal, ceramic, alloy = '75f8ef', '343551', '92ceca'
@@ -46,10 +46,13 @@ parts = []
 def linear(hexcode):
     return tuple(((byte / 255 + .055) / 1.055) ** 2.4 for byte in bytes.fromhex(hexcode)) + (1.,)
 
-def carving(name, color, centre, size, cut=.0, face=False):
+def carving(name, color, centre, size, cut=.0, face=False, sides=0, spin=0.0):
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1)
+    if sides:
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=.5, radius2=.5, depth=1)
+    else:
+        bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.scale(bm, verts=list(bm.verts), vec=Vector(size))
     if cut:
         bmesh.ops.bevel(bm, geom=bm.edges[:], offset=cut, segments=1, affect='EDGES')
@@ -61,110 +64,57 @@ def carving(name, color, centre, size, cut=.0, face=False):
     obj = bpy.data.objects.new(name, mesh)
     scene.collection.objects.link(obj)
     obj.matrix_world = (tilt if face else Matrix.Identity(4)) @ Matrix.Translation(centre)
-    joint = 'VisorPivot' if face else 'Hull'
-    if name.startswith('Ear'):
-        joint = 'ReceiverL' if centre[0] < 0 else 'ReceiverR'
-    elif name in ('Lantern eye', 'Catchlight'):
-        joint = 'Lids'
-    elif name.startswith('Tail'):
-        joint = 'Rudder'
-    obj['joint'] = joint
+    obj.matrix_world @= Matrix.Rotation(spin, 4, 'Y')
+    obj['joint'] = 'Armillary' if name.startswith('Lunar') else 'Hull'
     parts.append(obj)
 
-def mask(name, c, x, y, z, w, d, h, cut=0):
-    carving(name, c, (x, y, z), (w, d, h), cut, True)
 
-# Seated haunches, turned tail, clasped paws. Use a quiet stepped profile
-# behind the silhouette so that the statue reads at either end of an orbit.
-carving('Haunches', base, (0, .035, .27), (1.20, 1.01, .54), .118)
-carving('Mantle', jade, (0, .082, .56), (1.13, .94, .59), .088)
-carving('Collar', raw, (0, .025, .61), (1.27, .99, .12), .035)
-carving('Gilt braid', gold, (0, .024, .655), (1.28, 1.01, .061), .021)
-carving('Tail', stone, (0, .548, .17), (1.26, .27, .31), .06)
-carving('Tail crook', jade, (.586, .461, .286), (.3, .344, .41), .05)
-carving('Tail tip', edge, (.542, .417, .495), (.245, .28, .12), .026)
-# The back plate sits between the tail and the collar, clear of both pivots.
-carving('Service panel', ink, (-.067, .552, .448), (.832, .032, .173), .015)
-carving('Service lid', stone, (-.067, .57, .448), (.786, .023, .134), .011)
-for i in range(3):
-    carving('Heat sink', base, (-.174, .585, .448 + (i-1)*.039), (.414, .018, .021))
-carving('Release catch', gold, (.173, .587, .448), (.093, .044, .084), .016)
-for sign in (-1, 1):
-    carving('Sleeve', stone, (sign*.487, -.308, .276), (.417, .536, .55), .078)
-    carving('Foot', edge, (sign*.44, -.514, .146), (.446, .41, .284), .051)
-    for i in (-1, 1):
-        carving('Carved toes', base, (sign*.44+i*.066, -.702, .132), (.027, .044, .113))
-    carving('Cuff', gold, (sign*.472, -.454, .318), (.386, .327, .06), .017)
-# A small lantern between the paws, with a cutout cage and a warm core.
-carving('Lantern foot', raw, (0, -.568, .051), (.46, .409, .102), .026)
-carving('Lantern glass', glass, (0, -.578, .241), (.344, .345, .29), .032)
-for sign in (-1, 1):
-    carving('Cage', gold, (sign*.157, -.741, .236), (.043, .047, .29))
-carving('Lintel', raw, (0, -.584, .388), (.456, .377, .067), .019)
-carving('Crown', gold, (0, -.582, .443), (.298, .254, .059), .018)
-# Chiselled visor. Negative local Y is the front, local Z points to the ears.
-mask('Head', base, 0, 0, .015, 1.47, .839, 1.02, .156)
-mask('Brow', jade, 0, -.143, .21, 1.50, .717, .587, .114)
-mask('Patina', edge, 0, -.082, .466, 1.22, .567, .141, .041)
-mask('Visor', stone, 0, -.406, -.041, 1.495, .229, .674, .086)
-mask('Left and right cheeks', edge, 0, -.457, -.213, 1.39, .175, .337, .061)
-mask('Muzzle', foam, 0, -.49, -.309, .702, .158, .245, .049)
-for s in (-1, 1):
-    # Three receding notches per ear, with a small copper lining.
-    for i in range(3):
-        mask('Ear', jade if i<2 else edge, s*(.554 + .061*i), -.031,
-             .476 + .117*i, .496 - .127*i, .491 - .085*i, .166, .032)
-    mask('Ear inlay', raw, s*.586, -.276, .511, .246, .044, .131)
-    mask('Ear tip', gold, s*.639, -.245, .599, .132, .068, .091)
-    # Each dark earcup carries a stepped crescent and a single pilot light.
-    # The short meter wraps around to the front, clear of the whiskers.
-    mask('Radio rim', raw, s*.74, -.106, .021, .129, .578, .504, .064)
-    mask('Radio cover', ceramic, s*.807, -.106, .021, .123, .49, .43, .053)
-    mask('Tuning dial', ink, s*.868, -.106, .021, .024, .349, .341, .011)
-    for y, z, d, h in [
-        (-.104, 0, .073, .150), (-.057, .100, .091, .050), (-.057, -.100, .091, .050),
-        (.027, .137, .106, .024), (.027, -.137, .106, .024),
-    ]:
-        mask('Brass crescent', gold, s*.883, -.106+y, .021+z, .021, d, h)
-    mask('Pilot', signal, s*.883, -.035, .021, .021, .077, .077)
-    mask('Meter', ink, s*.797, -.355, .075, .107, .074, .207, .015)
-    for i in range(2):
-        mask('Channel', signal, s*.797, -.393, .036+i*.078, .069, .021, .039)
-    mask('Ear marker', signal, s*.651, -.226, .713, .134, .076, .047, .01)
-    mask('Faceplate', base, s*.32, -.515, .024, .501, .065, .386, .054)
-    mask('Catchlight', 'fff9d8', s*.341-.026, -.615, .067, .068, .018, .067, .006)
-    mask('Eye socket', ink, s*.341, -.536, .011, .253, .09, .309, .036)
-    mask('Lantern eye', glass, s*.341, -.591, .013, .148, .035, .211, .014)
-    mask('Cheek mark', jade, s*.615, -.545, -.154, .218, .041, .085)
-    mask('Whisker', gold, s*.732, -.49, -.091, .313, .069, .046)
-    mask('Whisker', raw, s*.729, -.47, -.214, .204, .086, .041)
-    mask('Smile', ink, s*.061, -.586, -.294, .083, .036, .041)
-    mask('Smile corner', ink, s*.118, -.577, -.25, .047, .039, .053)
-    # Inlaid traces from the diadem to the two receivers.
-    mask('Brow bus', base, s*.318, -.504, .304, .454, .041, .066, .011)
-    mask('Brow trace', alloy, s*.302, -.524, .304, .396, .018, .024)
-    mask('Socket', ceramic, s*.513, -.504, .304, .114, .056, .118, .015)
-    mask('Pin', gold, s*.513, -.535, .304, .057, .02, .057)
-mask('Nose', ink, 0, -.578, -.201, .121, .077, .102, .019)
-mask('Nose gleam', raw, 0, -.619, -.18, .068, .011, .04)
-mask('Diadem', base, 0, -.499, .297, .217, .061, .263, .029)
-for w, z in [(.174, .272), (.116, .33), (.058, .39)]:
-    mask('Drop of amber', gold, 0, -.538, z, w, .034, .061)
-mask('Drop of light', glass, 0, -.56, .265, .062, .027, .067)
+# The empty circle of sky is as important as the stone. Keep the plinth
+# low and leave the suspended light clear of its orbit at every angle.
+for z, width, height, tone in [
+    (.060,1.17,.12,ink), (.15,1.06,.07,stone), (.204,.96,.04,raw),
+    (.269,.90,.10,base), (.335,.78,.049,gold), (.366,.74,.038,ink)]:
+    carving('Tide step',tone,(0,.06,z),(width,width,height),.012,sides=12)
+for sign in (-1,1):
+    for z, x, span, height, tone in [
+        (.34,.408,.208,.30,base), (.51,.474,.179,.14,raw),
+        (.65,.51,.137,.237,jade), (.729,.53,.153,.056,gold),
+        (.85,.55,.093,.20,ink), (.97,.571,.068,.091,gold)]:
+        carving('Yoke',tone,(sign*x,.091,z),(span,span*1.46,height),.016)
+for k in range(32):
+    angle = k * math.tau / 32
+    for radius, y, width, depth, length, tone in [
+            (.627,0,.131,.143,.082,base), (.642,-.071,.123,.039,.029,raw),
+            (.567,-.016,.117,.074,.033,gold if k%4==0 else jade),
+            (.405,0,.081,.037,.029,gold if k%4 else raw)]:
+        name = 'Lunar orbit' if radius < .5 else 'Meridian'
+        carving(name,tone,(radius*math.sin(angle),y,radius*math.cos(angle)),
+                (width,depth,length),.008,True,spin=angle)
+    if k % 2 == 0:
+        large = k % 8 == 0
+        for y, radius, length, width, tone in [
+                (-.083,.623,.177 if large else .072,.05 if large else .023,gold),
+                (-.012,.407,.213 if large else .043,.048,stone)]:
+            carving('Lunar hand' if radius < .5 else 'Mark', tone,
+                    (radius*math.sin(angle),y,radius*math.cos(angle)),
+                    (width,.057,length),.009,True,spin=angle)
+        if large:
+            carving('North light',glass,(.62*math.sin(angle),-.122,.62*math.cos(angle)),
+                    (.065,.058,.064),.009,True,spin=angle+math.pi/4)
+for width, y, tone in [(.329,-.017,ink), (.256,-.071,gold), (.217,-.106,glass)]:
+    carving('Star',tone,(0,y,0),(width,.095,width),.035,True,spin=math.pi/4)
+for sign in (-1,1):
+    carving('Lunar needle',gold,(0,.042,sign*.286),(.029,.046,.298),.009,True)
+    carving('Lunar bead',glass,(0,-.045,sign*.405),(.103,.094,.103),.017,True,spin=math.pi/4)
 bpy.context.view_layer.update()
-# Keep parts editable in the source. The runtime needs only six rigid
-# meshes with deliberate local origins. No animation clip or skinning.
+# Two draw calls. Leave the masonry fixed and rotate the inner ring.
 EDITABLE.parent.mkdir(exist_ok=True)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(EDITABLE), compress=True)
 joints = {}
 for key, pivot, parent in [
     ('Hull', Matrix.Identity(4), None),
-    ('VisorPivot', tilt, 'Hull'),
-    ('Lids', tilt @ Matrix.Translation((0,-.591,.013)), 'VisorPivot'),
-    ('ReceiverL', tilt @ Matrix.Translation((-.55,-.04,.43)), 'VisorPivot'),
-    ('ReceiverR', tilt @ Matrix.Translation((.55,-.04,.43)), 'VisorPivot'),
-    ('Rudder', Matrix.Translation((0,.52,.15)), 'Hull')
+    ('Armillary', tilt, 'Hull')
 ]:
     group = [p for p in parts if p['joint'] == key]
     parts = [p for p in parts if p['joint'] != key]

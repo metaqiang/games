@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled, blend_mix, depth_draw_never, cull_back, fog_disabled;
 
+#include "res://shaders/moon_palette.gdshaderinc"
 #include "res://shaders/moon_dapple.gdshaderinc"
 
 uniform sampler2D shore : filter_linear, repeat_disable;
@@ -66,10 +67,15 @@ float reflected_glass(vec2 pixel, vec3 eye, float scale_xz, float ripple) {
 	}
 	float spread = 1.0 - smoothstep(0.03, 1.0, nearest);
 	float streak = smoothstep(0.26, 0.91, ripple) * (1.0 - smoothstep(0.0, 0.53, nearest));
-	return 0.081 * spread + 0.185 * streak;
+	return 0.117 * spread + 0.271 * streak;
 }
 
 void fragment() {
+	vec3 deep_ink = moon_linear(deep.rgb, OUTPUT_IS_SRGB);
+	vec3 crest_ink = moon_linear(crest.rgb, OUTPUT_IS_SRGB);
+	vec3 shallows_ink = moon_linear(shallows.rgb, OUTPUT_IS_SRGB);
+	vec3 relay_ink = moon_linear(relay.rgb, OUTPUT_IS_SRGB);
+	vec3 bus_ink = moon_linear(bus.rgb, OUTPUT_IS_SRGB);
 	// Projected direction is continuous throughout a camera turn. The
 	// footprint, including each negative space, stays fixed to the tiles.
 	float d = distance_to_rocks(plane_pos);
@@ -86,23 +92,29 @@ void fragment() {
 	vec2 source = moon_window(vec3(plane_pos.x, -0.39, plane_pos.y));
 	float skylight = moon.z * (moon.x * 0.49 + beam * facing * 0.51);
 	// Small, broken horizontal reflections share the pixel scale of the cave.
-	vec2 p = floor(uv * vec2(480.0, 270.0));
+	vec2 p = floor(plane_pos * 24.0);
 	float row = fract(sin(p.y * 17.14 + 0.3) * 4375.5);
-	float ripple = sin(p.x * 0.088 + row * 47.0 + phase * (0.32 + row * 0.42));
+	float ripple = sin(p.x * 0.17 + row * 47.0 + phase * (0.32 + row * 0.42));
 	float fleck = smoothstep(0.94, 1.0, ripple) * smoothstep(0.68, 0.985, row);
 	// The water colour belongs to the cave. The board can only occlude
 	// reflected light, never brighten its own outline.
 	vec2 edge = abs(plane_pos) - span * 0.5 + 2.0;
 	float channel = 1.0 - smoothstep(1.5, 5.5, max(edge.x,edge.y));
 	float fringe = 1.0 - smoothstep(0.21,0.8,d);
-	vec3 pool = mix(deep.rgb, shallows.rgb, 0.062 + 0.34 * skylight + 0.041 * fringe);
-	pool += crest.rgb * fleck * (0.008 + 0.075 * skylight);
-	pool += crest.rgb * (moon.y * 0.053 + beam * facing * moon.x * 0.038);
-	pool += crest.rgb * (0.105 * source.x + 0.052 * source.y) * (0.75 + 0.25 * ripple);
+	float eddy = moon_canopy(p * vec2(0.041, 0.088) + vec2(0.0, phase * 0.071));
+	vec3 pool = mix(deep_ink * vec3(0.62, 0.67, 0.86), shallows_ink,
+		0.026 + 0.38 * skylight + 0.085 * fringe + 0.073 * eddy);
+	pool += crest_ink * fleck * (0.008 + 0.075 * skylight);
+	pool += crest_ink * (moon.y * 0.053 + beam * facing * moon.x * 0.038);
+	pool += crest_ink * (0.105 * source.x + 0.052 * source.y) * (0.75 + 0.25 * ripple);
 	// Tiled wavelets around the foot of the wharf are world-locked.
 	vec2 step_pos = floor(plane_pos * 11.0);
 	float lace = cos(d * 18.0 + 0.38 * sin(step_pos.x + step_pos.y) + phase * 0.7);
-	pool += crest.rgb * (0.012 * smoothstep(0.92,1.0,lace)) * fringe;
+	float broken_crest = smoothstep(0.34, 0.84, eddy + 0.22 * ripple);
+	pool += mix(shallows_ink, bus_ink, 0.49) * (0.022 + 0.115 * broken_crest)
+		* smoothstep(0.72, 0.98, lace) * fringe;
+	float silver = smoothstep(0.955, 0.999, ripple) * smoothstep(0.56, 0.76, eddy) * step(0.49, row);
+	pool += crest_ink * silver * (0.038 + 0.22 * skylight);
 	// Foamy fan at each spillway. Follow the true outlet, including
 	// asymmetric terraces. The foam never follows a player rotation.
 	vec2 water_px = floor(plane_pos * 27.0) / 27.0;
@@ -116,8 +128,8 @@ void fragment() {
 	float foam = sin(push * 19.0 - 3.8 * phase + 1.1 * sin(14.1 * sideward + phase));
 	float froth = smoothstep(.46,.96,foam) * (.19 + .26 * sin(8.7 * push - phase) + .18);
 	float space = smoothstep(.05, .36, d);
-	pool += crest.rgb * space * outflow * lane * (.075 + .37 * froth);
-	pool += crest.rgb * returning_drops(water_px,phase) * (.035 + .092 * skylight) * space;
+	pool += crest_ink * space * outflow * lane * (.088 + .53 * froth);
+	pool += crest_ink * returning_drops(water_px,phase) * (.035 + .092 * skylight) * space;
 	// The two service strips on each dyke differ in colour. Mirror
 	// their world bearings along the water, broken up by small waves.
 	float wall_sign = abs(water_px.y) > abs(water_px.x) ?
@@ -125,15 +137,31 @@ void fragment() {
 	float along_wall = smoothstep(1.60, 2.36, sideward) * (1. - smoothstep(quay_radius, quay_radius + 1.0, sideward));
 	float strip_fade = (1. - smoothstep(.05, 1.98, abs(inward))) * along_wall * space;
 	float broken = smoothstep(.52, .97, ripple + .32 * sin(row * 13.42 + wall_sign * 3.7));
-	pool += mix(bus.rgb, relay.rgb, step(0., wall_sign)) * strip_fade * (.015 + .056 * broken);
+	pool += mix(bus_ink, relay_ink, step(0., wall_sign)) * strip_fade * (.006 + .017 * broken * eddy);
 	// Broken horizontal amber dashes in the pool, never on a tile or
 	// along the board border. The relief above casts its own occlusion.
 	float reflection = reflected_glass(water_px, INV_VIEW_MATRIX[2].xyz, length(MODEL_MATRIX[0].xyz), ripple);
-	pool += mix(relay.rgb, vec3(1.0, 0.87, 0.66), 0.31) * reflection * space * (0.62 + 0.69 * homecoming);
+	pool += mix(relay_ink, vec3(1.0, 0.87, 0.66), 0.31) * reflection * space * (0.62 + 0.69 * homecoming);
 	// A gold path appears as the lamps relight, then fades with the clear screen.
 	float wake = sin(3.14159265 * homecoming);
 	float band = abs(length(water_px) - homecoming * (quay_radius + 2.0));
 	pool += vec3(.48,.24,.067) * wake * (1.0 - smoothstep(0., .64, band)) * (.38 + .62 * fleck);
+	// The submerged footing shows through the shallows. Break the thin
+	// foam line into short flecks on the exposed side of each stone, using
+	// the true rotating footprint so it cannot cross gaps or drift on turns.
+	float wash = 0.088 + 0.038 * eddy + 0.016 * sin(phase * 1.3 + row * 2.6);
+	float foam_line = 1.0 - smoothstep(0.011, 0.053, abs(d - wash));
+	float bubbles = smoothstep(0.52, 0.78, eddy + 0.19 * ripple);
+	pool *= 1.0 - 0.26 * contact;
+	pool += mix(shallows_ink, crest_ink, 0.64) * foam_line * bubbles * (0.090 + 0.106 * skylight);
+	// Mist clings to the low, still water around the piers. Use the
+	// existing eddy field and local clearance, never a full-screen veil.
+	float pier = 1.0 - smoothstep(0.1, 2.06, abs(inward));
+	float drift = smoothstep(0.26, 0.88, eddy) * (0.54 + 0.46 * moon.x);
+	float vapor = pier * space * drift * (1.0 - 0.72 * outflow * lane);
+	float vignette = smoothstep(0.34, 0.73, length(uv - vec2(0.50, 0.46)));
+	pool += vec3(0.024, 0.044, 0.074) * vapor;
+	pool *= 1.0 - 0.41 * vignette * (1.0 - homecoming);
 	float shadow = (1.0 - under * 0.48) * (1.0 - contact * 0.23);
 	float veil = smoothstep(0.14, 0.54, uv.y) * (1.0 - smoothstep(0.77, 1.03, uv.y));
 	float edges = 1.0 - smoothstep(0.32, 0.54, abs(uv.x - 0.5));
@@ -144,7 +172,12 @@ void fragment() {
 	ALBEDO = pool * water_alpha * shadow / max(alpha, 0.0001);
 	// Reflected skylight survives occlusion. Direct transmission is
 	// shadowed by the live scene's directional shadow map.
-	EMISSION = ALBEDO * 0.58;
+	if (OUTPUT_IS_SRGB) {
+		vec3 colour = moon_display(ALBEDO);
+		// Compensate for the stronger chroma of additive caustics on GL.
+		ALBEDO = mix(colour, vec3(dot(colour, vec3(0.21, 0.68, 0.11))), 0.23);
+	}
+	EMISSION = ALBEDO * (OUTPUT_IS_SRGB ? 0.75 : 0.58);
 	float radius = length(plane_pos - opening.xy);
 	float lip = opening.z * 0.96;
 	ALPHA = alpha * smoothstep(lip - 0.18, lip, radius);
@@ -154,6 +187,6 @@ void fragment() {
 void light() {
 	// Ignore the shallow rim light; only the moon reaches down the well.
 	if (LIGHT_IS_DIRECTIONAL && dot(NORMAL, LIGHT) > 0.54) {
-		DIFFUSE_LIGHT += vec3(0.42) * ATTENUATION;
+		DIFFUSE_LIGHT += vec3(OUTPUT_IS_SRGB ? 0.25 : 0.42) * ATTENUATION;
 	}
 }

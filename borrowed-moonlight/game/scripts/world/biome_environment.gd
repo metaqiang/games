@@ -9,6 +9,9 @@ const HIGH_BUDGET: int = 160
 const DUST := ["#ffdaa1", "#ffbf65", "#c9f4ff", "#beb7ff", "#beffed", "#ffaab1", "#8bffd1", "#ff9248", "#d3f8ff"]
 var _motes := MultiMeshInstance3D.new()
 var _dust := ShaderMaterial.new()
+# Compatibility has a different directional shadow filter and no SSAO.
+# Match the contact and sky fill without changing the player's preference.
+var _compatibility := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var env_res: Environment
 var moon_light: DirectionalLight3D
 var rim_light: DirectionalLight3D
@@ -20,6 +23,18 @@ var _arrival := 1.0
 const CROSS_TIME := 0.92
 
 
+# Intel exposes both "HD Graphics 530" and "HD 530" through different
+# drivers. Match a whole model number, including ANGLE device strings.
+static func is_hd530(adapter: String) -> bool:
+	var name_lower := adapter.to_lower().replace("(r)", "").replace("(tm)", "")
+	var fields := name_lower.replace(",", " ").replace(")", " ").split(" ", false)
+	return name_lower.contains("intel") and "hd" in fields and "530" in fields
+
+
+static func limited_gpu() -> bool:
+	return OS.get_name() == "Windows" and is_hd530(RenderingServer.get_video_adapter_name())
+
+
 func _ready() -> void:
 	var scene := WorldEnvironment.new()
 	env_res = Environment.new()
@@ -27,24 +42,35 @@ func _ready() -> void:
 	env_res.background_color = Color.TRANSPARENT
 	env_res.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env_res.ambient_light_color = Color("#b8ced1")
-	env_res.ambient_light_energy = 0.46
+	env_res.ambient_light_energy = 0.56 if _compatibility else 0.46
 	env_res.ssao_radius = 0.32
 	env_res.ssao_intensity = 0.72
 	env_res.ssao_power = 1.1
 	env_res.ssao_detail = 0.23
+	# An untinted ambient reflection over every face was lifting unlit
+	# masonry to grey. Reflections now come from the moon and the vessels.
+	env_res.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env_res.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env_res.adjustment_enabled = not _compatibility
+	env_res.adjustment_contrast = 1.061
+	env_res.adjustment_saturation = 1.047
+	env_res.glow_hdr_threshold = 1.16
+	env_res.glow_hdr_scale = 1.23
+	env_res.glow_intensity = 0.49
+	env_res.glow_strength = 0.63
+	env_res.glow_bloom = 0.0
 	scene.environment = env_res
 	add_child(scene)
 
 	moon_light = DirectionalLight3D.new()
 	moon_light.name = "Moon"
-	moon_light.light_energy = 1.20
+	moon_light.light_energy = _moon_energy()
 	moon_light.light_specular = 0.38
 	moon_light.light_angular_distance = 0.55
 	moon_light.shadow_enabled = true
-	moon_light.shadow_opacity = 0.82
-	moon_light.shadow_bias = 0.035
-	moon_light.shadow_normal_bias = 0.30
+	moon_light.shadow_opacity = 0.56 if _compatibility else 0.82
+	moon_light.shadow_bias = 0.17 if _compatibility else 0.035
+	moon_light.shadow_normal_bias = 1.35 if _compatibility else 0.30
 	moon_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	moon_light.directional_shadow_max_distance = 43.0
 	add_child(moon_light)
@@ -68,8 +94,9 @@ func _sync_quality() -> void:
 	_animate = GameData.prefs.ambient and not GameData.prefs.reduced
 	_motes.visible = _animate
 	_dust_budget()
-	env_res.ssao_enabled = bool(GameData.prefs["graphics_high"])
-	moon_light.shadow_blur = 1.28 if GameData.prefs["graphics_high"] else 1.0
+	env_res.ssao_enabled = not _compatibility and not limited_gpu() and bool(GameData.prefs["graphics_high"])
+	env_res.glow_enabled = env_res.ssao_enabled
+	moon_light.shadow_blur = 1.28 if GameData.prefs["graphics_high"] and not _compatibility else 1.0
 	if not _animate:
 		_arrival = 1.0
 	_publish_field()
@@ -135,7 +162,12 @@ func _process(delta: float) -> void:
 		_publish_field()
 	moon_time += minf(delta, 0.1)
 	RenderingServer.global_shader_parameter_set("wsf_moon_time", moon_time)
-	moon_light.light_energy = 1.20 + 0.036 * sin(moon_time * 0.72) + 0.014 * sin(moon_time * 0.39)
+	moon_light.light_energy = _moon_energy()
+
+
+func _moon_energy() -> float:
+	var energy := 1.20 + 0.036 * sin(moon_time * 0.72) + 0.014 * sin(moon_time * 0.39)
+	return energy * 0.72 if _compatibility else energy
 
 
 func update_moon_direction(turn_steps: float) -> void:

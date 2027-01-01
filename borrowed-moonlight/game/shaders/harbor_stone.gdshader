@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_disabled;
 
+#include "res://shaders/moon_palette.gdshaderinc"
 #include "res://shaders/moon_dapple.gdshaderinc"
 
 // The concrete, conduit and opal glass are built into the same indexed surface.
@@ -14,11 +15,13 @@ uniform vec4 lanterns[24];
 varying float amber;
 uniform float phase = 0.0;
 uniform float relit = 0.0;
+uniform float quenched = 0.0;
 uniform bool outer_quay = false;
 varying vec3 stone_pos;
 varying vec3 pigment;
 
 void vertex() {
+	vec3 concrete_ink = moon_linear(concrete.rgb, OUTPUT_IS_SRGB);
 	// At 0.95 the fourth channel marks the wired blossom. Bend the
 	// crown and pendant lamps together, anchored at the ceramic foot.
 	if (abs(COLOR.a - 0.95) < 0.006) {
@@ -26,6 +29,14 @@ void vertex() {
 		float wind = dot(VERTEX.xz, vec2(0.40, 0.63)) + phase * 1.86;
 		VERTEX.xz += vec2(0.047, 0.017) * bend * (sin(wind) + 0.32 * sin(wind * 2.31));
 		COLOR.a = COLOR.r > 0.96 ? 0.89 : (COLOR.r > COLOR.g * 1.36 ? 0.245 : 0.037);
+	}
+	// Narrow blades are folded along a single ridge. The two faces of the
+	// rain bead and the leaf move together. Roots stay in the parapet.
+	if (outer_quay && COLOR.a > 0.96) {
+		float flutter = smoothstep(0.37, 0.83, VERTEX.y);
+		float breeze = phase * 1.83 + dot(VERTEX.xz, vec2(0.55, 0.71));
+		VERTEX.xz += vec2(0.037, 0.014) * flutter * sin(breeze);
+		COLOR.a = COLOR.a > 0.99 ? 0.84 : 0.21;
 	}
 	stone_pos = VERTEX;
 	// Pool the lanterns' light on the faces nearest the glass. Do this on
@@ -42,11 +53,14 @@ void vertex() {
 	pigment = pow(COLOR.rgb, vec3(2.2));
 	// Preserve the value hierarchy of the original architectural casts.
 	float value = dot(pigment, vec3(0.24, 0.65, 0.11));
-	vec3 tint = concrete.rgb / max(0.11, dot(concrete.rgb, vec3(0.24, 0.65, 0.11)));
+	vec3 tint = concrete_ink / max(0.11, dot(concrete_ink, vec3(0.24, 0.65, 0.11)));
 	pigment = mix(pigment, tint * value, (1.0 - step(0.18, COLOR.a)) * 0.78);
 }
 
 void fragment() {
+	vec3 concrete_ink = moon_linear(concrete.rgb, OUTPUT_IS_SRGB);
+	vec3 window_ink = moon_linear(window.rgb, OUTPUT_IS_SRGB);
+	vec3 conduit_ink = moon_linear(conduit.rgb, OUTPUT_IS_SRGB);
 	// A stone chip is fixed to the masonry, even during an orbit or a dive.
 	vec3 chip = floor(stone_pos * 12.0 + 0.025);
 	float grit = fract(dot(fract(chip * vec3(0.138,0.227,0.317)), chip.yzx + 2.77));
@@ -82,7 +96,7 @@ void fragment() {
 		float pulse = sin(flow + groove * 2.1);
 		float threads = smoothstep(.71,.97,sin(flow * 1.67 + groove * 8.5));
 		paint *= .86 + .12 * groove;
-		paint = mix(paint, mix(concrete.rgb, conduit.rgb, 0.41), .38 * smoothstep(.32,.99,pulse));
+		paint = mix(paint, mix(concrete_ink, conduit_ink, 0.41), .38 * smoothstep(.32,.99,pulse));
 		paint += vec3(.08,.15,.20) * threads * smoothstep(-.2,.9,pulse);
 	}
 	// Relight the glazed lantern panes along the quay, leaving water and
@@ -108,13 +122,13 @@ void fragment() {
 	float pulse_pos = fract(dot(stone_pos.xz, vec2(0.145, -0.116)) - phase * 0.19);
 	float flux = 1.0 - smoothstep(0.02, 0.14, abs(pulse_pos - 0.5));
 	EMISSION += pigment * supply * (0.22 + 0.46 * flux + 0.54 * answer) * light;
-	vec3 bounce = mix(window.rgb, vec3(1.0), 0.20) * 0.74 * (paint * 0.78 + 0.065);
+	vec3 bounce = mix(window_ink, vec3(1.0), 0.20) * 0.74 * (paint * 0.78 + 0.065);
 	EMISSION += bounce * amber * (0.74 + 1.1 * answer) * (0.4 + 0.6 * light) * (1.0 - lamp);
 	// The active arch receives a pool of silver light, even at the
 	// bottom of the screen. Windows retain their warm glass colour.
 	vec2 source = moon_window(stone_pos);
 	float reveal = (0.43 + 0.57 * aperture) * (1.0 - lamp) * (1.0 - foreground);
-	EMISSION += mix(vec3(0.13, 0.18, 0.26), 0.22 * conduit.rgb, 0.25) * source.x * reveal * pools.z;
+	EMISSION += mix(vec3(0.13, 0.18, 0.26), 0.22 * conduit_ink, 0.25) * source.x * reveal * pools.z;
 	// Darken the tide line. The pool reflects broken moonlight on the
 	// exposed sides of the lower courses without brightening the lamp glass.
 	float foot = (1.0 - lamp) * (1.0 - smoothstep(-0.31, 0.21, stone_pos.y));
@@ -132,10 +146,65 @@ void fragment() {
 	// Leave the turntable and playable courtyard at full exposure. The
 	// outer stone steps emerge from blue shade as the port lights up.
 	if (outer_quay) {
-		vec3 dusk = mix(vec3(0.34, 0.42, 0.50), vec3(0.70), step(0.65, COLOR.a));
+		// Rain collects between the courses. Low-frequency broken puddles
+		// pick up the cold sky and amber lanterns in different directions.
+		vec2 paving = floor(stone_pos.xz * 21.0) / 21.0;
+		float bath = moon_canopy(paving * vec2(1.76, 2.64) + vec2(0.4, 3.5));
+		float damp = smoothstep(0.51, 0.62, bath) * up * (1.0 - step(0.045, COLOR.a));
+		float wind = dot(paving, vec2(1.64, 9.12)) + 0.52 * phase;
+		float sky = smoothstep(0.59, 0.83, sin(wind + 4.76 * bath));
+		float flake = smoothstep(0.64, 0.89, sin(dot(paving, vec2(4.6, 41.2)) - 1.17 * phase));
+		ALBEDO *= 1.0 - damp * 0.38;
+		EMISSION += damp * light * (vec3(0.065, 0.115, 0.19) * pools.x + amber * window_ink)
+			* (0.42 + sky * (0.91 + flake));
+		// Keep cap glass lit and let leaves retain their district ink.
+		vec3 dusk = mix(vec3(0.27, 0.36, 0.49), vec3(0.76), step(0.18, COLOR.a));
 		vec3 gain = mix(dusk, vec3(1.0), answer);
 		ALBEDO *= gain;
 		EMISSION *= gain;
+		EMISSION += pigment * lamp * light * 0.34;
+		if (COLOR.a > 0.37 && COLOR.a < 0.55) {
+			float rank = (COLOR.a - 0.38) / 0.16;
+			float powered = smoothstep(rank - 0.06, rank + 0.06, quenched);
+			ALBEDO *= 0.08;
+			EMISSION = mix(vec3(0.006, 0.015, 0.036), pigment * 1.51, powered) * light;
+		}
+		// Grade the outer architecture locally in linear light. This spares
+		// the moving rim, projected colours and inner courtyard. The relief
+		// and the glass recover their district colour on the victory sweep.
+		float quiet = 1.0 - answer;
+		float peripheral = smoothstep(0.34, 0.73, length(uv - vec2(0.50, 0.46)));
+		float shade = 1.0 - quiet * (0.12 + 0.27 * peripheral);
+		float stone = 1.0 - step(0.18, COLOR.a);
+		vec3 shadow_ink = mix(vec3(1.0), vec3(0.61, 0.83, 1.01), quiet * stone);
+		// Recessed strips use a muted slate-green phosphor. Cool glass
+		// remains legible even where its warm neighbour is still dark.
+		float wiring = quiet * supply;
+		vec3 grey = vec3(0.22, 0.66, 0.12);
+		vec3 metal = vec3(0.54, 0.75, 0.84);
+		ALBEDO = mix(ALBEDO, metal * dot(ALBEDO, grey), 0.58 * wiring);
+		EMISSION = mix(EMISSION, metal * dot(EMISSION, grey), 0.58 * wiring);
+		float exposure = shade * (1.0 - 0.64 * wiring) * (1.0 - 0.36 * lamp * quiet);
+		ALBEDO *= shadow_ink * exposure;
+		EMISSION *= shadow_ink * exposure;
+		wet = max(wet, damp);
 	}
-	ROUGHNESS = 0.96 - 0.17 * wet;
+	// Keep the quiet masonry in the blue-green middle values.
+	// Tarnished metal, amber windows and plants retain district colour.
+	float block = 1.0 - step(0.18, COLOR.a);
+	vec3 fog = outer_quay ? vec3(0.005, 0.014, 0.036) : vec3(0.014, 0.022, 0.036);
+	ALBEDO = mix(ALBEDO, mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.24, 0.65, 0.11))), 0.32)
+		* vec3(0.62, 0.81, 0.73), block);
+	EMISSION += fog * block * 0.27;
+	ROUGHNESS = 0.96 - 0.38 * wet;
+	if (OUTPUT_IS_SRGB) {
+		// Convert the sum once to keep low-level reflected light visible
+		// without doubling highlights where paint and glass overlap.
+		vec3 lit = moon_display(ALBEDO + EMISSION);
+		ALBEDO = moon_display(ALBEDO);
+		// Keep the quay dark without crushing its down-facing walls.
+		vec3 fill = outer_quay ? vec3(0.029, 0.042, 0.062) : vec3(0.062, 0.046, 0.047);
+		EMISSION = lit - ALBEDO + block * fill * (1.0 - up * 0.46);
+		ALBEDO *= mix(vec3(1.0), vec3(0.94, 0.82, 0.75), block);
+	}
 }

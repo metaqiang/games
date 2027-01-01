@@ -83,6 +83,11 @@ func _coping(room: Dictionary) -> void:
 			block(0, 0.064, -0.60, 1.0, 0.29, 0.34, BASALT)
 			block(0, 0.068, -0.28, 0.982, 0.255, 0.092, _tone(SLATE))
 			block(0, 0.13, -0.187, 0.94, 0.035, 0.013, CONCRETE)
+			if (i * 7 + d + _stop) % 3 == 0 and not room.gaps.has(i):
+				# A small brass repair strap lies below the tread. The upper
+				# surface stays unmarked even when this edge faces the moon.
+				block(0.29, 0.092, -0.289, 0.076, 0.136, 0.129, Color("#c68958"), 0.23)
+				block(0.29, 0.11, -0.16, 0.043, 0.056, 0.018, _lamp_tint, 0.46)
 
 
 # Viewed clockwise from the low quay. Each letter is a structural bay.
@@ -153,6 +158,11 @@ func _bank(x: float, span: float, side: float, kind: int) -> void:
 		if kind == 2:
 			block(x, 1.61, 0.48, length, 0.29, 0.37, SLATE)
 			block(x, 1.437, 0.51, length * 0.67, 0.052, 0.07, Grid.BUS[_island], 0.71)
+		if length >= 1.55:
+			var jetty := x + side * length * (0.15 if kind == 3 else -0.16)
+			if kind != 2:
+				_pilot_light(jetty, lip + 0.21, side)
+			_tide_garden(x + side * length * (-0.19 if kind == 3 else 0.20), lip - 0.045, side, kind)
 	# Coffer: two uprights and a wide overhanging cap. The central slot
 	# remains open from above so the buried conduit has a real shadow.
 	var joint := span * (0.27 if kind < 2 else 0.58)
@@ -209,6 +219,58 @@ func _bank(x: float, span: float, side: float, kind: int) -> void:
 			block(x + side * 0.30, 3.452, 1.11 + 0.26 * k, length - 0.79, 0.31, 0.16, BASALT)
 
 
+# The small harbour lights hang over the wet step. The mast, cap and
+# panes share the existing masonry batch and the same lantern response.
+func _pilot_light(u: float, v: float, side: float) -> void:
+	var brass := Color("#c88a5d")
+	var glass := Grid.RELAY[_island].lerp(Color("#ffdc96"), 0.48)
+	var tall := _island in [3, 4, 8]
+	var cap := 1.56 if tall else 1.32
+	var lens := u + side * 0.36
+	block(u, v, 0.36, 0.31, 0.32, 0.095, BASALT)
+	block(u, v, 0.454, 0.18, 0.18, 0.075, brass, 0.19)
+	block(u, v, 0.52, 0.109, 0.114, cap - 0.41, SLATE)
+	block(u + side * 0.16, v, cap, 0.74, 0.11, 0.09, BASALT)
+	block(u, v, cap + 0.11, 0.16, 0.16, 0.05, brass, 0.24)
+	block(lens, v, cap - 0.137, 0.05, 0.06, 0.16, BASALT)
+	block(lens, v, cap - 0.16, 0.27, 0.26, 0.061, brass, 0.31)
+	var base := cap - (0.59 if tall else 0.46)
+	block(lens, v, base, 0.208, 0.204, cap - base - 0.16, glass, 0.89)
+	block(lens, v, base - 0.048, 0.25, 0.24, 0.048, BASALT)
+	if tall:
+		block(lens, v, base + 0.20, 0.224, 0.22, 0.04, SLATE)
+	glow(lens, v - 0.02, base + 0.15, 0.83, glass)
+
+
+# Irregular silhouettes on the outer parapet. Lower islands have trailing
+# leaves, the upper stations grow pale branching frost, the kiln has coals.
+func _tide_garden(u: float, v: float, side: float, kind: int) -> void:
+	var frost := Grid.upper(_island)
+	var leaf := Color("#3e9f92").lerp(Grid.BUS[_island], 0.26)
+	if frost:
+		leaf = Grid.BUS[_island].lerp(Color("#a6d6ff"), 0.52)
+	elif _island == 8:
+		leaf = Color("#cb603f")
+	elif _island in [1, 5]:
+		leaf = Color("#c970a6")
+	for j in 5:
+		var seed := posmod(j * 13 + kind * 7 + _stop + _island, 9)
+		var x := u + side * (j - 2) * 0.154
+		var z := v + float(seed % 3) * 0.08
+		var rise := 0.10 + 0.034 * seed
+		var root := Vector3(x, 0.348, maxf(z, v + 0.031))
+		var lean := side * (0.062 * (j - 2) + 0.023 * (seed % 3 - 1))
+		var width := 0.043 if frost else 0.073
+		var tint := leaf.lerp(Color("#637888"), 0.32)
+		var shoot := Vector3(lean, 0.148 + rise, -0.085 - 0.038 * (seed % 3))
+		reed(root, shoot, width, tint.darkened(0.053 * (seed % 5)))
+		reed(root, Vector3(lean - 0.135 * side, rise * 0.66 + 0.084, -0.206), width * 0.86, tint.darkened(0.26))
+		if seed % 3 == 0:
+			if not frost:
+				reed(root, Vector3(lean, -0.19 - rise, -0.183), width * 0.77, tint.darkened(0.40))
+			reed(root + shoot * 0.88, Vector3(0.013 * side, 0.112, -0.027), 0.044, _lamp_tint, true)
+
+
 func _exchanger(u: float, v: float, y: float, span: float) -> void:
 	block(u, v, y, span, 0.87, 0.076, SLATE)
 	block(u, v - 0.025, y + 0.076, span - 0.14, 0.64, 0.015, VOID)
@@ -216,6 +278,10 @@ func _exchanger(u: float, v: float, y: float, span: float) -> void:
 	var pitch := (span - 0.19) / float(count)
 	for i in count:
 		var x := u + (float(i) - 0.5 * float(count - 1)) * pitch
+		# A row of slits under the louvres fills with light as fires go out.
+		# Encode the centre of each pane in the unused 0.38–0.54 band.
+		var rank := (i + 0.5) / float(count)
+		block(x - pitch * 0.47, v - 0.025, y + 0.092, pitch * 0.39, 0.51, 0.012, _lamp_tint, 0.38 + 0.16 * rank)
 		block(x, v - 0.025, y + 0.091, pitch * 0.51, 0.62, 0.077, BASALT)
 	block(u - span * 0.21, v - 0.439, y + 0.021, span * 0.34, 0.018, 0.033, Grid.BUS[_island], 0.71)
 

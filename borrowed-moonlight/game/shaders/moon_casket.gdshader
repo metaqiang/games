@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
+#include "res://shaders/moon_palette.gdshaderinc"
 #include "res://shaders/moon_dapple.gdshaderinc"
 
 uniform vec2 edge;
@@ -38,6 +39,8 @@ void vertex() {
 }
 
 void fragment() {
+	vec3 bus_ink = moon_linear(bus.rgb, OUTPUT_IS_SRGB);
+	vec3 relay_ink = moon_linear(relay.rgb, OUTPUT_IS_SRGB);
 	// Local coordinates keep the dial and the grain locked to the case
 	// through the miniature-to-full-size handoff, including on rewind.
 	vec2 p = local_point.xz;
@@ -54,7 +57,7 @@ void fragment() {
 		float rim = radial - edge.x;
 		float inlay = 1.0 - smoothstep(0.010, 0.020, min(abs(rim - 0.036), abs(rim - 0.21)));
 		paint *= (0.80 + 0.12 * weave) * (0.44 + 0.56 * smoothstep(-0.68, 0.04, rim));
-		paint = mix(paint, bus.rgb, inlay * 0.30);
+		paint = mix(paint, bus_ink, inlay * 0.30);
 		paint *= 1.0 - 0.38 * smoothstep(1.22, 1.70, wall - edge.x);
 	} else if (finish_id > 0.20 && finish_id < 0.29) {
 		// Narrow joints in the steel, fixed in the local case coordinates.
@@ -73,16 +76,16 @@ void fragment() {
 	vec3 moon = mix(vec3(0.60, 0.72, 0.92), vec3(1.14, 1.23, 1.37) * pools.z, pools.x);
 	moon += vec3(0.25, 0.39, 0.52) * silver * pools.z;
 	ALBEDO = paint * moon * shade;
-	EMISSION = mix(vec3(0.025, 0.046, 0.095), bus.rgb * 0.080, 0.61) * silver * pools.z * shade;
+	EMISSION = mix(vec3(0.025, 0.046, 0.095), bus_ink * 0.080, 0.61) * silver * pools.z * shade;
 	if (finish_id < 0.17) {
 		// Reflected colour in the recess. Keep the lip and bearings dark.
 		EMISSION += paint * (0.19 + 0.13 * pools.x) * shade;
 	}
 	if (abs(finish_id - 0.58) < 0.012) {
 		float scan = sin(dot(p, vec2(1.7, -1.7)) - phase * 1.31);
-		EMISSION += bus.rgb * (0.31 + 0.29 * smoothstep(0.60, 1.0, scan)) * shade;
+		EMISSION += bus_ink * (0.31 + 0.29 * smoothstep(0.60, 1.0, scan)) * shade;
 	}
-	EMISSION += relay.rgb * (paint + 0.10) * amber * (0.8 + reply) * shade;
+	EMISSION += relay_ink * (paint + 0.10) * amber * (0.8 + reply) * shade;
 	EMISSION += lamp * pigment * (1.18 + 1.8 * reply + 0.08 * sin(phase * 0.71)) * shade;
 	if (finish_id > 0.48 && finish_id < 0.53) {
 		float glint = max(0.0, sin(phase * 0.97 + dot(p, vec2(3.6, 1.46))));
@@ -91,4 +94,11 @@ void fragment() {
 	float metal = float(finish_id > 0.19 && finish_id < 0.76);
 	ROUGHNESS = mix(0.84, 0.48, metal);
 	METALLIC = 0.19 * metal;
+	if (OUTPUT_IS_SRGB) {
+		// Convert the sum once to keep low-level reflected light visible
+		// without doubling highlights where paint and glass overlap.
+		vec3 lit = moon_display(ALBEDO + EMISSION);
+		ALBEDO = moon_display(ALBEDO);
+		EMISSION = lit - ALBEDO;
+	}
 }

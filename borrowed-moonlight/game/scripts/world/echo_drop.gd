@@ -1,14 +1,14 @@
 class_name EchoDrop
 extends Node3D
 
-## A rounded voxel shell keeps the face readable from above. The intention
+## A translucent voxel shell keeps the hourglass readable from above. The intention
 ## sign stays parallel to the board and follows the pending world direction.
 const PIXEL := 0.033
 const WATER := Color("#26e0d4")
 const PALETTE := {
 	"k": Color("#063447f5"), "b": Color("#087c94d5"), "p": Color("#0cb8bbc0"),
 	"l": Color(WATER, 0.61), "i": Color("#43ffe6a8"), "g": Color("#93fff6bc"),
-	"c": Color("#cafffaf6"), "w": Color("#fffdfaff"), "r": Color("#ffb0c9ff"),
+	"c": Color("#cafffaf6"), "w": Color("#fffdfaff"), "a": Color("#0d2135ff"),
 	"h": Color("#ffdfa4ff"), "s": Color("#ff9675ff")
 }
 const DROP := [
@@ -26,14 +26,14 @@ const DROP := [
 	"...kcwggiilphphpllllpk..",
 	"...kwggiillhhhhhllllpk..",
 	"..kcggiillllllllllllppk.",
-	"..kggiikkkilllllkkklppk.",
-	"..kgiikwkkillllkwkklppk.",
-	"..kgiikkkkiilllkkkklppk.",
-	"..kgiikkkkiilllkkkklppk.",
-	"..kgiirrrillkkllrrrlppk.",
-	"...kgiillllkllkllllppk..",
-	"...kgiilllllllllllppbk..",
-	"....kliilllllllllppbk.c.",
+	"..kggiiaaaaaaaaaaailppk.",
+	"..kggiaaahhaaaahhaaalppk",
+	"..kggiaaahhaaaahhaaalppk",
+	"..kggiiaaaaaaaaaaailppk.",
+	"..kggiillaaaaaaallllppk.",
+	"...kgiilllliiilllplppk..",
+	"...kplliiillglliiippbk..",
+	"....kpllllllllppppbk....",
 	".....kpllllllllpppbk.cwc",
 	"......kbppppppppbbk...c.",
 	"........kbbbbbbbk.......",
@@ -80,8 +80,8 @@ var _clock := 0.0
 var _quiet := false
 
 
-# Bake the expression variations once. The hourglass remains legible while
-# blinking, and a frown plus a bar indicate a wall even without colour.
+# The hourglass and brass slit stay readable in the quiet mode.
+# A closed copper bar matches the blocked direction on the floor.
 static func _atlas(body: bool) -> Image:
 	var cols := 24 if body else 11
 	var rows := 26 if body else 11
@@ -92,19 +92,11 @@ static func _atlas(body: bool) -> Image:
 		for y in rows:
 			for x in cols:
 				var key: String = art[y][x]
-				if body and y >= 14 and y <= 17 and (x in range(6, 10) or x in range(15, 19)):
+				if body and y in [15, 16] and x >= 8 and x <= 17:
 					if pose == 1:
-						key = "k" if y == 16 else "l"
+						key = "a"
 					elif pose == 2:
-						var local := x - (6 if x < 10 else 15)
-						key = "k" if y == (14 + (local >> 1) if x < 10 else 15 - (local >> 1)) else "l"
-				if body and y in [18, 19] and x >= 11 and x <= 14:
-					key = "l"
-					if pose == 2:
-						if x in [12, 13] and y == 18:
-							key = "k"
-					elif (x in [11, 14]) == (y == 18):
-						key = "k"
+						key = "s" if y == 15 else "a"
 				if key != ".":
 					# The water is translucent, the intent glyph is solid.
 					var ink: Color = PALETTE[key]

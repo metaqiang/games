@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_disabled;
 
+#include "res://shaders/moon_palette.gdshaderinc"
 global uniform float wsf_moon_time;
 uniform vec4 petal : source_color;
 
@@ -21,9 +22,16 @@ void vertex() {
 void fragment() {
 	vec3 pigment = pow(COLOR.rgb, vec3(2.2));
 	if (UV.x > 0.75) {
-		pigment = petal.rgb;
+		pigment = moon_linear(petal.rgb, OUTPUT_IS_SRGB);
 	}
 	ALBEDO = pigment;
 	EMISSION = pigment * (UV.x > 0.25 ? 0.38 : 0.11);
 	ROUGHNESS = 0.86;
+	if (OUTPUT_IS_SRGB) {
+		// Convert the sum once to keep low-level reflected light visible
+		// without doubling highlights where paint and glass overlap.
+		vec3 lit = moon_display(ALBEDO + EMISSION);
+		ALBEDO = moon_display(ALBEDO);
+		EMISSION = lit - ALBEDO;
+	}
 }

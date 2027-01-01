@@ -107,10 +107,15 @@ func plant(state: Dictionary, tiles: Dictionary, island: int) -> void:
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true
+	# Bind a neutral instance multiplier on GL. The plant colours are
+	# authored per vertex, independent of the growth data.
+	multimesh.use_colors = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	multimesh.mesh = _sculpt()
 	multimesh.instance_count = cells.size()
 	for k in cells.size():
 		multimesh.set_instance_transform(k, _poses[k])
+		if multimesh.use_colors:
+			multimesh.set_instance_color(k, Color.WHITE)
 		multimesh.set_instance_custom_data(k, _traits[k])
 
 

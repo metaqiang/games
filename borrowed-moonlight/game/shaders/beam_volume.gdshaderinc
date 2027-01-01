@@ -21,6 +21,10 @@ float lit_path(vec2 uv, float start_z, mat4 unproject) {
 	vec3 exits = (0.5 - sign(ray) * entry) / max(abs(ray), vec3(0.00001));
 	float far_side = min(exits.x, min(exits.y, exits.z));
 	float depth = textureLod(scene_depth, uv, 0.0).r;
+	// Forward+ and Mobile unproject [0, 1]. OpenGL expects [-1, 1].
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	depth = depth * 2.0 - 1.0;
+#endif
 	vec4 surface = unproject * vec4(uv * 2.0 - 1.0, depth, 1.0);
 	float distance_to_face = start_z - surface.z / surface.w;
 	return max(0.0, min(far_side, distance_to_face * local_speed));

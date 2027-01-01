@@ -16,6 +16,7 @@ global uniform float wsf_moon_time;
 
 void fragment() {
 	float span = lit_path(SCREEN_UV, VERTEX.z, INV_PROJECTION_MATRIX);
+	bool fire = tint.r > 1.5 * tint.b && meeting.z == 0.0 && !open_end;
 	float scatter = 0.0;
 	float spray = 0.0;
 	float cooled = 0.0;
@@ -34,7 +35,13 @@ void fragment() {
 		float cloud = axial * (1.0 - smoothstep(0.03, 0.5, radius));
 		// Fine variations run down the beam, never sideways over an edge.
 		float filament = sin(dot(p.xz, vec2(28.0, 11.0)) + p.y * 4.4 - wsf_moon_time * 1.21);
-		cloud *= 0.97 + 0.065 * filament;
+		if (fire) {
+			// A dim central shaft with hot filaments at the margins.
+			float filament_edge = 1.0 - smoothstep(.014,.055,abs(radius-.316-.017*filament));
+			cloud = .59*cloud + axial*(.22+.62*smoothstep(-.38,.87,filament))*filament_edge;
+		} else {
+			cloud *= 0.97 + 0.065 * filament;
+		}
 		scatter += cloud;
 		if (pair > 0.0) {
 			// Water descends the cool shaft and rises through the warm
@@ -50,7 +57,7 @@ void fragment() {
 	float column = scatter * step_size * clamp(1.0 / local_speed, 0.78, 1.42);
 	float density = 1.0 - exp(-2.5 * column);
 	ALBEDO = mix(tint.rgb, vec3(1.0), 0.077 * density);
-	ALPHA = tint.a * density * (open_end ? 1.0 : 0.80);
+	ALPHA = tint.a * density * (open_end ? 1.0 : (fire ? 0.99 : 0.80));
 	if (pair > 0.0) {
 		float light = spray / max(0.001, scatter);
 		float wet = meeting.z < 0.0 ? cooled / max(0.001, scatter) : 0.0;

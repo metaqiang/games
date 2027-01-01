@@ -40,6 +40,7 @@ var overlay_root: Node3D
 var _state: Dictionary = {}
 var _island_idx: int = 0
 var teach_shadow := false
+var teach_reach := false
 var _tile_nodes: Dictionary = {}        # cell_i -> {top_mat, wet, ice_mat, pos}
 var _portal_mats: Dictionary = {}       # cell_i -> ShaderMaterial
 var _portal_nodes: Dictionary = {}      # cell_i -> Node3D
@@ -52,19 +53,6 @@ var _echo_drop: EchoDrop
 var _gold_node: Node3D
 var nested_board: BoardRenderer3D
 const ENAMEL := preload("res://shaders/enamel.gdshader")
-# The pale rim around each recess keeps the silhouettes distinct in
-# the small courtyard. Their orientation always follows the camera.
-const WATER_RUNE := [
-	".....1.....", ".....1.....", "....111....", "....111....",
-	"...11111...", "..1111111..", ".111111111.", ".121111111.",
-	"11211111111", "11221111111", ".133311113.", ".133333333.", "...33333..."
-]
-const FIRE_RUNE := [
-	"....1......", "....11.....", "....111....", "...1111..1.",
-	"...1111.11.", ".1.1111111.", ".111111111.", "11111211111",
-	"11112221111", "11122222111", ".112232211.", ".122333221.", "...23332..."
-]
-static var _sigils := {}
 var _bomb_node: Node3D
 var _mirror_node: Node3D
 var _mirror_ghost: Node3D
@@ -93,6 +81,8 @@ var _anim_t: float = 1.0
 var _is_win: bool = false
 var _quench_tails: Dictionary = {}
 var _spill_lights: Array[OmniLight3D] = []
+var _reflections: MultiMesh
+var _cinders: MultiMesh
 
 
 func _ready() -> void:
@@ -132,7 +122,7 @@ func cell_to_local(m: Dictionary, cell_i: int, elev_override: float = -999.0) ->
 	return Vector3(gx, z_val * ELEV_STEP, gz)
 
 
-# A tap on the water or flame icon should select its box. A ground-only
+# Tapping a crystal or flame tip should select its cell. A ground-only
 # test projects that tap behind the piece at this camera pitch.
 func pick_piece_top(origin: Vector3, direction: Vector3, ground: int) -> int:
 	if _state.is_empty() or direction.y >= -0.001:
@@ -272,6 +262,8 @@ func rebuild_for_level(state: Dictionary, island_idx: int) -> void:
 	_portal_nodes.clear()
 	_quench_tails.clear()
 	_spill_lights.clear()
+	_reflections = null
+	_cinders = null
 	_fire_nodes.clear()
 	_blossoms = null
 	_burst = null
@@ -311,6 +303,8 @@ func rebuild_for_level(state: Dictionary, island_idx: int) -> void:
 		_build_courtyard_frame(m, state)
 	_build_persistent_pieces(m, state)
 	_build_fx_pools()
+	if layer_index == 0 and not is_miniature:
+		_build_reflections(m)
 	if worlds.size() > 1:
 		# Only the outer board emits. The miniature receives light at its center.
 		for slot in 2:
@@ -319,9 +313,8 @@ func rebuild_for_level(state: Dictionary, island_idx: int) -> void:
 			fx_root.add_child(shaft)
 			_sill_rays.append(shaft)
 			_sill_marks.append(_light_mark(tint, false))
-	if layer_index == 0 or not _sill_rays.is_empty():
-		_shadow_flow = ShadowFlow.new()
-		fx_root.add_child(_shadow_flow)
+	_shadow_flow = ShadowFlow.new()
+	fx_root.add_child(_shadow_flow)
 	sync_state(state, {}, 1.0, false)
 
 
@@ -351,6 +344,29 @@ static func _slate_texture(pattern: int, brass: bool) -> Texture2D:
 			var colour := Color(tone, tone, minf(1.0, tone + 0.045))
 			var u := 31 - x if pattern % 2 else x
 			var v := 31 - y if pattern & 2 else y
+			# Thin mica inclusions run in clusters, brightest on a chipped
+			# lip. Keep the centre quiet for the actual puzzle projection.
+			if inset >= 2:
+				var row := v + floori(u * 0.28) + pattern * 7
+				var seam := posmod(row, 13)
+				var span := posmod(u + 5 * floori(row / 13.0), 19)
+				if span <= 6 and inset <= 8:
+					if seam == 0:
+						colour = colour.darkened(0.094 if span < 4 else 0.038)
+					elif seam == 1 and span in [1, 2, 4]:
+						colour = colour.lightened(0.73)
+				if inset <= 4 and vein in [4, 13, 28, 79]:
+					colour = colour.darkened(0.14)
+			# Hairline fractures enter from a single corner. Stop well
+			# short of the centre, leaving both types of landing legible.
+			if not brass and pattern in [1, 4, 7] and v < 11:
+				var distance := u - (5 + pattern + int(v * 0.54) - int(v >= 6) * 2)
+				if distance == 0 or (pattern == 4 and v > 5 and v < 9 and distance == 6 - v):
+					colour = colour.darkened(0.29 if v <= 4 else 0.122)
+				elif distance == 1 and v < 8:
+					colour = colour.lightened(0.27)
+			if not brass and pattern in [3, 6] and inset < 3 and u < 12 and v < 7 and vein < 61:
+				colour = colour.lerp(Color("#708e71"), 0.54)
 			if not brass and pattern == 6 and u > 1 and v > 1 and u + v < 7:
 				colour = colour.lerp(Color("#91c8ad"), 0.25)
 			if brass and u > 2 and v > 2 and u + v < 10 and (u == 3 or v == 3):
@@ -372,15 +388,16 @@ func _build_terrain(m: Dictionary) -> void:
 		slab_color, slab_color.lerp(Color("#d6ebff"), 0.43),
 		slab_color.lerp(Color("#e4f1ff"), 0.73)
 	]
-	var cliff_mat: StandardMaterial3D = StandardMaterial3D.new()
-	cliff_mat.albedo_color = Grid.DEEP[district].lerp(slab_color, 0.23)
-	cliff_mat.roughness = 0.78
+	var cliff_mat := ShaderMaterial.new()
+	cliff_mat.shader = preload("res://shaders/wet_masonry.gdshader")
+	cliff_mat.set_shader_parameter("mineral", Grid.DEEP[district].lerp(slab_color, 0.31))
+	cliff_mat.set_shader_parameter("shore", layer_index == 0)
+	cliff_mat.set_shader_parameter("tide", IslandLagoon.WATERLINE)
 
-	var basalt_mat := StandardMaterial3D.new()
-	basalt_mat.albedo_color = slab_color.lerp(Grid.DEEP[district], 0.14)
-	basalt_mat.vertex_color_use_as_albedo = true
-	basalt_mat.vertex_color_is_srgb = true
-	basalt_mat.roughness = 0.73
+	var basalt_mat := ShaderMaterial.new()
+	basalt_mat.shader = cliff_mat.shader
+	basalt_mat.set_shader_parameter("mineral", slab_color.lerp(Grid.DEEP[district], 0.21))
+	basalt_mat.set_shader_parameter("strata", true)
 
 	var trim_mat: StandardMaterial3D = StandardMaterial3D.new()
 	trim_mat.albedo_color = Grid.DEEP[district].lerp(slab_color, 0.36)
@@ -457,7 +474,7 @@ func _build_terrain(m: Dictionary) -> void:
 		else:
 			top_mat = ShaderMaterial.new()
 			top_mat.shader = _sh_slate
-			var pattern := posmod(i * 19 + int(i / m.w) * 3 + _island_idx, 8)
+			var pattern := posmod(i * 19 + int(i / m.w) * 3 + int(i / 7) * 5 + _island_idx, 8)
 			top_mat.set_shader_parameter("slate", _slate_texture(pattern, layer_index == 1))
 			top_mat.set_shader_parameter("rock", base_col)
 			top_mat.set_shader_parameter("cell", pos)
@@ -692,23 +709,14 @@ func _apply_storybook_outline(root_node: Node, width: float = 0.017) -> void:
 
 
 func _enamel(holder: Node3D, water: bool) -> ShaderMaterial:
-	if not _sigils.has(water):
-		var rows: Array = WATER_RUNE if water else FIRE_RUNE
-		var img := Image.create(rows[0].length(), rows.size(), false, Image.FORMAT_RGBA8)
-		var colors: Array[Color] = [
-			Color.TRANSPARENT, Color("#f5ffff" if water else "#fffacd"),
-			Color("#148fa9" if water else "#ffcf59"), Color("#b3f7fb" if water else "#ff9240")
-		]
-		for y in range(img.get_height()):
-			for x in range(img.get_width()):
-				img.set_pixel(x, y, colors[int(rows[y][x]) if rows[y][x] != "." else 0])
-		_sigils[water] = ImageTexture.create_from_image(img)
 	var material := ShaderMaterial.new()
 	material.shader = ENAMEL
 	material.set_shader_parameter("water", water)
-	material.set_shader_parameter("sigil", _sigils[water])
 	var body := MeshInstance3D.new()
 	body.name = "Enamel"
+	# Only the puzzle ray casts a piece's silhouette. An opaque sun shadow
+	# would imply another landing, even on level ground.
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.mesh = TabletopMesh.piece(water)
 	body.material_override = material
 	holder.add_child(body)
@@ -717,24 +725,81 @@ func _enamel(holder: Node3D, water: bool) -> ShaderMaterial:
 	if not is_miniature:
 		var pool := OmniLight3D.new()
 		pool.name = "EnamelBounce"
-		pool.light_color = Color("#52dfff") if water else Color("#ff974a")
-		pool.light_specular = 0.17
-		pool.position.y = 0.42
+		pool.light_color = Color("#50ddeb") if water else Color("#ff913b")
+		pool.light_specular = 0.32
+		pool.position.y = 0.48 if water else 0.57
 		pool.omni_attenuation = 1.3
-		pool.omni_range = 1.38
+		pool.omni_range = 1.45 if water else 1.85
 		pool.light_energy = 0.0
 		holder.add_child(pool)
 		_spill_lights.append(pool)
 	return material
 
 
+func _build_reflections(room: Dictionary) -> void:
+	# One batch of small planes below the deck, even for the largest chain.
+	# A fire may come through the door, so reserve all current pieces.
+	var faces := MultiMeshInstance3D.new()
+	faces.name = "ReflectedEnamel"
+	_reflections = MultiMesh.new()
+	_reflections.transform_format = MultiMesh.TRANSFORM_3D
+	_reflections.use_custom_data = true
+	_reflections.mesh = PlaneMesh.new()
+	_reflections.instance_count = PuzzleEngine.remaining(_state) + 1
+	_reflections.visible_instance_count = 0
+	faces.multimesh = _reflections
+	faces.extra_cull_margin = 6.0
+	faces.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sheen := ShaderMaterial.new()
+	sheen.shader = preload("res://shaders/reflected_enamel.gdshader")
+	sheen.set_shader_parameter("waterline", IslandLagoon.WATERLINE)
+	var gaps := PackedVector2Array()
+	for i: int in room.gaps:
+		var gap := cell_to_local(room, i) - CameraRig.deck_center(room)
+		gaps.append(Vector2(gap.x, gap.z))
+	sheen.set_shader_parameter("gap_count", gaps.size())
+	gaps.resize(64)
+	sheen.set_shader_parameter("gaps", gaps)
+	sheen.render_priority = -99
+	faces.material_override = sheen
+	fx_root.add_child(faces)
+
+	# One batch for every glowing landing. A ray ending in a gap, on
+	# another piece, or behind a wall never owns embers on the ground.
+	var sparks := MultiMeshInstance3D.new()
+	sparks.name = "FireShadowEmbers"
+	_cinders = MultiMesh.new()
+	_cinders.transform_format = MultiMesh.TRANSFORM_3D
+	_cinders.use_custom_data = true
+	_cinders.mesh = QuadMesh.new()
+	_cinders.instance_count = 3 * _reflections.instance_count
+	_cinders.visible_instance_count = 0
+	sparks.multimesh = _cinders
+	sparks.extra_cull_margin = 1.0
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var spark_mat := ShaderMaterial.new()
+	spark_mat.shader = preload("res://shaders/cinders.gdshader")
+	sparks.material_override = spark_mat
+	fx_root.add_child(sparks)
+
+
 func _sync_spill() -> void:
+	var count := 0
 	for pool in _spill_lights:
 		var piece := pool.get_parent_node_3d()
 		if piece.visible:
 			var size := clampf(piece.scale.x, 0.0, 1.0)
-			pool.light_energy = (0.24 if piece == _water_node else 0.15) * size * size
-			pool.omni_range = 1.38 * maxf(0.05, size)
+			var crystal := piece == _water_node
+			# Light reaches the riser next to the flame. Shrink its footprint
+			# with the dying flame, independently of the puzzle projection.
+			pool.light_energy = (0.38 if crystal else 0.78) * size * size
+			pool.omni_range = (1.45 if crystal else 1.85) * maxf(0.05, size)
+			if _reflections != null and size > 0.02 and count < _reflections.instance_count:
+				_reflections.set_instance_transform(count, Transform3D(Basis.IDENTITY, piece.position))
+				_reflections.set_instance_custom_data(count, Color(float(piece == _water_node), size, 0, 1))
+				count += 1
+	if _reflections != null:
+		_reflections.visible_instance_count = count
 
 
 func _build_persistent_pieces(m: Dictionary, state: Dictionary) -> void:
@@ -757,7 +822,7 @@ func _build_persistent_pieces(m: Dictionary, state: Dictionary) -> void:
 	# 3. Bomb
 	_bomb_node = Node3D.new()
 	_bomb_node.name = "BrassBomb"
-	if _scn_bomb != null:
+	if int(m["bomb"]) >= 0 and _scn_bomb != null:
 		var binst: Node = _scn_bomb.instantiate()
 		_bomb_node.add_child(binst)
 		_apply_storybook_outline(binst, 0.016)
@@ -1380,6 +1445,7 @@ func _set_contacts(room: Dictionary) -> void:
 	# Work from the actual poses, including warp scale, falls and undo. The
 	# nearest solid per tile and its four edges suffice for this short range.
 	var nearest: Dictionary = {}
+	var sources := {}
 	var heights: Dictionary = {}
 	var pieces: Array[Node3D] = [_water_node, _bomb_node, _gold_node, _mirror_node]
 	for item: Dictionary in _fire_nodes.values():
@@ -1407,6 +1473,7 @@ func _set_contacts(room: Dictionary) -> void:
 					continue
 				nearest[index] = candidate
 				heights[index] = diff.length_squared()
+				sources[index] = 1.0 if piece == _water_node else (0.0 if piece in [_gold_node, _bomb_node, _mirror_node] else -1.0)
 	for key: int in _tile_nodes:
 		var info: Dictionary = _tile_nodes[key]
 		var mat: ShaderMaterial = info.surface
@@ -1418,7 +1485,12 @@ func _set_contacts(room: Dictionary) -> void:
 				var lift := 1.0 - smoothstep(0.0, 0.54, absf(delta.y))
 				paw = Vector4(delta.x, delta.z, _bud_node.scale.x * (1.22 - 0.22 * lift), lift * _bud_node.scale.x)
 		var block: Vector4 = nearest.get(key, Vector4.ZERO)
+		var source: float = sources.get(key, 0.0)
+		if info.get("source") != source:
+			mat.set_shader_parameter("source_tint", source)
+			info.source = source
 		var sides := Vector4.ZERO
+		var heat := Vector4.ZERO
 		for axis: int in 4:
 			var adj: int = key + [-1, -width, 1, width][axis]
 			if not _tile_nodes.has(adj) or room.gaps.has(adj):
@@ -1426,11 +1498,22 @@ func _set_contacts(room: Dictionary) -> void:
 			var shift: Vector3 = Vector3(_tile_nodes[adj].pos) - centre
 			if absf(shift.x) > 1.01 or (absf(shift.x) > 0.01 and absf(shift.z) > 0.01):
 				continue
+			# The four edges collect light independently. A torch can
+			# warm two sides of a corner without creating a second ray.
+			if sources.get(adj, 0.0) < 0.0:
+				var flame: Vector4 = nearest[adj]
+				var offset := absf(flame.x) + absf(flame.y)
+				# A lower flame lights the riser, not the upper floor.
+				var altitude := 1.0 - smoothstep(0.04, 1.24 if shift.y > 0.0 else 0.85, absf(shift.y))
+				heat[axis] = altitude * flame.w * maxf(0.0, 1.0 - offset)
 			if shift.y > 0.0:
 				sides[axis] = minf(shift.y, 1.0)
 			elif is_zero_approx(shift.y) and nearest.has(adj):
 				var b: Vector4 = nearest[adj]
 				sides[axis] = b.w * 0.62 * (1.0 - smoothstep(0.0, 0.55, absf(b.x) + absf(b.y)))
+		if info.get("heat") != heat:
+			mat.set_shader_parameter("heat_edges", heat)
+			info.heat = heat
 		if info.get("paw") != paw:
 			mat.set_shader_parameter("paw_contact", paw)
 			info.paw = paw
@@ -1440,6 +1523,8 @@ func _set_contacts(room: Dictionary) -> void:
 		if info.get("sides") != sides:
 			mat.set_shader_parameter("contact_edges", sides)
 			info.sides = sides
+	if _bud_node.visible:
+		_bud_node.set_firelight(_fire_nodes)
 
 
 # Follow the top of the shared tile through quench and undo.
@@ -1588,15 +1673,14 @@ func _cast_beam(index: int, piece: Node3D, direction: Vector3, water: bool, room
 		var start := origin + (Vector3.UP * 0.57 + direction * 0.24) * size
 		var normal := Vector3.DOWN
 		if path.get("top_hit", false) or live:
-			# With a two-storey drop across one cell a bevel-to-bevel
-			# beam would run almost entirely inside the upper piece.
+			# Aim from the tapered tip to clear even a two-storey drop.
 			start = ShadowFlow.pour_edge(origin, direction, size)
 			endpoint.y = ground
 			endpoint = ShadowFlow.crown(endpoint, _receiver_scale(room, cell))
 			alpha *= 1.42
 		elif blocked:
 			# Stop on the face, never colour the ground behind it.
-			start = origin + (Vector3.UP * 0.99 + direction * 0.35) * size
+			start = ShadowFlow.pour_edge(origin, direction, size)
 			if cell == room.gold:
 				var inner: Dictionary = _state.worlds[1]
 				var span := float(inner.h if path.d % 2 == 0 else inner.w) * 0.5 + CourtyardFrame.WALL
@@ -1607,7 +1691,9 @@ func _cast_beam(index: int, piece: Node3D, direction: Vector3, water: bool, room
 				var top := float(path.top) * ELEV_STEP
 				var grazing := is_equal_approx(top, height)
 				endpoint -= direction * (0.42 if grazing else 0.48)
-				endpoint.y = minf(top, height + 0.82 * ELEV_STEP)
+				# The ray now leaves a narrow tip near the centre. Skim the
+				# caster's own lip before meeting an adjacent vertical face.
+				endpoint.y = minf(top, height + 0.97 * ELEV_STEP)
 			normal = direction
 		for solid in solids:
 			if solid.has_point(start) or solid.has_point(origin + Vector3.UP * (0.5 * size)):
@@ -1762,6 +1848,7 @@ func _update_shadows_and_fx(state: Dictionary, m: Dictionary, anim_info: Diction
 
 	var reduced := bool(GameData.prefs["reduced"])
 	var sh_used: int = 0
+	var spark_count := 0
 	var a_type: String = anim_info.get("type", "")
 	var fr: Dictionary = anim_info.get("frame", {})
 	var paired := _meeting_casters(fr, a_type, anim_t, reduced)
@@ -1847,10 +1934,9 @@ func _update_shadows_and_fx(state: Dictionary, m: Dictionary, anim_info: Diction
 			# portal mouths or their outgoing light.
 			var surface_fade := fade
 			if is_live:
-				# The receiver is the enamel top itself. Let the wash
-				# contract with the piece; never leave a tile underneath.
+				# Keep a small halo on the tip of the flame or crystal.
 				var size := _receiver_scale(source_room, land_i)
-				smi.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.75 * size), ShadowFlow.crown(lp, size))
+				smi.transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.48 * size), ShadowFlow.crown(lp, size))
 				surface_fade *= 0.76 * size
 				if moving.has(land_i):
 					surface_fade *= smoothstep(0.18, 0.50, absf(anim_t - 0.5))
@@ -1867,6 +1953,11 @@ func _update_shadows_and_fx(state: Dictionary, m: Dictionary, anim_info: Diction
 				var power: float = surface_fade * (1.12 if teach_shadow else 1.0) if is_water else -surface_fade
 				lit.set_shader_parameter("pool_light", Vector4(vec.x, vec.y, power, float(is_water and not reduced and not is_miniature)))
 				_lit_tiles.append(lit)
+				if power < -0.01 and not reduced and _cinders != null and spark_count + 3 <= _cinders.instance_count:
+					for k in 3:
+						_cinders.set_instance_transform(spark_count, Transform3D(Basis.IDENTITY, lp))
+						_cinders.set_instance_custom_data(spark_count, Color(float(k) / 3.0, -power, 0.0, 1.0))
+						spark_count += 1
 			smat.set_shader_parameter("flow", flow.normalized())
 			smat.set_shader_parameter("meeting", meeting)
 			if meeting:
@@ -1911,6 +2002,8 @@ func _update_shadows_and_fx(state: Dictionary, m: Dictionary, anim_info: Diction
 					_place_shaft(out_light, aperture, tip, 0.94)
 					_cap_shaft(out_light, Vector3.DOWN)
 
+	if _cinders != null:
+		_cinders.visible_instance_count = spark_count
 	if _shadow_flow != null:
 		_shadow_flow.sample(_tile_nodes, fr if fr.get("layer", -1) == layer_index else {}, a_type, anim_t, m, reduced)
 	if a_type == "pulse" or a_type == "link":
@@ -1919,7 +2012,7 @@ func _update_shadows_and_fx(state: Dictionary, m: Dictionary, anim_info: Diction
 				var wv: Dictionary = w_v
 				# The travelling crest replaces the generic flash. Adjacent
 				# contacts in the same wave only pulse once the water arrives.
-				if ShadowFlow.is_water_landing(wv, m) or wv.get("meet") != null or wv.get("top_hit", false) \
+				if ShadowFlow.is_neighbor(wv, m) or ShadowFlow.is_water_landing(wv, m) or wv.get("meet") != null or wv.get("top_hit", false) \
 						or (wv.get("shadow", false) and _shadow_flow != null):
 					continue
 				if a_type == "link" and not wv.get("mirror", false) and not wv.get("shadow", false):
@@ -2043,7 +2136,7 @@ func finish_quenching(resolved: Dictionary) -> void:
 
 func clear_quench_tails() -> void:
 	if _shadow_flow != null:
-		_shadow_flow.multimesh.visible_instance_count = 0
+		_shadow_flow.clear_flow()
 	if nested_board != null:
 		nested_board.clear_quench_tails()
 	for i in _quench_tails:

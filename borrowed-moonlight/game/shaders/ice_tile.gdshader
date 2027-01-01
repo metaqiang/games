@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 
+#include "res://shaders/moon_palette.gdshaderinc"
 #include "res://shaders/moon_dapple.gdshaderinc"
 #include "res://shaders/stone_contact.gdshaderinc"
 uniform vec3 cell;
@@ -28,8 +29,8 @@ void fragment() {
 	float diag = uv.x * 0.72 + uv.y * 0.72;
 	float streak1 = 1.0 - smoothstep(0.0, 0.055, abs(fract(diag * 1.5 - wsf_moon_time * 0.045) - 0.5));
 	float streak2 = (1.0 - smoothstep(0.0, 0.032, abs(fract(diag * 2.4 + 0.28) - 0.5))) * 0.5;
-	vec3 base = mix(ice_deep.rgb, ice_light.rgb, clamp(0.85 - uv.y * 0.55, 0.0, 1.0));
-	base = mix(base, dyed_tint.rgb, is_dyed * 0.12);
+	vec3 base = mix(moon_linear(ice_deep.rgb, OUTPUT_IS_SRGB), moon_linear(ice_light.rgb, OUTPUT_IS_SRGB), clamp(0.85 - uv.y * 0.55, 0.0, 1.0));
+	base = mix(base, moon_linear(dyed_tint.rgb, OUTPUT_IS_SRGB), is_dyed * 0.12);
 	base = mix(base, vec3(0.84, 0.97, 1.0), bevel * 0.55 + streak1 * 0.22 + streak2 * 0.16);
 	base = mix(base, vec3(0.14, 0.28, 0.52), outer_grout * 0.65);
 	float dark = step(1.5, moon_phase);
@@ -59,5 +60,14 @@ void fragment() {
 	if (!miniature) {
 		vec2 source = moon_window(position_on_board);
 		EMISSION += vec3(0.034, 0.081, 0.135) * (0.55 * source.x + source.y) * (1.0 - sigil);
+	}
+	EMISSION += reflected_light(stone_xz);
+	EMISSION += edge_glow(stone_xz,0.68,position_on_board.xz) * (1.0 - 0.75*sigil);
+	if (OUTPUT_IS_SRGB) {
+		// Convert the sum once to keep low-level reflected light visible
+		// without doubling highlights where paint and glass overlap.
+		vec3 lit = moon_display(ALBEDO + EMISSION);
+		ALBEDO = moon_display(ALBEDO);
+		EMISSION = lit - ALBEDO;
 	}
 }

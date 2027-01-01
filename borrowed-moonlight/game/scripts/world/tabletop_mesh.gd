@@ -4,26 +4,6 @@ extends RefCounted
 ## Shared indexed solids. Each row describes a horizontal section in cell units:
 ## height, half width, corner radius and surface finish on the incoming strip.
 ## The real chamfers cast shadows even at the edge of a stack.
-# The outer extent and the inset, flat receiver heights match ShadowFlow.
-# The small copper lip belongs to the firebox, beneath its ceramic shoulder.
-const PORCELAIN := [
-	[0.006, 0.397, 0.073, 0], [0.037, 0.450, 0.091, 1],
-	[0.087, 0.466, 0.105, 1], [0.114, 0.465, 0.105, 2],
-	[0.143, 0.479, 0.111, 3], [0.198, 0.484, 0.116, 3],
-	[0.754, 0.484, 0.116, 3], [0.778, 0.474, 0.104, 3],
-	[0.806, 0.474, 0.104, 2], [0.837, 0.484, 0.111, 4],
-	[0.880, 0.479, 0.104, 4], [0.930, 0.451, 0.086, 4],
-	[0.956, 0.416, 0.069, 5], [0.964, 0.399, 0.060, 5],
-	[0.964, 0.378, 0.056, 6], [0.958, 0.364, 0.053, 7]
-]
-const CRYSTAL := [
-	[0.007, 0.364, 0.140, 0], [0.047, 0.425, 0.145, 1],
-	[0.079, 0.445, 0.151, 2], [0.123, 0.466, 0.165, 4],
-	[0.185, 0.482, 0.170, 4], [0.729, 0.482, 0.121, 3],
-	[0.819, 0.473, 0.151, 4], [0.916, 0.427, 0.161, 5],
-	[0.965, 0.385, 0.124, 5], [0.965, 0.361, 0.115, 6],
-	[0.954, 0.351, 0.112, 7]
-]
 const SLATE := [
 	[-0.134, 0.457, 0.046, 0], [-0.112, 0.480, 0.054, 0],
 	[-0.040, 0.480, 0.054, 0], [-0.012, 0.464, 0.044, 0],
@@ -43,7 +23,77 @@ static var _cache := {}
 
 
 static func piece(water: bool) -> ArrayMesh:
-	return _mesh_for("crystal", CRYSTAL, 1) if water else _mesh_for("porcelain", PORCELAIN, 3)
+	var key := "prism" if water else "brazier"
+	if _cache.has(key):
+		return _cache[key]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# One indexed draw per piece, including foot, ribs and fire. The small
+	# recess around the foot leaves room for marks on the receiving slate.
+	if water:
+		_turn(st, 8, [
+			[0.007, 0.0, 0], [0.007, 0.31, 0], [0.045, 0.37, 0],
+			[0.077, 0.37, 1], [0.107, 0.32, 2], [0.131, 0.32, 0],
+			[0.179, 0.35, 1], [0.179, 0.307, 2], [0.126, 0.235, 0], [0.126, 0.0, 3]])
+		_turn(st, 6, [
+			[0.138, 0.0, 4], [0.404, 0.321, 4], [0.681, 0.296, 5, -0.019, 0.0, 0.26],
+			[0.995, 0.0, 6, 0.027, -0.015]])
+	else:
+		_turn(st, 12, [
+			[0.007, 0.0, 0], [0.007, 0.285, 0], [0.05, 0.333, 1],
+			[0.084, 0.333, 0], [0.103, 0.298, 2], [0.124, 0.219, 0],
+			[0.163, 0.219, 1], [0.176, 0.295, 2], [0.285, 0.389, 0],
+			[0.302, 0.391, 2], [0.326, 0.388, 0], [0.352, 0.407, 1],
+			[0.37, 0.407, 2], [0.37, 0.336, 2], [0.30, 0.282, 1], [0.31, 0.0, 3]])
+		# Three separate tongues curl across one another from every view.
+		_turn(st, 12, [
+			[0.301, 0.0, 4], [0.355, 0.25, 4], [0.493, 0.217, 4, 0.015, 0.0, 0.28],
+			[0.663, 0.123, 5, -0.052, 0.013], [0.817, 0.064, 5, 0.012, -0.005],
+			[0.908, 0.035, 6, -0.031, -0.014],
+			[0.996, 0.0, 6, -0.065, -0.045]])
+		for side in [-1.0, 1.0]:
+			_turn(st, 5, [[0.317, 0.0, 4, 0.169 * side, 0.0],
+				[0.449, 0.139, 4, 0.176 * side, 0.061 * side],
+				[0.567, 0.076, 5, 0.208 * side, 0.048 * side],
+				[0.668, 0.039, 5, 0.245 * side, -0.002],
+				[0.793 + 0.046 * side, 0.0, 6, 0.286 * side, -0.025]])
+		# Each spark has one phase across all its vertices.
+		for spark in 2:
+			var band := 7 + spark
+			_turn(st, 4, [[-0.033, 0.0, band], [0.0, 0.016, band], [0.034, 0.0, band]])
+	for i in range(4):
+		var pin := Vector2.from_angle(PI * (0.25 + 0.5 * i))
+		var foot := pin * (0.288 if water else 0.252)
+		var tip := pin * (0.321 if water else 0.383)
+		var h := 0.19 if water else 0.359
+		_turn(st, 4, [[0.082, 0.0, 0, foot.x, foot.y],
+			[h, 0.062, 1, tip.x, tip.y], [h + 0.123, 0.0, 2, tip.x, tip.y]])
+	st.index()
+	_cache[key] = st.commit()
+	_cache[key].resource_name = key.capitalize()
+	return _cache[key]
+
+
+# Row = elevation, radius, incoming material, optional x/z offset and twist.
+# The normal belongs to a single facet, including the triangles at each pole.
+static func _turn(st: SurfaceTool, sides: int, rows: Array) -> void:
+	var previous := PackedVector3Array()
+	for row: Array in rows:
+		var ring := PackedVector3Array()
+		var center := Vector3(0.0, row[0], 0.0)
+		if row.size() >= 5:
+			center += Vector3(row[3], 0.0, row[4])
+		var twist := float(row[5]) if row.size() > 5 else 0.0
+		for i in range(sides):
+			var v := Vector2.from_angle((i + 0.5) * TAU / sides + twist) * float(row[1])
+			ring.append(center + Vector3(v.x, 0.0, v.y))
+		if not previous.is_empty():
+			for i in range(sides):
+				var k := (i + 1) % sides
+				var glint := fmod(i * 0.618034, 1.0)
+				_facet(st, previous[i], previous[k], ring[k], row[2], glint)
+				_facet(st, previous[i], ring[k], ring[i], row[2], 1.0 - glint)
+		previous = ring
 
 
 static func slate() -> ArrayMesh:
@@ -88,13 +138,13 @@ static func _emit(st: SurfaceTool, point: Vector3, normal: Vector3, band: int, p
 	st.add_vertex(point)
 
 
-# Four polished triangular faces cut inward on each side. Outer edges
-# remain watertight and the top stays flat for the receiving light.
-static func _facet(st: SurfaceTool, a: Vector3, b: Vector3, tip: Vector3, value: float) -> void:
-	var normal: Vector3 = (tip - a).cross(b - a).normalized()
-	_emit(st, a, normal, 3, value)
-	_emit(st, b, normal, 3, value)
-	_emit(st, tip, normal, 3, value)
+static func _facet(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, band: int, value: float) -> void:
+	var normal := (c - a).cross(b - a)
+	if normal.length_squared() < 1.0e-14:
+		return
+	normal = normal.normalized()
+	for point: Vector3 in [a, b, c]:
+		_emit(st, point, normal, band, value)
 
 
 static func _mesh_for(key: String, profile: Array, cuts: int, tones: Array = []) -> ArrayMesh:
@@ -117,15 +167,6 @@ static func _mesh_for(key: String, profile: Array, cuts: int, tones: Array = [])
 			var c := ring[k]
 			var d := ring[i]
 			var normal := ((c - a).cross(b - a) + (d - a).cross(c - a)).normalized()
-			if key == "crystal" and band == 3:
-				var broad: bool = i % 2 == 1
-				var depth: float = 0.031 if broad else 0.013
-				var tip: Vector3 = a.lerp(b, 0.43).lerp(d.lerp(c, 0.43), 0.58) - normal * depth
-				_facet(st, a, b, tip, 0.26)
-				_facet(st, b, c, tip, 0.80)
-				_facet(st, c, d, tip, 0.54)
-				_facet(st, d, a, tip, 0.13)
-				continue
 			for point: Vector3 in [a, b, c, a, c, d]:
 				_emit(st, point, normal, band)
 		previous = ring

@@ -12,9 +12,11 @@ const POOL_START := 0.47
 const RETURN_START := 0.64
 const POOL_END := 0.78
 var _count := 0
+var steam := MultiMeshInstance3D.new()
+var _wisps := 0
 
 
-func _init() -> void:
+func _init(capacity := 256) -> void:
 	name = "ShadowFlow"
 	var data := BoxMesh.new().get_mesh_arrays()
 	var tones := PackedColorArray()
@@ -28,7 +30,7 @@ func _init() -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.mesh = block
-	multimesh.instance_count = 256
+	multimesh.instance_count = capacity
 	multimesh.visible_instance_count = 0
 	multimesh.custom_aabb = AABB(Vector3(-16, -1, -16), Vector3(32, 8, 32))
 	var mat := StandardMaterial3D.new()
@@ -36,6 +38,36 @@ func _init() -> void:
 	mat.vertex_color_use_as_albedo = true
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	steam.name = "Steam"
+	steam.cast_shadow = cast_shadow
+	steam.multimesh = MultiMesh.new()
+	steam.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	steam.multimesh.use_custom_data = true
+	steam.multimesh.mesh = QuadMesh.new()
+	steam.multimesh.instance_count = 32 # bounded even for simultaneous chains
+	steam.multimesh.visible_instance_count = 0
+	steam.multimesh.custom_aabb = multimesh.custom_aabb
+	var vapor := ShaderMaterial.new()
+	vapor.shader = preload("res://shaders/quench_steam.gdshader")
+	steam.material_override = vapor
+	add_child(steam)
+
+
+func clear_flow() -> void:
+	multimesh.visible_instance_count = 0
+	steam.multimesh.visible_instance_count = 0
+
+
+func _evaporate(at: Vector3, t: float) -> void:
+	for k in 4:
+		var u := (t - k * 0.067) / (1.0 - k * 0.067)
+		if u <= 0.0 or u >= 1.0 or _wisps >= steam.multimesh.instance_count:
+			continue
+		var w := 0.21 + 0.46 * u
+		var pos := at + Vector3(sin(k * 4.2 + 1.8*u) * w * 0.43, 0.49 + 0.69*u, cos(k*2.1) * 0.15)
+		steam.multimesh.set_instance_transform(_wisps, Transform3D(Basis().scaled(Vector3(w, w*1.4, w)), pos))
+		steam.multimesh.set_instance_custom_data(_wisps, Color(u, 0, 0, 1))
+		_wisps += 1
 
 
 ## The water can travel against the light. A portal separates two local jets,
@@ -60,13 +92,38 @@ static func is_water_landing(wave: Dictionary, room: Dictionary) -> bool:
 			and room.z[wave.from] > room.z[wave.to]
 
 
+# Match the engine's first, level contact only. Never suggest that a
+# diagonal, a different terrace or an intervening portal can be crossed.
+static func is_neighbor(wave: Dictionary, room: Dictionary) -> bool:
+	if wave.get("shadow", false) or wave.get("mirror", false) or wave.get("via") != null or wave.has("special"):
+		return false
+	var src := int(wave.from)
+	var dst := int(wave.to)
+	return src >= 0 and src == room.b and dst >= 0 and src != dst and room.z[src] == room.z[dst] \
+			and PuzzleEngine.neighbor(room, src, wave.d) == dst
+
+
 func sample(tiles: Dictionary, frame: Dictionary, phase: String, t: float, room: Dictionary, reduced: bool) -> void:
 	_count = 0
+	_wisps = 0
 	if not reduced and phase in ["link", "pulse"] and frame.has("waves"):
 		for wave: Dictionary in frame.waves:
-			if wave.get("shadow", false):
+			if phase == "pulse" and wave.to >= 0 and tiles.has(wave.to):
+				_evaporate(tiles[wave.to].pos, t)
+			if is_neighbor(wave, room):
+				var a: Vector3 = tiles[wave.from].pos
+				var b: Vector3 = tiles[wave.to].pos
+				var dir := (b - a).normalized()
+				var drain := t if phase == "pulse" else 0.0
+				var lip := b + Vector3.UP * lerpf(0.54, 0.08, drain)
+				_crest(a + dir * 0.16 + Vector3.UP * 0.46, lip, dir,
+						t if phase == "link" else 1.0 + drain * 0.48, 0.026)
+				if phase == "pulse":
+					_splash(lip, drain, 0.78)
+			elif wave.get("shadow", false):
 				_contact(tiles, wave, room, t if phase == "link" else 1.0 + t * 0.48)
 	multimesh.visible_instance_count = _count
+	steam.multimesh.visible_instance_count = _wisps
 
 
 func _contact(tiles: Dictionary, wave: Dictionary, room: Dictionary, time: float) -> void:
@@ -121,13 +178,13 @@ func _contact(tiles: Dictionary, wave: Dictionary, room: Dictionary, time: float
 
 
 # The shaft, contact wash and travelling water use the same endpoints.
-# Both pieces have a raised enamel rim a little below one tile in height.
+# The receiving halo sits just below the tips of the flame and crystal.
 static func crown(at: Vector3, size := 1.0) -> Vector3:
 	return at + Vector3.UP * (0.984 * size)
 
 
 static func pour_edge(at: Vector3, direction: Vector3, size := 1.0) -> Vector3:
-	return at + (Vector3.UP * 1.04 + direction * 0.48) * size
+	return at + (Vector3.UP * 0.93 + direction * 0.055) * size
 
 
 # The first beat belongs to the light. Two broken crescents then travel
@@ -137,12 +194,12 @@ func _surface_ripples(tile: Vector3, time: float) -> void:
 	var ember: float = 1.0 - collapse * collapse
 	if time <= 0.12 or ember < 0.02:
 		return
-	var centre: Vector3 = crown(tile, ember) + Vector3.UP * 0.014 * ember
+	var centre: Vector3 = crown(tile, ember) + Vector3.UP * 0.007 * ember
 	for ring: int in 2:
 		var progress: float = (time - 0.12 - 0.34 * ring) / 0.85
 		if progress <= 0.0 or progress >= 1.0:
 			continue
-		var radius: float = (0.035 + 0.267 * progress) * ember
+		var radius: float = (0.021 + 0.192 * progress) * ember
 		var gain: float = ember * smoothstep(0.0, 0.12, progress) * (1.0 - smoothstep(0.76, 1.0, progress))
 		for pixel: int in 16:
 			var angle: float = TAU * (pixel + ring * 0.5) / 16.0
