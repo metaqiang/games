@@ -54,13 +54,25 @@ func _run() -> void:
 			2:
 				var stop := book.sample.preview(1,2)
 				_check(stop.exit==0 and stop.liquidated and stop.pnl==-16,"first candle fails")
+				book.act("guide_try",desk)
+				await _display()
+				var high := book.sample.preview(1,4)
+				_check(book.stage==2 and high.liquidated and high.stop==2 and high.pnl==-16-high.fee,"4× stop and fee")
+				_check(book._lesson()[1].contains("$%d"%high.fee),"4× fee read from current terms")
 			3:
 				_check(book.sample.signed_contract and book.sample.play_limit()==1,"costs one play")
 				book.act("guide_try",desk)
 				await _display()
 				var deal := book.sample.preview(-1,1)
 				_check(deal.contract_bonus==10 and deal.pnl==39,"contract and relic stack")
-			4: _check(book.sample.rewards[2].kind=="relic","prize")
+			4:
+				_check(book.sample.rewards[2].kind=="relic","prize")
+				book.act("guide_try",desk)
+				await _display()
+				_check(book._lesson()[1].contains("$%d"%desk.game.UPGRADE_BONUS),"permanent upgrade")
+				book.act("guide_try",desk)
+				await _display()
+				_check(book._lesson()[1].contains("弃牌堆"),"reshuffling")
 			5:
 				book.act("guide_try",desk)
 				await _display()
@@ -77,6 +89,10 @@ func _run() -> void:
 	desk.game.start_classic(77,true)
 	desk.calm=true
 	book.open(desk)
+	book.act("guide_page2",desk)
+	book.act("guide_try",desk)
+	book.act("guide_try",desk)
+	_check(book.stage==0 and book.sample.stakes()==[1,2],"legacy leverage skips 4×")
 	for p in [3,5]:
 		book.act("guide_page%d"%p,desk)
 		await _display()

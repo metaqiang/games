@@ -58,6 +58,7 @@ func _first_daily() -> void:
 	_check(desk.screen == "trade" and desk.daily and desk.palette_chosen and not desk.green_up, "red up persists")
 	desk.free()
 	_check(DirAccess.remove_absolute(profile) == OK, "daily profile cleanup")
+	if FileAccess.file_exists(profile + ".bak"): DirAccess.remove_absolute(profile + ".bak")
 
 
 func _trade_and_undo() -> void:
@@ -129,9 +130,13 @@ func _settle_and_resume() -> void:
 	_keys([KEY_SPACE])
 	_check(desk.screen == "reward" and desk.game.rewards == offers, "resume same offers")
 	_check(desk.ledger == [expected], "no double credit after restart")
+	_check(desk.game.needs_route(), "reload before choosing route")
+	_keys([KEY_2, KEY_ENTER])
+	offers = desk.game.rewards.duplicate(true)
+	_check(offers.size()==3 and desk.game.exchanging(), "exchange after explicit choice")
 	_keys([KEY_3])
 	_check(desk.screen == "trade" and desk.game.day == 2, "advance by one night")
-	_check(desk.game.relics.size() == 1 and desk.game.relics[0] == offers[2], "claim relic")
+	_check(desk.game.relics.is_empty() and desk.game.fresh_slot >= 0 and desk.game.hand[desk.game.fresh_slot] == offers[2] and desk.game.capital == expected, "exchange guarantees the third card without cash")
 	_keys([KEY_ENTER])
 	desk._process(1.5)
 	_check(desk.screen == "reward" and desk.reel < 0, "finish normal animation")
@@ -153,7 +158,7 @@ func _contract_and_resume() -> void:
 	_check(desk.game.serialize() == unsigned, "help blocks the contract shortcut")
 	_keys([KEY_3, KEY_RIGHT, KEY_C])
 	_check(desk.game.signed_contract and desk.game.play_limit() == 1, "sign for one play")
-	_check(desk.selected == -1 and desk.aim == -1, "signing clears the pending preview")
+	_check(desk.selected == 2 and desk.aim == -1 and desk.game.used.is_empty(), "signing keeps the card in hand without playing its pending preview")
 	_open()
 	_keys([KEY_ENTER])
 	_check(desk.game.signed_contract and desk.game.used.is_empty(), "resume before first edit")
@@ -205,6 +210,7 @@ func _lose_and_repeat() -> void:
 		_keys([KEY_SPACE])
 		if desk.screen == "lost":
 			break
+		if desk.game.needs_route(): _keys([KEY_2,KEY_ENTER])
 		_keys([KEY_1])
 	_check(desk.screen == "lost" and not desk._running(), "lose at the first checkpoint")
 	_keys([KEY_ENTER])
@@ -266,7 +272,18 @@ func _legacy_repeat() -> void:
 	desk._action("repeat")
 	_check(desk.game.serialize().version == 2 and not desk.game.bells and not desk.game.legacy, "v2 replay retains contracts and payouts")
 	desk._start(false)
-	_check(desk.game.serialize().version == 4 and desk.game.bells, "new run after v2 enables bells")
+	_check(desk.game.serialize().version == Desk.Market.VERSION and desk.game.bells, "new run after v2 enables bells")
+	# V4 offered a relic on the first close. Preserve both sides of that
+	# transition when an existing reward save is reopened by the v5 desk.
+	var v4 := {"version":4,"seed":"0","difficulty":1,"candles":5,"moves":[52,41,21]}
+	_check(desk.game.restore(v4), "reopen v4 first reward")
+	desk._action("resume")
+	var relic: Dictionary = desk.game.rewards[2]
+	_keys([KEY_3])
+	_check(relic.kind=="relic" and desk.game.relics==[relic], "claim v4 relic")
+	_open()
+	_keys([KEY_SPACE])
+	_check(desk.game.relics==[relic] and desk.game.serialize().version==4, "saved v4 relic survives migration")
 
 
 func _run() -> void:
@@ -279,6 +296,7 @@ func _run() -> void:
 	_legacy_repeat()
 	desk.free()
 	_check(DirAccess.remove_absolute(profile) == OK, "profile cleanup")
+	if FileAccess.file_exists(profile + ".bak"): DirAccess.remove_absolute(profile + ".bak")
 	_check(not FileAccess.file_exists(profile + ".new"), "no unfinished writes")
 	if failures == 0:
 		print("DESK_OK palette, keyboard, undo, save/resume, contracts, rewards, daily, legacy, loss and victory")

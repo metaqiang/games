@@ -5,8 +5,8 @@ extends SceneTree
 ## Omit state names to capture every case. Use a separate directory for each size.
 const Desk = preload("res://desk.gd")
 const Scene = preload("res://desk.tscn")
-const STATES := ["title", "resume", "palette", "setup", "short_tape", "long_tape", "first", "preview", "bell", "trade",
-		"stable", "aim_left", "aim_right", "checked", "spent", "easy",
+const STATES := ["title", "four", "upgrade", "upgraded", "terminal", "figures", "pad_help", "binder", "fork", "exchange", "map", "swing", "archive", "language", "menu", "desk_menu", "help", "leverage", "deck", "stars", "controls", "confirm", "receipt", "refund", "stopped", "alternate", "press", "spend", "payout", "teach", "learn", "lesson_two", "lesson_three", "study", "study_order", "bounty", "bonus", "won", "lost", "resume", "palette", "setup", "short_tape", "long_tape", "first", "preview", "bell", "trade",
+		"stable", "aim_left", "aim_right", "easy",
 		"second", "contract", "audit", "late", "extreme", "settlement", "reward", "streak", "reroll"]
 # Opening moves from the winning seed 1 run in pointer_test.gd.
 const ROUTE := [
@@ -16,6 +16,7 @@ const ROUTE := [
 ]
 
 func _initialize() -> void:
+	if DisplayServer.get_name() != "headless": root.mode = Window.MODE_MINIMIZED
 	_run.call_deferred()
 
 # Reproduce the reference screenshot, whose random seed isn't known.
@@ -30,7 +31,116 @@ func _reference(d: Desk) -> void:
 	g.contract = {"id":deal[0], "name":deal[1], "rule":deal[2], "reward":deal[3], "penalty":6}
 
 func _prepare(d: Desk, state: String) -> bool:
-	if state in ["stable", "aim_left", "aim_right", "checked", "spent", "easy"]:
+	if state=="pad_help":
+		d.controls.pad=true
+		d._action("help")
+		d._action("guide_keys")
+		return d.overlay=="help"
+	if state in ["four","upgrade","upgraded","terminal"]:
+		d.palette_chosen=true
+		if not d.game.start(2026): return false
+		d._action("resume")
+		if state=="terminal": d._action("menu")
+		elif state=="four": d._action("four")
+		else:
+			d._action("settle")
+			d._process(2.)
+			d._action("route2")
+			if not d.game.upgrading(): return false
+			if state=="upgraded": d._action("pick0")
+		return true
+	if state=="figures":
+		if not d.game.start(2026,2,8): return false
+		d.palette_chosen=true
+		d.game.capital=1234
+		d._go_trade()
+		return true
+	if state in ["archive","menu", "help", "leverage", "controls", "stars"]:
+		if state=="stars": d.stars.assign(["eclipse"])
+		if state=="controls": d._action("menu")
+		d._action("help" if state=="leverage" else state)
+		if state=="leverage":
+			d._action("guide_page2")
+			d._action("guide_try")
+		return d.overlay!=""
+	if state in ["desk_menu", "deck", "confirm", "stopped", "alternate"]:
+		d.palette_chosen = true
+		var moves := [40,54] if state == "alternate" else [20,30]
+		if not d.game.restore({"version":4, "seed":"1", "difficulty":1, "candles":5, "moves":moves}): return false
+		d._action("resume")
+		match state:
+			"desk_menu": d._action("menu")
+			"deck": d._action("deck")
+			"confirm": d._action("daily")
+			"stopped": d._action("two")
+		return true
+	if state == "language":
+		d._action("language")
+		return d.overlay == "language"
+	if state.begins_with("study"):
+		d._action("study")
+		d.studies.go(4 if state == "study" else 7)
+		if state == "study_order":
+			d.studies.act(d, "play1")
+			d.studies.act(d, "lane3")
+		return d.overlay == "study"
+	if state in ["fork","exchange","map","swing","binder"]:
+		d.palette_chosen=true
+		if not d.game.start(2026): return false
+		d._action("resume")
+		if state=="map": d._action("map")
+		elif state=="binder": d._action("deck")
+		elif state!="swing":
+			d._action("settle")
+			d._process(2.)
+			if state=="exchange": d._action("route1")
+			else: d.Itinerary.key_input(d,KEY_RIGHT)
+		return true
+	if state in ["teach", "learn", "lesson_two", "lesson_three"]:
+		d.palette_chosen = true
+		if not d.game.start(2026): return false
+		var nights := 2 if state == "lesson_three" else (1 if state == "lesson_two" else 0)
+		for i in nights:
+			if not d.Market.Route._trade(d.game): return false
+			if d.game.needs_route(): d.game.choose_route(1)
+			if not d.game.pick(0): return false
+		d._action("resume")
+		if state == "learn":
+			var move := d.game.opening_hint
+			d._action("card%d" % move.x)
+			d._action("bar%d" % move.y)
+		return d.screen == "trade"
+	if state in ["bounty", "bonus", "spend", "payout", "receipt", "refund"]:
+		if not d.game.restore({"version":4, "seed":"0", "difficulty":1, "candles":5, "moves":[52,41,21,32,15,52,22]}): return false
+		d.palette_chosen = true
+		d._action("resume")
+		if state == "bonus":
+			d._action("bounty")
+			d._action("spend")
+			d._action("pick2")
+			return d.game.bounty_active
+		if state == "spend": d.hover = "reroll"
+		elif state == "receipt": d._action("details")
+		elif state == "refund": d._action("bounty")
+		elif state == "payout": d.hover = "details"
+		else: d.hover = "pick0"
+		return d.game.can_bounty()
+	if state in ["won", "lost"]:
+		# Both are legal runs. Seed 13 misses by $6 at 2x but survives at 1x.
+		var win := state == "won"
+		var save := {"version":3, "seed":"1", "moves":ROUTE + [2, 7]} if win else {
+			"version":4, "difficulty":1, "candles":5, "seed":"13", "moves":[44,48,21,30,20,30,20,30]}
+		if not d.game.restore(save): return false
+		d.palette_chosen = true
+		d._action("resume")
+		d.ledger = [130,168,214,250,324,373,437,473,533,591,631] if win else [128,149,169]
+		d.run_nights_settled = d.ledger.size()
+		d.run_total_cards = 22 if win else 2
+		d._action("two")
+		d._action("settle")
+		d._process(2.0)
+		return d.screen == state
+	if state in ["stable", "aim_left", "aim_right", "easy"]:
 		d.palette_chosen = true
 		if not d.game.start(2026, 0 if state == "easy" else 1, 5): return false
 		d._action("resume")
@@ -38,12 +148,7 @@ func _prepare(d: Desk, state: String) -> bool:
 		if state.begins_with("aim"):
 			d._action("card0")
 			d.aim = 0 if state=="aim_left" else 4
-		if state in ["checked","spent"]:
-			d._action("two")
-			d._action("check_order")
-			if state=="spent": d._action("one")
-			return d.quote_known() == (state=="checked")
-		return d.quote_known() == (state=="easy")
+		return true
 	if state in ["setup", "short_tape", "long_tape"]:
 		d.palette_chosen = true
 		d._action("new")
@@ -58,7 +163,7 @@ func _prepare(d: Desk, state: String) -> bool:
 		return true
 	var moves: Array = []
 	match state:
-		"trade", "resume": moves = [20,30]
+		"trade", "press", "resume": moves = [20,30]
 		"second", "contract": moves = [20,32]
 		"streak": moves = [20,30,20]
 		"reroll": moves = [20,30,20,16]
@@ -72,7 +177,7 @@ func _prepare(d: Desk, state: String) -> bool:
 			d.best = d.game.capital
 			d._action("title")
 			return d._running()
-		"trade":
+		"trade", "press":
 			_reference(d)
 			return d.game.capital == 117 and d.game.preview(1,1).pnl == 10
 		"preview":
@@ -101,21 +206,38 @@ func _capture(view: SubViewport, state: String, path: String) -> bool:
 	d.foley.set_quiet(true)
 	d.set_process_input(false)
 	d.set_process(false)
+	var locale := state.get_slice(".", 1) if "." in state else ""
+	if not locale.is_empty() and not locale in d.Languages.CODES:
+		d.free()
+		return false
+	d.locale = locale if not locale.is_empty() else "zh_CN"
+	state = state.get_slice(".", 0)
+	d.green_up=true
 	var ok := _prepare(d,state)
 	if ok:
-		d._process(0.57 if state == "settlement" else 1.6)
+		d._process(0.75 if state == "swing" else (0.57 if state == "settlement" else 1.6))
 		if state == "reward": d._process(1.0)
 		# Capture even if the window is occluded during a batch of previews.
 		for frame in 3:
 			if state in ["preview","aim_left"]: d.aim=0
 			if state=="aim_right": d.aim=4
+			if state == "press" and frame == 1:
+				var down := InputEventMouseButton.new()
+				down.button_index = MOUSE_BUTTON_LEFT
+				down.pressed = true
+				down.position = d.position + d.zones["settle"].get_center()
+				d._input(down)
+				ok = d.holding_key and d.reel < 0
 			d.queue_redraw()
 			await process_frame
 			RenderingServer.force_draw(false)
 		var image := view.get_texture().get_image()
-		ok = image != null and image.get_size() == view.size and image.save_png(path) == OK
+		print("Scene ",d.office.view.size," output ",view.size," CRT ",d.office.printheads[0].get_viewport().size)
+		ok = ok and d.office.view.size == Desk.Office.render_extent(view.size)
+		ok = ok and image != null and image.get_size() == view.size and image.save_png(path) == OK
 	if FileAccess.file_exists(d.profile_path):
 		DirAccess.remove_absolute(d.profile_path)
+		if FileAccess.file_exists(d.profile_path + ".bak"): DirAccess.remove_absolute(d.profile_path + ".bak")
 	d.free()
 	return ok
 
@@ -141,7 +263,7 @@ func _run() -> void:
 	root.add_child(view)
 	for state in states:
 		var path := args[0].path_join(state+".png")
-		if not state in STATES or not await _capture(view,state,path):
+		if not state.get_slice(".", 0) in STATES or not await _capture(view,state,path):
 			printerr("Failed visual state: ", state)
 			view.free()
 			quit(1)

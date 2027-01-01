@@ -93,7 +93,13 @@ func _frame(d: PreviewDesk, dt:=0.016) -> void:
 func _aiming(d: PreviewDesk,count: int) -> bool:
 	var g := d.game
 	if not g.start(2026,Market.STANDARD,count): return false
-	g.hand.assign(g.deck.slice(0,3))
+	# The v5 deck is the random opening hand. This fixture needs flip,
+	# double and echo in that order to exercise the stop and wraparound.
+	g.opening_hint=Vector2i(0,0)
+	g.hand.clear()
+	for row: Array in Market.CARDS.slice(0,3):
+		g.hand.append(g._item(row,"card"))
+	_check(g.hand[0].id=="flip" and g.hand[1].id=="double" and g.hand[2].id=="echo", "preview fixture")
 	g.deltas.fill(4)
 	g.deltas[0]=-6
 	d._go_trade()
@@ -168,6 +174,8 @@ func _run() -> void:
 	d.set_process(false)
 	for count: int in [3,5,8]:
 		_check(await _aiming(d,count),"completed aiming test for %d candles"%count)
+	for suffix: String in ["", ".bak"]:
+		if FileAccess.file_exists(d.profile_path+suffix): DirAccess.remove_absolute(d.profile_path+suffix)
 	d.free()
 	print("CHART ",checks," checks, ",failures," failures")
 	quit(int(failures>0))

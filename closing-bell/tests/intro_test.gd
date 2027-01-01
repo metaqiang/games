@@ -49,17 +49,30 @@ func _case(reduced: bool, skip: int, size: Vector2i) -> void:
 		view.push_input(_event(skip,true),true)
 		_check(intro._skip,"skip accepted")
 	var frames := 0
-	while not boot.has_node("Desk") and frames<70:
+	var deadline := Time.get_ticks_msec() + 15000
+	while intro._stage == Mark.Stage.LOGO and frames < 60:
 		intro._process(0.05)
 		frames += 1
 		await process_frame
-	var expected := 2 if skip!=0 else (32 if reduced else 55)
+	var expected := 1 if skip!=0 else (18 if reduced else 38)
 	_check(absi(expected-frames)<=1,"intro duration")
+	_check(not boot.has_node("Desk"),"complete logo before room load")
+	while not boot.has_node("Desk") and Time.get_ticks_msec() < deadline:
+		intro._process(0.05)
+		# A --fixed-fps pack test can outrun real background IO.
+		if intro._stage == Mark.Stage.LOADING: OS.delay_msec(1)
+		await process_frame
+	if not boot.has_node("Desk"):
+		_check(false,"threaded launch timed out")
+		view.free()
+		return
 	var desk = boot.get_node("Desk")
 	_check(not desk.can_process(),"title locked while fading")
-	view.push_input(_event(KEY_ENTER,true),true)
-	view.push_input(_event(KEY_ENTER,false),true)
-	for step in 7:
+	_check(intro.modulate.a==1.0,"fully opaque while prewarming")
+	if skip:
+		view.push_input(_event(KEY_ENTER,true),true)
+		view.push_input(_event(KEY_ENTER,false),true)
+	while boot.has_node("Studio") and Time.get_ticks_msec() < deadline:
 		intro._process(0.05)
 		await process_frame
 	await process_frame
@@ -86,7 +99,13 @@ func _case(reduced: bool, skip: int, size: Vector2i) -> void:
 		DirAccess.remove_absolute(profile)
 
 func _run() -> void:
+	_check(not ResourceLoader.has_cached(Mark.DESK_PATH) and not ResourceLoader.has_cached("res://desk.gd"),"boot has no eager desk dependencies")
+	for path: String in Mark.ASSETS:
+		_check(ResourceLoader.exists(path),"missing packaged asset "+path)
+		_check(not ResourceLoader.has_cached(path),"loaded before logo "+path)
 	_check(Mark.fish().get_size()==Vector2i(24,24) and Mark.GLYPHS.size()==7,"Finbone signature")
+	var strip := Mark._swim_strip()
+	_check(strip.get_region(Rect2i(Mark.REST_POSE*24,0,24,24)).get_data()==Mark.fish().get_data(),"last pose matches the studio credit")
 	await _case(false,0,Vector2i(1440,900))
 	await _case(true,0,Vector2i(1890,810))
 	await _case(false,KEY_ENTER,Vector2i(1440,1080))
