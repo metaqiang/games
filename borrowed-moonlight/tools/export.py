@@ -21,7 +21,6 @@ CONFIG = dict(line.split("=", 1) for line in (GAME / "project.godot").read_text(
 TITLE = json.loads(CONFIG["config/name"])
 RELEASE = json.loads(CONFIG["config/version"])
 USER_DIR = json.loads(CONFIG["config/custom_user_dir_name"])
-DEMO_USER_DIR = USER_DIR + " Demo"
 PLATFORMS = ("steam", "taptap-play")
 TARGETS = ("all", "macos", "windows")
 VERSION = "4.8.stable"
@@ -32,9 +31,6 @@ WIN_TEMPLATE = "windows_release_x86_64.exe"
 # templates/windows_release_x86_64.exe from Godot_v4.8-stable_export_templates.tpz
 WIN_TEMPLATE_SHA256 = "582330ed96d4981bc408e6db5cf2c46033c5e46c43254f229a6ab1ee1711f9eb"
 GODOT = os.environ.get("GODOT", "godot")
-
-# Stable IDs differ from chart order. Keep only the two public islands.
-DEMO_ISLANDS = (0, 2)
 
 CHECK = f"""extends SceneTree
 func _initialize():
@@ -72,101 +68,31 @@ def parse_args(description=__doc__):
                         help="Local output folder only. No SDK integration or upload.")
     parser.add_argument("--target", choices=TARGETS, default="all",
                         help="Export both desktop platforms (default) or a single target.")
-    channel = parser.add_mutually_exclusive_group()
-    channel.add_argument("--demo", "--playtest", dest="playtest", action="store_true",
-                         help=f"Export Demo to build/<platform>/{RELEASE}-demo/.")
-    channel.add_argument("--release", dest="playtest", action="store_false",
-                         help=f"Export release to build/<platform>/{RELEASE}/ (default).")
-    parser.set_defaults(playtest=False)
+    parser.add_argument("--release", action="store_true",
+                        help=f"Export release to build/<platform>/{RELEASE}/ (default).")
     return parser.parse_args()
 
 
-def build_tag(playtest=False):
-    return f"{RELEASE}-demo" if playtest else RELEASE
-
-
-def build_dir(platform="steam", playtest=False):
+def build_dir(platform="steam"):
     if platform not in PLATFORMS:
         raise ValueError(f"Unknown platform: {platform}")
-    return PROJECT / "build" / platform / build_tag(playtest)
+    return PROJECT / "build" / platform / RELEASE
 
 
-def archive_name(target, playtest=False):
+def archive_name(target):
     stem = TITLE.replace(" ", "-")
-    suffix = "-Demo" if playtest else ""
     if target == "macos":
-        return f"{stem}-macOS-{RELEASE}{suffix}.zip"
+        return f"{stem}-macOS-{RELEASE}.zip"
     if target == "windows":
-        return f"{stem}-Windows-x64-{RELEASE}{suffix}.zip"
+        return f"{stem}-Windows-x64-{RELEASE}.zip"
     raise ValueError(f"Unknown target: {target}")
 
 
-def edition_data(playtest):
-    files = {p.name: p.read_bytes() for p in sorted((GAME / "data").glob("*.json"))}
-    if not playtest:
-        return {name: content for name, content in files.items() if not name.startswith("bonus")}
-    book = json.loads(files["levels.json"])
-    routes = json.loads(files["routes.json"])
-    keep = [i for i, row in enumerate(book["levels"]) if row["island"] in DEMO_ISLANDS]
-    if keep != [*range(9), *range(18, 27)] or len(book["levels"]) != len(routes):
-        raise SystemExit("Check Demo island assignments before exporting.")
-    # Retain only ID metadata for map previews and older save formats.
-    # Excluded levels have no terrain, walkthrough, hint text or solver data.
-    for i, row in enumerate(book["levels"]):
-        if i not in keep:
-            book["levels"][i] = {k: row[k] for k in ("id", "island", "legacy_id", "previous_id")}
-            routes[i] = {}
-
-    def encode(obj):
-        return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-
-    files["levels.json"] = encode(book)
-    files["routes.json"] = encode(routes)
-    for name in files:
-        if name.startswith("lang_"):
-            lang = json.loads(files[name])
-            lang["levels"] = [row if i in keep else [] for i, row in enumerate(lang["levels"])]
-            files[name] = encode(lang)
-    return files
-
-
-def prepare_export(work, playtest, platform="steam"):
-    """Keep retail presets intact. Change only the disposable copy for testers."""
-    dest = build_dir(platform, playtest)
+def prepare_export(work, platform="steam"):
+    """Keep the project and its retail presets intact in a disposable copy."""
+    dest = build_dir(platform)
     shutil.copytree(GAME, work, ignore=shutil.ignore_patterns(
         ".godot", "addons", "screenshots", ".git", ".DS_Store", "export_credentials.cfg", "override.cfg"))
-    if not playtest:
-        for path in (work / "data").glob("bonus*.json"):
-            path.unlink()
-    if playtest:
-        data = edition_data(True)
-        for filename, content in data.items():
-            (work / "data" / filename).write_bytes(content)
-        islands = json.loads(data["levels.json"])["islands"]
-        tracks = {f"isle_{islands[i]['previous_id']}.mp3" for i in DEMO_ISLANDS}
-        for score in (work / "assets/audio/bgm").glob("isle_*.mp3"):
-            if score.name not in tracks:
-                score.unlink()
-                score.with_suffix(".mp3.import").unlink(missing_ok=True)
-        project = work / "project.godot"
-        config = project.read_text(encoding="utf-8")
-        config = config.replace(CONFIG["config/custom_user_dir_name"], json.dumps(DEMO_USER_DIR, ensure_ascii=False))
-        config = config.replace("across nine islands and 81 puzzles.", "to light your way across the islands.")
-        app_id = os.getenv("STEAM_FULL_APP_ID", "").strip()
-        released = os.getenv("STEAM_FULL_RELEASED", "0").strip()
-        if released not in ("0", "1"):
-            raise SystemExit("Set STEAM_FULL_RELEASED to 0 (wishlist) or 1 (buy).")
-        if app_id:
-            if not re.fullmatch(r"[1-9][0-9]{0,9}", app_id) or int(app_id) in (480,) or int(app_id) > 4294967295:
-                raise SystemExit("STEAM_FULL_APP_ID must be the full game's Steam AppID.")
-            config += f'\n[store]\nfull_app_id={app_id}\nreleased={json.dumps(released == "1")}\n'
-        project.write_text(config, encoding="utf-8")
-        presets = work / "export_presets.cfg"
-        source = presets.read_text(encoding="utf-8")
-        if source.count('custom_features="retail"') != 2:
-            raise SystemExit("Check the desktop presets before making a Demo build.")
-        presets.write_text(source.replace('custom_features="retail"', 'custom_features="playtest"'),
-                           encoding="utf-8")
     return dest
 
 
@@ -177,28 +103,22 @@ def include_notices(tmp, work):
     (work / "Notices.txt").write_text(notes + "\n" + font, encoding="utf-8")
 
 
-def verify_pack(tmp, pack, run, playtest):
+def verify_pack(tmp, pack, run):
     tmp.mkdir(parents=True, exist_ok=True)
     test = (PROJECT / "tools" / "verify_release.gd").read_text(encoding="utf-8")
     script = tmp / "verify.gd"
-    channel = "playtest" if playtest else "retail"
-    test = test.replace("@CHANNEL@", channel).replace("@VERSION@", RELEASE).replace("@TITLE@", TITLE)
+    test = test.replace("@VERSION@", RELEASE).replace("@TITLE@", TITLE)
     # A version string alone cannot distinguish two candidates cut on the same day.
-    data = {"res://data/" + name: hashlib.sha256(content).hexdigest()
-            for name, content in edition_data(playtest).items()}
+    data = {"res://data/" + path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted((GAME / "data").glob("*.json"))}
     test = test.replace("@PACKED_DATA@", json.dumps(data))
     script.write_text(test, encoding="utf-8")
     log = run("--headless", "--audio-driver", "Dummy", "--main-pack", pack,
-              "--fixed-fps", "60", "--script", script, "--quit-after", "300")
-    count = 18 if playtest else 81
-    if playtest and ("BONUS_PACK_OK 3/3" not in log or "LOCKED_PREVIEWS_OK 7/7" not in log):
-        raise SystemExit("Demo preview or bonus verification did not finish\n" + log[-2000:])
-    if f"CHANNEL_OK {channel}" not in log or f"PACKED_LEVELS_OK {count}/{count}" not in log:
+              "--fixed-fps", "60", "--script", script, "--quit-after", "900")
+    if "CHANNEL_OK retail" not in log or "PACKED_LEVELS_OK 81/81" not in log or "PACKED_OUTER_ISLANDS_OK 27" not in log:
         raise SystemExit("Packaged level check did not finish\n" + log[-1500:])
-    print(f"Verified {'Demo' if playtest else channel} settings, developer mode and locked progression.", flush=True)
-    print(f"Verified pause controls, title and score, {count} packaged puzzles, hints and progression.", flush=True)
-    if playtest:
-        print("Verified 3 bonus puzzles, suspended campaign, store states and 7 locked previews.", flush=True)
+    print("Verified retail settings, developer mode and locked progression.", flush=True)
+    print("Verified pause controls, title and score, 108 chart puzzles across 12 islands, hints and progression.", flush=True)
 
 
 def prepare_icon_template(source, destination):
@@ -256,31 +176,16 @@ def check_exe(path):
             raise SystemExit(f"Wrong {side}px Windows icon in {path.name}")
 
 
-def check_native_saves(home, work, binary, run, playtest):
+def check_native_saves(home, work, binary, run):
     # Exercise the real legacy save location even when the storefront name changes.
     save = home / "Library/Application Support" / USER_DIR / "shadow_flows_save.json"
     save.parent.mkdir(parents=True, exist_ok=True)
-    if playtest:
-        # Give the real binary an existing retail profile and an independent
-        # old-format Demo save. Only the latter should be migrated.
-        sentinel = json.dumps({"level": 78, "record": {"60": True}})
-        save.write_text(sentinel)
-        demo_save = home / "Library/Application Support" / DEMO_USER_DIR / save.name
-        demo_save.parent.mkdir(parents=True, exist_ok=True)
-        demo_save.write_text(json.dumps({"level": 0, "lang": "en", "record": {"0": True}}))
-        run(binary, "--headless", "--audio-driver", "Dummy", "--fixed-fps", "60", "--quit-after", "20")
-        migrated = json.loads(demo_save.read_text())
-        if (save.read_text() != sentinel or not migrated.get("record", {}).get("0")
-                or migrated.get("format") != 11 or not demo_save.with_name("settings.json").is_file()):
-            raise SystemExit("Demo did not use its own save location")
-        print("Verified independent Demo save and intact retail save.", flush=True)
-        return
     book = json.loads((work / "data/levels.json").read_text())
     levels = book["levels"]
     coast = {a["previous_id"]: a["id"] * 9 for a in book["islands"]}
     # Cover every old pointer, including retired puzzles and moved islands.
     now = {lv["legacy_id"] - 1: i for i, lv in enumerate(levels) if lv["legacy_id"] not in {42, 44, 46, 48}}
-    print("Testing 80 previous save slots against the 81-puzzle release...", flush=True)
+    print("Testing 80 previous save slots against the main campaign in the 108-puzzle release...", flush=True)
     for level in range(80):
         seed = dict(lang="en" if level % 2 else "zh", level=level,
                     record={"0": True}, bests={"0": 2}, bgm_enabled=False, sfx_enabled=False)
@@ -322,7 +227,7 @@ def make_runner(cwd, home):
     return run
 
 
-def build(tmp, playtest=False, platform="steam", target="all"):
+def build(tmp, platform="steam", target="all"):
     if target not in TARGETS:
         raise ValueError(f"Unknown target: {target}")
     want_mac = target in ("all", "macos")
@@ -342,7 +247,7 @@ def build(tmp, playtest=False, platform="steam", target="all"):
         (templates / WIN_TEMPLATE).symlink_to(win_template)
 
     work = tmp / "game"
-    dest = prepare_export(work, playtest, platform)
+    dest = prepare_export(work, platform)
     run = make_runner(tmp, home)
 
     if not run(GODOT, "--version").startswith(VERSION + "."):
@@ -365,8 +270,13 @@ def build(tmp, playtest=False, platform="steam", target="all"):
         stage_mac.mkdir()
         app = stage_mac / f"{TITLE}.app"
         print("Exporting macOS universal...", flush=True)
-        run(*engine, "--export-release", "macOS", app)
-        mac_archive = tmp / archive_name("macos", playtest)
+        # macOS signing uses shared temporary entitlements and _lipo slices,
+        # even with a separate HOME and TMPDIR for each export.
+        import fcntl
+        with (GAME / "export_presets.cfg").open("rb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            run(*engine, "--export-release", "macOS", app)
+        mac_archive = tmp / archive_name("macos")
         run("ditto", "-c", "-k", "--norsrc", stage_mac, mac_archive)
         extracted = tmp / "extracted-mac"
         run("ditto", "-x", "-k", mac_archive, extracted)
@@ -390,9 +300,9 @@ def build(tmp, playtest=False, platform="steam", target="all"):
             raise SystemExit("Release is missing a macOS architecture")
         mac_verify_run = make_runner(tmp, tmp / "home-mac-verify")
         verify_pack(tmp / "verify-mac", released_app / "Contents/Resources" / (TITLE + ".pck"),
-                    lambda *args: mac_verify_run(GODOT, *args), playtest)
+                    lambda *args: mac_verify_run(GODOT, *args))
         mac_save_home = tmp / "home-mac-saves"
-        check_native_saves(mac_save_home, work, binary, make_runner(tmp, mac_save_home), playtest)
+        check_native_saves(mac_save_home, work, binary, make_runner(tmp, mac_save_home))
 
     if want_win:
         stage_win = tmp / "stage-win"
@@ -405,7 +315,7 @@ def build(tmp, playtest=False, platform="steam", target="all"):
         names = {exe, pack}
         if {p.name for p in stage_win.iterdir()} != names or not all((stage_win / n).is_file() for n in names):
             raise SystemExit(f"Expected only {sorted(names)} at the ZIP root")
-        win_archive = tmp / archive_name("windows", playtest)
+        win_archive = tmp / archive_name("windows")
         with zipfile.ZipFile(win_archive, "w", zipfile.ZIP_DEFLATED) as z:
             for name in sorted(names):
                 z.write(stage_win / name, name)
@@ -420,7 +330,7 @@ def build(tmp, playtest=False, platform="steam", target="all"):
         print("Testing the extracted Windows PCK with local headless Godot...", flush=True)
         win_verify_run = make_runner(tmp, tmp / "home-win-verify")
         verify_pack(tmp / "verify-win", unpacked / pack,
-                    lambda *args: win_verify_run(GODOT, *args), playtest)
+                    lambda *args: win_verify_run(GODOT, *args))
 
     # Only publish once all requested targets pass verification.
     dest.mkdir(parents=True, exist_ok=True)
@@ -445,7 +355,7 @@ def build(tmp, playtest=False, platform="steam", target="all"):
 
 if __name__ == "__main__":
     args = parse_args(__doc__)
-    dest_parent = build_dir(args.platform, args.playtest).parent
+    dest_parent = build_dir(args.platform).parent
     dest_parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".export-", dir=dest_parent) as folder:
-        build(Path(folder).resolve(), args.playtest, args.platform, args.target)
+        build(Path(folder).resolve(), args.platform, args.target)

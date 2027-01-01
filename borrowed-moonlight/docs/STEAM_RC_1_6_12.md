@@ -4,7 +4,7 @@
 
 **建议进入封闭试玩，暂缓公开发布。** 9 岛 81 关、开场与结局、分支选关、教学、撤销、存档、键盘与手柄操作、减弱动效、音量及画质设置、12 种语言和 11 项本地成就均已具备。两端使用独立版导出。没有上传 Steam 或 TapTap，没有接通真实 Steam 账号，也没有收集玩家行为。
 
-## 公开 Demo · 01～18 和未来航线
+## 历史记录 · 已停止维护的试玩版
 
 更新了两端试玩包的暂停菜单署名。对两个包分别在首页、关卡和海图检查了 12 种语言，共 72 组无窗口布局检查。右下角仅保留像素鱼、工作室名、试玩版标识和版本号。关卡和存档格式不变。
 
@@ -12,7 +12,7 @@ Windows 与 macOS 试玩包分别通过解压复验。各 18 关完整回放 201
 
 第五盏灯解锁「未来航线」。按 T 或手柄上方面键可进入 3 道独立挑战。最短解共 20 步，穷举 782 个未通关状态，没有必须撤销才能继续的局面。三题均无法绕过对应机关。退出挑战保留原来的主线棋局与撤销记录。七座锁岛各有一段 5 秒的实时预览，减弱动效时只显示静帧。首通第 18 关可直接进入正式版预览，未提供正式版 AppID 时隐藏商店按钮。
 
-同机首次开启正式版时，若该档案没有正式存档和恢复文件，则导入匹配的试玩主线进度。导入测试共 31 项，覆盖三槽、原档保护、错误恢复与账号隔离。分别用两个试玩包的游戏资源在第 10 关走三步，关闭进程，再次启动后回到第 10 关第 3 步，保留 5 盏灯并能撤销至第 2 步。Mac 无界面启动测试确认写入试玩档后，已有正式版测试档保持不变。[双语试玩信](playtest/README.pdf)在压缩包外单独保存。
+同机首次开启正式版时，若该档案没有正式存档和恢复文件，则导入匹配的试玩主线进度。导入测试共 31 项，覆盖三槽、原档保护、错误恢复与账号隔离。分别用两个试玩包的游戏资源在第 10 关走三步，关闭进程，再次启动后回到第 10 关第 3 步，保留 5 盏灯并能撤销至第 2 步。Mac 无界面启动测试确认写入试玩档后，已有正式版测试档保持不变。
 
 ## 第一次玩，哪里最容易退出
 
@@ -67,18 +67,16 @@ Windows 与 macOS 试玩包分别通过解压复验。各 18 关完整回放 201
 1. **实机体验。** 当前环境在创建 macOS 图形窗口时中断，未获得本版 Metal 画面。Windows 只验证了文件和资源包。用两台目标系统从干净安装启动，实际测试手柄拔插、键盘长按、全屏切换、窗口失焦、音轨切换、进出金院及退出重开。先验证 1280×720 和 1920×1080，再查 16∶10 与超宽屏。核准商店最低配置前记录掉帧和加载时间。H5 另验 WebGL、低端机回退、安全区、声音与切后台。
 2. **macOS 签名。** 当前版本包含 arm64 和 x86_64，使用本地临时签名。若首发包含 Mac，完成正式签名和 Apple 公证后复验最终下载包。参见 [Steam 支持平台](https://partner.steamgames.com/doc/store/application/platforms?l=schinese)。
 3. **Steam 客户端。** 使用分配的 AppID、DepotID 和启动项，在私有分支测试全新安装、从旧版更新与离线启动。当前 ZIP 未集成 GodotSteam。商店若列出 Steam 成就或云存档，先按[接入指南](STEAM_SETUP.md)单独验证真实账号、跨机同步与冲突恢复。商店说明应清楚写明桌面端使用键盘或手柄，鼠标无法操作。
-4. **试玩内容边界。** 公开 Demo 的 18 关位于潮汐港和暮桥岛，3 道独立挑战不占主线关号。准备分发时只使用 `build/steam/demo/` 中以 `-Demo.zip` 结尾的文件。H5 仍有 81 关，公开范围另行决定。参见 [Steam 试玩版](https://partner.steamgames.com/doc/store/application/demos?l=schinese)。
-5. **商店与素材。** 以最终版本截图和可玩的功能填写商店页。核对音乐、图像、字体及本地化的来源和授权，按实际制作过程填写 [Steam 内容调查](https://partner.steamgames.com/doc/gettingstarted/contentsurvey?l=schinese)，尤其核对片头音乐与 AI 辅助的游戏内文本。不要把本地成就描述成已接通 Steam 成就。
+4. **商店与素材。** 以最终版本截图和可玩的功能填写商店页。核对音乐、图像、字体及本地化的来源和授权，按实际制作过程填写 [Steam 内容调查](https://partner.steamgames.com/doc/gettingstarted/contentsurvey?l=schinese)，尤其核对片头音乐与 AI 辅助的游戏内文本。不要把本地成就描述成已接通 Steam 成就。
 
 ## 复验
 
-从仓库根目录执行。最后两条分别验证已有正式包和试玩包，无需 Steam ID。
+从仓库根目录执行。最后一条验证已有正式包，无需 Steam ID。
 
 ```sh
 python3 tools/studio/native_check.py --project borrowed-moonlight
 python3 tools/studio/native_check.py --project borrowed-moonlight --visual
 python3 borrowed-moonlight/tools/prepare_steam.py --release --verify-only
-python3 borrowed-moonlight/tools/prepare_steam.py --demo --verify-only
 ```
 
 [实机逐项检查](STEAM_REVIEW.md) · [分支和难度](ISLANDS.md) · [导出与 H5 测试](../../README.md)

@@ -2,7 +2,7 @@
 
 **1.0.0 桌面内测版 · 版本存档 · 9 岛共 81 关**
 
-现版内测请从 `build/steam/demo/` 选择对应系统的 `-Demo.zip` 包，解压到新目录，避免与旧版混用。打包命令见[项目首页](../../README.md)。现版在暂停菜单依次按 `M O O N` 切换开发者模式。
+当前版本请使用[正式版打包说明](STEAM_SETUP.md)。现版在暂停菜单依次按 `M O O N` 切换开发者模式。
 
 1.0.0 内测版的开发者模式位于首页「设置」，默认关闭，打开后临时解锁所有关卡。在关卡里按 H 或手柄上方面键（Xbox Y）直接观看解法演示。关闭开关后回到首页，继续原来的进度。
 
@@ -100,8 +100,7 @@ blender -b --factory-startup --python-exit-code 1 -P tools/build_sunwake_beacon.
 blender -b --factory-startup --python-exit-code 1 -P tools/build_shoals.py
 godot --headless --path game --import
 python3 ../tools/studio/native_check.py --project borrowed-moonlight
-python3 tools/export_macos.py --demo
-python3 tools/export_windows.py --demo
+python3 tools/export.py --platform steam --release
 ```
 
 ## 难度与验收记录

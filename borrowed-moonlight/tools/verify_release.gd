@@ -15,25 +15,12 @@ func _verify():
 		return
 	# Use the rules and hint tables from the extracted pack itself.
 	var rules = load("res://scripts/core/puzzle_engine.gd")
-	var demo := "@CHANNEL@" == "playtest"
-	for file in ["bonus", "bonus_i18n"]:
-		if FileAccess.file_exists("res://data/%s.json" % file) != demo:
-			printerr("Wrong bonus content in ", OS.get_user_data_dir())
+	var rescues: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rescues.json"))
+	for level: Dictionary in data.levels:
+		if rescues.get(str(int(level.id)), {}).get("layout", "") != data.Store.signature(level):
+			printerr("Outdated rescue data in ", level.id)
 			quit(2)
 			return
-	for level: Dictionary in data.levels:
-		if demo:
-			var included := int(level.id) < 9 or (int(level.id) >= 18 and int(level.id) < 27)
-			if data.is_in_edition(level.id) != included or level.has("map") != included:
-				printerr("Wrong edition map ", level.id)
-				quit(2)
-				return
-			if not included:
-				if level.size() != 4 or not data.routes_raw[int(level.id)].is_empty():
-					printerr("Retail-only puzzle or route in Demo ", level.id)
-					quit(2)
-					return
-				continue
 		var board: Dictionary = rules.initial(level)
 		var hold: Dictionary = board
 		var total := "".join(level.map).count("1") + "".join(level.get("inside", [])).count("1")
@@ -55,6 +42,17 @@ func _verify():
 			printerr("Packaged solution left fire in level ", level.id + 1)
 			quit(2)
 			return
+	if data.moonrise.size() != 27:
+		quit(2)
+		return
+	for key: String in data.moonrise:
+		var side: Dictionary = data.moonrise[key]
+		var run: Dictionary = rules.replay(side, side.solution)
+		if run.has("error") or rules.remaining(run.state) or rescues.get("+" + key, {}).get("layout") != data.Store.signature(side):
+			printerr("Broken outer island puzzle in package ", key)
+			quit(2)
+			return
+	print("PACKED_OUTER_ISLANDS_OK ", data.moonrise.size())
 	if ProjectSettings.get_setting("application/config/version") != "@VERSION@":
 		quit(3)
 		return
@@ -72,7 +70,9 @@ func _verify():
 			quit(5)
 			return
 	for asset in ["res://assets/fonts/ark_pixel_12px_zh_cn.ttf", ProjectSettings.get_setting("application/config/icon"),
+				  "res://assets/fonts/moonquay_text.ttf", "res://assets/fonts/moonquay_display.ttf",
 				  "res://shaders/beam_volume.gdshaderinc",
+				  "res://shaders/reflected_enamel.gdshader",
 				  "res://shaders/moon_dapple.gdshaderinc", "res://shaders/kitten.gdshader",
 				  "res://shaders/moon_rays.gdshader", "res://shaders/moon_slate.gdshader", "res://shaders/harbor_stone.gdshader", "res://shaders/moon_casket.gdshader",
 				  "res://shaders/lagoon.gdshader", "res://shaders/ice_tile.gdshader",
@@ -107,8 +107,25 @@ func _verify():
 		printerr("Missing Finbone opening in packaged game")
 		quit(9)
 		return
+	# Sample the visible swim at 60 Hz, then skip in the middle. Even a
+	# skip must leave the finished wordmark alone for one draw before I/O.
+	var logo = launch.get_node("Studio/Finbone")
+	for frame in 45:
+		await process_frame
+		if not is_instance_valid(logo) or logo._cache != null or launch.has_node("Main"):
+			printerr("Loading started while the studio logo was moving")
+			quit(9)
+			return
 	_press_key(KEY_ESCAPE)
-	for tick in 42:
+	await process_frame
+	if not is_instance_valid(logo) or not logo._at_rest or not logo._presented or logo._cache != null:
+		printerr("No complete studio mark before loading")
+		quit(9)
+		return
+	for tick in 600:
+		# --fixed-fps advances simulated time without waiting for disk I/O.
+		# Give the threaded loader real time before testing the handoff.
+		OS.delay_msec(5)
 		await process_frame
 		if not launch.has_node("Studio"):
 			break
@@ -117,6 +134,16 @@ func _verify():
 		printerr("Studio skip did not hand off cleanly to game")
 		quit(9)
 		return
+	if data.moonrise.is_empty() or game.lagoon._districts.size() != data.levels.size() + data.moonrise.size() or game.launch_assets.values().has(null):
+		printerr("Packaged startup cache incomplete")
+		quit(9)
+		return
+	for face in ["moonquay_text", "moonquay_display", "ark_pixel_12px_zh_cn"]:
+		var font = game.launch_assets.get("res://assets/fonts/%s.ttf" % face)
+		if not font is FontFile or font.allow_system_fallback:
+			printerr("Missing preloaded pixel face or system fallback enabled: ", face)
+			quit(9)
+			return
 	if not game.title_screen.active or not game.state.is_empty() or game.hud.visible:
 		printerr("Expected title on startup")
 		quit(9)
@@ -147,18 +174,18 @@ func _verify():
 		printerr("Missing or misplaced Finbone credit")
 		quit(25)
 		return
-	var stamp := "Finbone · " + (str(data.demo_label()) + " " if demo else "") + "v@VERSION@"
+	var stamp := "Finbone · v@VERSION@"
 	var shown := " ".join(String(credit.get_child(1).text).split(" ", false))
 	if shown != stamp or game.modals.current_modal != "pause":
-		printerr("Unexpected pause version or channel")
+		printerr("Unexpected pause version")
 		quit(25)
 		return
 	_press_key(KEY_ESCAPE)
 	if not await _verify_channel(game, data):
-		printerr("Unexpected settings or developer access in @CHANNEL@")
+		printerr("Unexpected settings or developer access in retail")
 		quit(24)
 		return
-	print("CHANNEL_OK @CHANNEL@")
+	print("CHANNEL_OK retail")
 	data.prefs.reduced = false
 	for step in game.title_screen.STEPS:
 		_press_key(KEY_RIGHT)
@@ -173,7 +200,7 @@ func _verify():
 		printerr("The opening did not settle on the first illustrated page")
 		quit(24)
 		return
-	var opening_pages := 5 if demo else 6
+	var opening_pages := 6
 	if game.story._page_count() != opening_pages or game.story.DIALOGUE.size() - game.story.PROLOGUE_PAGES != 1:
 		printerr("Unexpected number of prologue or ending pages")
 		quit(24)
@@ -236,7 +263,7 @@ func _verify():
 	game.picker._arrival.custom_step(1.0)
 	game._process(0.05)
 	if game.story.visible or not game.picker.visible or game.picker.station_level() != 0 \
-			or not data.story_seen("prologue") or (not demo and not data.story_seen("island_0")):
+			or not data.story_seen("prologue") or not data.story_seen("island_0"):
 		printerr("Tideport must hand control directly to the first lamp")
 		quit(28)
 		return
@@ -303,16 +330,6 @@ func _verify():
 	if data.developer_mode or game.transition.visible or data.is_level_unlocked(27):
 		printerr("Locked map bypass")
 		quit(21)
-		return
-	if demo:
-		if not await _verify_public_demo(game, data):
-			printerr("Failed Demo checks at index ", game.level_idx, " with ", data.cleared_count(), " lights")
-			quit(32)
-			return
-		game.queue_free()
-		await process_frame
-		print("PACKED_LEVELS_OK 18/18")
-		quit()
 		return
 	# A normal game can arrive at the final island only with earned lights.
 	for n in data.levels.size() - data.PER_ISLAND:
@@ -977,7 +994,7 @@ func _verify_ice_lesson(game: Node) -> bool:
 
 
 # Inspect the actual marks, including any drawn outside the normal pool.
-# An intervening step catches the beam. Only the first two shadow lessons add a tutorial glint.
+# An intervening step catches the beam. Only the three opening shadow lessons mark the receiving tile.
 func _single_water_at(game: Node, cell: int, height: int = -1) -> bool:
 	var room: Dictionary = game.state.worlds[0]
 	if height >= 0 and (room.b < 0 or room.z[room.b] != height):
@@ -993,6 +1010,12 @@ func _single_water_at(game: Node, cell: int, height: int = -1) -> bool:
 	if hits != (1 if cell >= 0 else 0):
 		return false
 	var board = game.board_outer
+	if board.teach_reach != (game.level_idx == 3):
+		return false
+	if board.teach_reach and cell >= 0:
+		var pool: Vector4 = board._tile_nodes[cell].surface.get_shader_parameter("pool_light")
+		if pool.z <= 0.0:
+			return false
 	var target: Vector3 = board.cell_to_local(room, cell) if cell >= 0 else Vector3.ZERO
 	var count := 0
 	for mark: MeshInstance3D in board.shadows_root.get_children():
@@ -1000,7 +1023,7 @@ func _single_water_at(game: Node, cell: int, height: int = -1) -> bool:
 			continue
 		var mat := mark.material_override as ShaderMaterial
 		if mat.get_shader_parameter("is_water") and mat.get_shader_parameter("fade") > 0.0:
-			var tutorial: bool = game.level_idx in [1, 2] and not mat.get_shader_parameter("is_live")
+			var tutorial: bool = game.level_idx in [1, 2, 3] and not mat.get_shader_parameter("is_live")
 			if mat.get_shader_parameter("show_landing") != tutorial:
 				return false
 			if mark.position.distance_to(target) > 0.04:
@@ -1057,11 +1080,9 @@ func _press_key(code: Key, shift := false) -> void:
 		root.push_input(event, true)
 
 
-# Exercise the pause menu and standalone developer switch in the extracted PCK. A playtest is
-# opt-in per launch. Neither channel may unlock stages by default.
+# The retail build starts with locked progression. Only MOON enables developer mode.
 func _verify_channel(game: Node, data: Node) -> bool:
-	var playtest := "@CHANNEL@" == "playtest"
-	if OS.has_feature("playtest") != playtest or OS.has_feature("retail") == playtest:
+	if not OS.has_feature("retail"):
 		return false
 	if not data.developer_available() or data.developer_mode or data.is_level_unlocked(80):
 		return false
@@ -1089,15 +1110,10 @@ func _verify_channel(game: Node, data: Node) -> bool:
 	if not content.find_child("new_game", true, false) or content.find_child("developer", true, false):
 		return false
 	for level in data.levels.size():
-		var expected: bool = not playtest or level < 9 or (level >= 18 and level < 27)
-		if data.is_level_unlocked(level) != expected:
+		if not data.is_level_unlocked(level) or data.moon_open(level) != data.moonrise.has(str(level)):
 			return false
 	game.modals.close_modal()
-	game.start_level(26 if playtest else 80)
-	if playtest:
-		game.start_level(9)
-		if game.level_idx != 26:
-			return false
+	game.start_level(80)
 	if not game.hud.btn_hint.is_visible_in_tree() or game.hud.btn_hint.disabled:
 		return false
 	var before: Dictionary = game.state.duplicate(true)
@@ -1110,261 +1126,30 @@ func _verify_channel(game: Node, data: Node) -> bool:
 	_press_key(KEY_ESCAPE)
 	if game._demo_active or game.modals.is_open() or game.state != before:
 		return false
+	# Developer travel uses the same single confirm on all twelve islands.
+	if game.picker.island_canvas._charts.size() != 12 or data.voyage_ids.size() != 27:
+		return false
+	game._open_chart(81, true)
+	_press_key(KEY_V)
+	if data.is_cleared(4) or game.transition.visible or game.picker.station_level() != 81:
+		return false
+	_press_key(KEY_ENTER)
+	for tick in 25:
+		if not game.transition.visible:
+			break
+		game._advance_transition(0.09)
+	if data.moon_idx != 4 or game.picker.visible or data.cleared_count() != 0:
+		return false
+	_press_key(KEY_H)
+	if not game._demo_active or game._demo_keys != data.moonrise["4"].solution:
+		return false
+	_press_key(KEY_ESCAPE)
 	_press_key(KEY_ESCAPE)
 	for key: Key in [KEY_M, KEY_O, KEY_O, KEY_N]:
 		_press_key(key)
 	if game.modals.current_modal != "pause" or game.modals._focused_name() != "close":
 		return false
-	if data.developer_mode or data.is_level_unlocked(80) or data.prefs != normal:
+	if data.developer_mode or data.is_level_unlocked(80) or data.moon_open(4) or data.moon_idx != -1 or data.prefs != normal:
 		return false
 	game.modals.close_modal()
 	return game.title_screen.active and game.state.is_empty()
-
-
-# Run every Demo board in an actual exported pack. Leave three side paths
-# unlit until after the second island's finale, then return to finish them.
-func _verify_bonus(game: Node, data: Node) -> bool:
-	var chart: Dictionary = game.picker.snapshot()
-	var suspended: Dictionary = data.prefs.session.duplicate(true)
-	var awards: Dictionary = data.prefs.achievements.duplicate()
-	var level: int = data.prefs.level
-	if not game._future_prompt.visible or not data.bonus_available():
-		printerr("Future route prompt missing at the fifth lamp")
-		return false
-	game._handle_key_press(KEY_T)
-	await process_frame
-	if game.modals.current_modal != "future":
-		return false
-	game._handle_key_press(KEY_ESCAPE)
-	game._handle_gamepad_button(JOY_BUTTON_Y)
-	await process_frame
-	for i in 3:
-		if game.modals._focused_name() != "bonus_%d" % i:
-			printerr("Wrong bonus focus ", game.modals._focused_name())
-			return false
-		game._handle_gamepad_button(JOY_BUTTON_A)
-		for frame in 90:
-			game._process(1.0 / 30.0)
-			if not game.transition.visible:
-				break
-		var idx: int = data.BONUS_BASE + i
-		if game.level_idx != idx or data.is_in_edition(idx) or data.is_level_unlocked(idx) or game.hud.btn_levels.number != "ABC"[i]:
-			printerr("Incorrect bonus start ", game.level_idx, " ", i)
-			return false
-		var initial: Dictionary = game.state.duplicate(true)
-		var solution := String(data.get_level(idx).solution)
-		game.execute_world_key(solution[0])
-		if _settle(game) <= 0:
-			return false
-		game.undo_move()
-		if _settle(game) < 0 or game.state != initial:
-			printerr("Bonus undo failed ", i)
-			return false
-		for key in solution:
-			game.execute_world_key(key)
-			if _settle(game) <= 0:
-				printerr("Invalid bonus input ", i, " ", key)
-				return false
-		if not game.is_win or not data.bonus_cleared(i) or data.bonus_count() != i + 1:
-			printerr("Bonus completion missing ", i)
-			return false
-		for frame in 90:
-			game._process(1.0 / 30.0)
-			if not game.transition.visible:
-				break
-		await process_frame
-		var returned: Dictionary = data.prefs.session.duplicate(true)
-		returned.erase("bonus_mask")
-		if not game.picker.visible or game.picker.snapshot() != chart or game.modals.current_modal != "future" \
-				or data.cleared_count() != 5 or data.prefs.level != level or data.prefs.achievements != awards or suspended != returned:
-			printerr("Bonus changed chart, checkpoint, lamps or achievements ", i, " ", suspended, " ", returned)
-			return false
-	game.modals.close_modal()
-	# Leave a real turn on the board, visit a side puzzle and come back via L.
-	game.start_level(18)
-	game.execute_world_key(String(data.get_level(18).solution)[0])
-	if _settle(game) <= 0:
-		return false
-	var paused: Dictionary = game.state.duplicate(true)
-	game._handle_key_press(KEY_L)
-	game._handle_key_press(KEY_T)
-	await process_frame
-	game._handle_key_press(KEY_ENTER)
-	for frame in 90:
-		game._process(1.0 / 30.0)
-		if not game.transition.visible:
-			break
-	if not data.is_bonus(game.level_idx):
-		return false
-	game.execute_world_key(String(data.get_level(game.level_idx).solution)[0])
-	if _settle(game) <= 0:
-		return false
-	game._handle_key_press(KEY_L)
-	game._handle_key_press(KEY_ESCAPE)
-	game._handle_action("resume_level")
-	if game.picker.visible or game.level_idx != 18 or game.state != paused or game.history.size() != 1:
-		printerr("Detour dropped campaign checkpoint")
-		return false
-	print("BONUS_PACK_OK 3/3")
-	return true
-
-
-func _verify_public_demo(game: Node, data: Node) -> bool:
-	if not data.is_public_demo() or data.edition_level_count() != 18 or not OS.get_user_data_dir().ends_with(" Demo"):
-		printerr("Missing Demo profile isolation")
-		return false
-	for i in 10:
-		if ResourceLoader.exists("res://assets/audio/bgm/isle_%d.mp3" % i) != (i in [0, 1]):
-			printerr("Unexpected soundtrack selection ", i)
-			return false
-	# The edition byline is branding. Counts belong to the map and save slots.
-	var counts := RegEx.create_from_string("[0-9+·]")
-	for lang in data.Store.LANGUAGE_NAMES:
-		data.prefs.lang = lang
-		if counts.search(data.demo_label()) != null:
-			printerr("Unexpected content count in Demo byline ", lang)
-			return false
-		if data.demo_label().is_empty() or data.demo_complete_text().is_empty() or data.island_lock_reason(1).is_empty():
-			return false
-		for i in 3:
-			var bonus: int = data.BONUS_BASE + i
-			if data.level_name(bonus).is_empty() or data.level_cue(bonus).is_empty() or data.level_nudge(bonus).is_empty():
-				printerr("Missing experience puzzle text ", lang, " ", bonus)
-				return false
-		for idx in data.levels.size():
-			var in_demo: bool = data.is_in_edition(idx)
-			if data.level_name(idx).is_empty() == in_demo or data.level_nudge(idx).is_empty() == in_demo:
-				printerr("Unexpected Demo text ", lang, " ", idx)
-				return false
-	data.prefs.lang = "en"
-	data.prefs.record.clear()
-	data.prefs.level = 0
-	data.prefs.reduced = true
-	var order := [0, 1, 2, 3, 4, 5, 7, 8, 18, 19, 21, 22, 23, 25, 26, 6, 20, 24]
-	var lights := 0
-	for idx: int in order:
-		if not data.is_level_unlocked(idx) or data.is_island_unlocked(2) != (lights >= 5):
-			printerr("Unreachable Demo path ", idx)
-			return false
-		game.start_level(idx)
-		if game.level_idx != idx or game.hud.btn_hint.visible:
-			return false
-		var before: Dictionary = game.state.duplicate(true)
-		game.execute_world_key(String(data.get_level(idx).solution)[0])
-		if _settle(game) < 1:
-			return false
-		game.undo_move()
-		if _settle(game) < 0 or before != game.state:
-			printerr("Demo undo failed ", idx)
-			return false
-		for key: String in String(data.get_level(idx).solution):
-			game.execute_world_key(key)
-			if _settle(game) < 1:
-				printerr("Demo step failed ", idx, " ", key)
-				return false
-		lights += 1
-		if not game.is_win or data.cleared_count() != lights or data.ending_pending():
-			return false
-		if (game.transition.heading == data.demo_complete_text()) != (idx == 26 or lights == 18):
-			printerr("Missing or premature Demo wrap-up")
-			return false
-		for frame in 150:
-			game._process(1.0 / 30.0)
-			if not game.transition.visible:
-				break
-		if not game.picker.visible or game.story.visible or not data.is_in_edition(game.picker.selected_level):
-			return false
-		if lights < 5:
-			game._handle_key_press(KEY_T)
-			if game.modals.is_open() or data.bonus_available() or game._future_prompt.visible:
-				printerr("Early bonus access")
-				return false
-		elif lights == 5 and not await _verify_bonus(game, data):
-			return false
-		if (idx == 26) != (game.modals.current_modal == "demo_end"):
-			printerr("Wrong Demo end page timing ", idx)
-			return false
-		if idx == 8 and game.picker.selected_level != 18:
-			printerr("Demo voyage missed first bridge")
-			return false
-		if idx == 26 and game.picker.selected_level != 26:
-			printerr("Last Demo level sailed to an unavailable island")
-			return false
-		if idx == 26:
-			await process_frame
-			if game.modals._focused_name() != ("preview_full" if data.store_url().is_empty() else "store"):
-				return false
-			# Check all store states in memory, with no network operation.
-			var configured: Variant = ProjectSettings.get_setting("store/full_app_id", null)
-			var released: Variant = ProjectSettings.get_setting("store/released", null)
-			ProjectSettings.set_setting("store/full_app_id", 480)
-			if not data.store_url().is_empty():
-				return false
-			ProjectSettings.set_setting("store/full_app_id", 123456)
-			for available in [false, true]:
-				ProjectSettings.set_setting("store/released", available)
-				game.modals._rebuild()
-				if game.modals._focused_name() != "store" or data.store_label() != data.demo_copy("buy" if available else "wish") \
-						or data.store_url() != "https://store.steampowered.com/app/123456/":
-					printerr("Broken store target")
-					return false
-			ProjectSettings.set_setting("store/full_app_id", configured)
-			ProjectSettings.set_setting("store/released", released)
-			game._handle_action("preview_full")
-			for island in [1, 3, 4, 5, 6, 7, 8]:
-				if island != 1:
-					game.picker.jump_to_island(island)
-				game.picker.island_canvas._process(1.0)
-				await process_frame
-				var preview = game.picker.island_canvas.get_node_or_null("DemoPreview")
-				if not preview or preview.island != island or not preview.visible or preview.is_processing() or data.is_island_unlocked(island):
-					printerr("Locked island preview failed ", island)
-					return false
-				data.prefs.reduced = false
-				data.settings_changed.emit()
-				var duration := 0.0
-				for phase: Dictionary in preview._phases:
-					duration += float(phase.seconds)
-				if not preview.is_processing() or not is_equal_approx(duration, 5.0):
-					printerr("Invalid preview loop ", island)
-					return false
-				for tick in 155:
-					preview._process(1.0 / 30.0)
-				data.prefs.reduced = true
-				data.settings_changed.emit()
-				if preview.is_processing():
-					printerr("Reduced motion ignored ", island)
-					return false
-			print("LOCKED_PREVIEWS_OK 7/7")
-	game._save_before_quit()
-	data.load_save()
-	game._resume_journey()
-	await process_frame
-	if data.bonus_count() != 3 or data.cleared_count() != 18 or data.slot_summaries()[0].lanterns != 18 or data.ending_pending():
-		return false
-	if data.prefs.achievements.has("ALL_CLEAR") or not game.picker.visible or game.story.visible:
-		return false
-	game._open_menu("pause")
-	game._open_menu("achievements")
-	await process_frame
-	game.modals._page(1)
-	if game.modals._page_count() != 1 or game.modals._focused_name() != "back":
-		printerr("Invalid Demo achievements page")
-		return false
-	game.modals.close_modal()
-	# Even an old profile with every permanent passage cannot restore a
-	# removed board, grant extra lights, load the ending or start a voyage.
-	data.prefs.passage = 1023
-	data.prefs.session["pending_ending"] = true
-	for idx in data.levels.size():
-		if idx in order:
-			continue
-		data.prefs.record[str(idx)] = true
-		data.prefs.reopen[str(idx)] = true
-		data.prefs.level = idx
-		game.picker.level_selected.emit(idx)
-		if data.is_level_unlocked(idx) or data.is_cleared(idx) or data.is_island_unlocked(data.island_for(idx)) \
-				or game.transition.visible or not data.restore_session(idx).is_empty() or data.ending_pending():
-			printerr("Retail-only level opened ", idx)
-			return false
-	return data.cleared_count() == 18 and data.is_in_edition(data.resume_level())

@@ -70,7 +70,7 @@ def prepare(app_id: int, plugin: Path, output: Path) -> None:
     print(f"Prepared {output / 'game/project.godot'} for AppID {app_id}. No upload performed.")
 
 
-def verify_depot(tmp, pack, demo):
+def verify_depot(tmp, pack):
     # Each exported PCK runs the onboarding and save tests against its own empty profile.
     home = tmp / "home"
     (home / exp.SUPPORT).mkdir(parents=True)
@@ -82,12 +82,12 @@ def verify_depot(tmp, pack, demo):
             raise SystemExit(result.stdout[-2000:])
         return result.stdout
 
-    exp.verify_pack(tmp, pack, run, demo)
+    exp.verify_pack(tmp, pack, run)
 
 
-def stage_depots(output, demo, app_id, windows_id, macos_id):
+def stage_depots(output, app_id, windows_id, macos_id):
     """Stage verified standalone archives, never the entire build directory."""
-    packages = exp.build_dir("steam", demo)
+    packages = exp.build_dir("steam")
     if output.exists():
         raise SystemExit(f"Already staged: {output}. Choose a new directory with --out.")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -98,7 +98,7 @@ def stage_depots(output, demo, app_id, windows_id, macos_id):
         for folder, depot_id, target in [("windows-x64", windows_id, "windows"), ("macos", macos_id, "macos")]:
             dest = stage / "content" / folder
             app = exp.TITLE + ".app"
-            archive = exp.archive_name(target, demo)
+            archive = exp.archive_name(target)
             with zipfile.ZipFile(packages / archive) as z:
                 files = z.namelist()
                 roots = {name.split("/")[0] for name in files}
@@ -114,7 +114,7 @@ def stage_depots(output, demo, app_id, windows_id, macos_id):
             else:
                 exp.check_exe(dest / (exp.TITLE + ".exe"))
                 pack = dest / (exp.TITLE + ".pck")
-            verify_depot(tmp / folder, pack, demo)
+            verify_depot(tmp / folder, pack)
             if app_id is None:
                 continue
             depots.append(f'''        "{depot_id}"
@@ -128,12 +128,11 @@ def stage_depots(output, demo, app_id, windows_id, macos_id):
             return
         (stage / "logs").mkdir()
         mappings = "\n".join(depots)
-        channel = "demo" if demo else "release"
         for name, preview in (("preview", 1), ("app_build", 0)):
             (stage / (name + ".vdf")).write_text(f'''"AppBuild"
 {{
     "AppID" "{app_id}"
-    "Desc" "{exp.TITLE} {exp.RELEASE} {channel}"
+    "Desc" "{exp.TITLE} {exp.RELEASE} release"
     "Preview" "{preview}"
     "BuildOutput" "logs"
     "Depots"
@@ -153,7 +152,6 @@ if __name__ == "__main__":
                         help="Check both archives locally without Steam IDs, staging or upload.")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--plugin", type=Path, help="Stage a GodotSteam project for manual SDK export.")
-    mode.add_argument("--demo", action="store_true", help="Stage the Steam Demo ZIPs for SteamPipe.")
     mode.add_argument("--release", action="store_true", help="Stage the Steam release ZIPs for SteamPipe.")
     parser.add_argument("--windows-depot", type=int)
     parser.add_argument("--macos-depot", type=int)
@@ -161,22 +159,22 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.verify_only:
         if args.plugin or args.out or any(i is not None for i in (args.app_id, args.windows_depot, args.macos_depot)):
-            parser.error("--verify-only takes just --demo or --release.")
+            parser.error("--verify-only takes just --release.")
         with tempfile.TemporaryDirectory(prefix="moon-verify-") as folder:
-            stage_depots(Path(folder) / "verify", args.demo, None, None, None)
+            stage_depots(Path(folder) / "verify", None, None, None)
         sys.exit(0)
     if not args.app_id or not 0 < args.app_id < 2**32 or args.app_id == 480:
         parser.error("Provide the assigned Steam AppID.")
-    stage = Path("godotsteam") if args.plugin else Path("steampipe") / exp.build_tag(args.demo)
+    stage = Path("godotsteam") if args.plugin else Path("steampipe") / exp.RELEASE
     out = (args.out or PROJECT / ".staging" / stage).resolve()
     if out.is_relative_to((PROJECT / "build").resolve()):
         parser.error("Keep staging files outside the build directory.")
     ids = (args.windows_depot, args.macos_depot)
     if args.plugin:
         if any(i is not None for i in ids):
-            parser.error("Depot IDs apply only to --demo or --release.")
+            parser.error("Depot IDs apply only to --release.")
         prepare(args.app_id, args.plugin.resolve(), out)
     else:
         if ids[0] == ids[1] or not all(i and 0 < i < 2**32 for i in ids):
             parser.error("Provide distinct --windows-depot and --macos-depot IDs.")
-        stage_depots(out, args.demo, args.app_id, *ids)
+        stage_depots(out, args.app_id, *ids)
