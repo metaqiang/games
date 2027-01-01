@@ -12,6 +12,7 @@ func snapshot(g: Dictionary) -> Dictionary:
 	var air: Array = []
 	var rays := EngineRules.trace(g, 0, blocked, windows, air)
 	return {
+		"position_key": EngineRules.position_key(g),
 		"rays": rays, "blocked": blocked, "windows": windows, "air": air,
 		"mirror": EngineRules.mirror_cell(g.worlds[0]), "bridge": g.worlds[0].bridge,
 	}

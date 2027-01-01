@@ -9,12 +9,27 @@ const {execFileSync} = require('node:child_process');
 const game = path.resolve(__dirname, '../../game');
 const data = path.join(game, 'data/levels.json');
 const {levels} = require(data);
+const extra = require(path.join(game, 'data/moonrise.json'));
+const offshore = require(path.join(game, 'data/voyage.json')).ids.map(id=>extra[id]);
 require('../rules.js');
 const R = globalThis.Rules;
 
-function runOracle(tmp) {
+// Keep old rescue keys readable and distinguish cells 64 apart on larger decks.
+assert.equal(R.positionKey(R.init({map:['@B.1']})), '.D:/4096/-1');
+const wide = R.init({map:['@B.......', ...Array(6).fill('.........'), '11..!.T..']});
+wide.worlds[0].trace.push(0, 64);
+assert.equal(R.positionKey(wide), '._+A^A+A!+D@+F0:/8192/-1');
+wide.worlds[0].p = 65;
+const first = R.positionKey(wide);
+Object.assign(wide.worlds[0], {b:2, p:1});
+assert.notEqual(R.positionKey(wide), first);
+const court = R.init({map:[...Array(6).fill('..........'), '....@B.1G.'], door:'L', inside:['...', '1..', '...']});
+assert.equal(R.remaining(court), 2);
+assert.equal(R.command(court, 'R').auto.count, 2, 'outer 67 and inner 3 need distinct cascade keys');
+
+function runOracle(tmp, boards) {
   fs.writeFileSync(path.join(tmp, 'project.godot'), 'config_version=5\n');
-  fs.copyFileSync(data, path.join(tmp, 'levels.json'));
+  fs.writeFileSync(path.join(tmp, 'levels.json'),JSON.stringify({levels:boards}));
   fs.copyFileSync(path.join(game, 'scripts/core/puzzle_engine.gd'), path.join(tmp, 'puzzle_engine.gd'));
   fs.copyFileSync(path.join(__dirname, 'rules_reference.gd'), path.join(tmp, 'rules_reference.gd'));
   execFileSync(process.env.GODOT || 'godot', ['--headless', '--log-file', path.join(tmp, 'engine.log'),
@@ -24,7 +39,8 @@ function runOracle(tmp) {
 
 // H5 adds source color and direction for rendering. Compare every other
 // field, including intermediate teleport states, waves, errors and counters.
-function compareLight(g, expected) {
+function compareLight(g, {position_key, ...expected}) {
+  assert.equal(R.positionKey(g), position_key);
   const actual = R.light(g), m = g.worlds[0];
   for (const ray of [...expected.rays, ...expected.blocked, ...expected.air]) ray.blue = ray.i === m.b;
   for (const miss of expected.air) miss.d = (g.view + 2) % 4;
@@ -88,15 +104,19 @@ function test(level, tmp) {
 const tmp = process.argv.includes('--godot') ? fs.mkdtempSync(path.join(os.tmpdir(), 'moon-rules-')) : null;
 try {
   assert.equal(levels.length, 81);
-  if (tmp) runOracle(tmp);
-  for (const level of levels) {
-    try { test(level, tmp); }
-    catch (e) {
-      console.error('Failed on', level.id + 1, level.name_zh, 'after', actions, 'comparisons');
-      throw e;
+  // The two routes share stable IDs, so compare their moves independently.
+  // Process one group at a time so oracle files never shadow an original.
+  for (const boards of [levels, offshore]) {
+    if (tmp) runOracle(tmp, boards);
+    for (const level of boards) {
+      try { test(level, tmp); }
+      catch (e) {
+        console.error('Failed on', boards === levels ? 'original' : 'offshore', level.id, level.name_zh, 'after', actions, 'comparisons');
+        throw e;
+      }
     }
   }
-  console.log(levels.length + ' solutions, ' + official + ' steps verified');
+  console.log(levels.length + ' originals + ' + offshore.length + ' offshore solutions, ' + official + ' steps verified');
   if (tmp) console.log(actions + ' Godot comparisons including ' + random + ' off-route inputs and ' + rejected + ' rejections');
 } finally {
   if (tmp) fs.rmSync(tmp, {recursive: true, force: true});

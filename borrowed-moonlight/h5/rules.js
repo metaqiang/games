@@ -3,10 +3,12 @@
 (() => {
   'use strict';
   const DIRS = 'URDL', DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+  const ROOM_STRIDE = 128;
   const reverse = d => (d + 2) % 4;
 
   function room(rows, level = {}) {
     const s = rows.join(''), cells = [...s], w = rows[0].length;
+    if (cells.length >= ROOM_STRIDE) throw new RangeError('Room cell count must be < 128');
     const indices = c => cells.map((ch, i) => ch === c ? i : -1).filter(i => i >= 0);
     const c = cells.map(ch => ch === '#' ? -2 : '~&'.includes(ch) ? -1 : ch === '1' ? 1 : 0);
     const heights = (level.relief || []).join(''), frost = level.ice || [];
@@ -57,6 +59,28 @@
     let n = 0;
     for (const m of g.worlds) for (const value of m.c) if (value > 0) n++;
     return n;
+  }
+
+  // PuzzleEngine.position_key. Echo input, lowered walls and bridge occupancy
+  // affect future moves even when a still image of the board looks identical.
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const cellKey = i => i < 64 ? alphabet[i] : '+' + alphabet[i - 64];
+  function positionKey(g) {
+    let layout='.';
+    for(const m of g.worlds){
+      for(let i=0;i<m.c.length;i++)if(m.c[i]>0)layout+=cellKey(i);
+      if(m.trace.length)layout+='^'+m.trace.map(cellKey).join('');
+      if(m.bomb>=0)layout+='!'+cellKey(m.bomb);
+      if(m.echo>=0)layout+='@'+cellKey(m.echo)+(m.pending+1);
+      if(m.breached)layout+='~'+m.z.join('');
+      layout+=':';
+    }
+    const [outer,inner]=g.worlds;
+    const stride=outer.c.length>=64 || inner?.c.length>=64 ? ROOM_STRIDE : 64;
+    const box=outer.b>=0?outer.b:stride+inner.b;
+    const mask=g.doors.reduce((bits,d)=>bits|(1<<d),0);
+    const part=((((g.layer*stride+outer.gold+1)*(2*stride)+box)*stride+g.worlds[g.layer].p)*16+mask)*4+g.view;
+    return layout+'/'+part+'/'+outer.bridge;
   }
 
   function height(g, l, i, gold = g.worlds[0].gold) {
@@ -180,7 +204,7 @@
         return batch.get(layer);
       }
       function contact(layer, from, to, d, extra = {}) {
-        const m = state.worlds[layer], code = 64 * layer + to;
+        const m = state.worlds[layer], code = ROOM_STRIDE * layer + to;
         if (!(m.c[to] > 0) || touched[code]) return;
         touched[code] = true;
         const f = frame(layer), stack = !!extra.stack;
@@ -543,6 +567,6 @@
   const step = (g, screenKey) => command(g, screenKey).state || null;
 
   globalThis.Rules = Object.freeze({
-    init, step, command, remaining, light, toScreen, toWorld, neighbor, free, mouth, canGlide, echoStep
+    init, step, command, remaining, light, toScreen, toWorld, neighbor, free, mouth, canGlide, echoStep, positionKey
   });
 })();

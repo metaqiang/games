@@ -34,16 +34,17 @@ def child_at(parent, local, obj):
     bpy.context.scene.collection.objects.link(obj)
 
 
-def smile_pieces(head, eyes, source, black):
-    for suffix in ('L', 'R'):
+def lid_pieces(head, eyes, source, ember, straining):
+    for side, suffix in [(-1, 'L'), (1, 'R')]:
         centre = source['Pupil'+suffix].location
         for j in [-1, 0, 1]:
-            local = centre + Vector((j*.058, -.007, -.016 if j else .02))
-            scale = Matrix.Diagonal((.047 if j else .079, .035, .042, 1))
-            child_at(head, eyes.matrix_basis @ Matrix.Translation(local) @ scale, black.copy())
+            lift = .015*j if straining else (-.012 if j else -.004)
+            local = centre + Vector((side*j*.032, 0, lift))
+            scale = Matrix.Diagonal((.032, .022, .026 if straining else .016, 1))
+            child_at(head, eyes.matrix_basis @ Matrix.Translation(local) @ scale, ember.copy())
 
 
-def animate(frame, root, model, black):
+def animate(frame, root, model, ember):
     # 24 breathing / looking, 16 waving, 8 * 6 walking, 4 * 6 pushing,
     # 16 celebrating. Keep the pose independent of the final screen size.
     idle = frame < 24
@@ -82,12 +83,15 @@ def animate(frame, root, model, black):
     head, eyes = rig['Head'], rig['Eyes']
     head.matrix_basis = head.matrix_basis @ rotation('Y', -.079*look + .088*hello - .105*side_step) @ rotation('X', .22*return_y*step) @ rotation('Z', .17*step*return_x)
     eyes.scale.z = 1-.9*blink
-    if joy > 0.1 or hello > .67 or frame == 112:
-        smile_pieces(head,eyes,model,black)
+    if joy > 0.1 or hello > .67 or frame == 112 or press > .75:
+        lid_pieces(head,eyes,model,ember,press > .75)
         rig['PupilL'].hide_render = rig['PupilR'].hide_render = True
     tail = rig['Tail']
     roll = .18*sin(phase) + .22*step*sign - .21*joy + .09*sin(wave*5)
     tail.matrix_basis = tail.matrix_basis @ rotation('Y',roll)
+    scarf = rig['Scarf']
+    drift = .055*sin(phase + .6) - .16*step - .14*press - .23*leap
+    scarf.matrix_basis = scarf.matrix_basis @ rotation('Y', drift)
     for i, side in enumerate(('L', 'R')):
         s = 2*i-1
         ear, pupil = rig['Ear'+side], rig['Pupil'+side]
@@ -95,7 +99,7 @@ def animate(frame, root, model, black):
         pupil.location.x += -.024*look + .019*step*return_x
         pupil.location.z += .008*look - .019*step*return_y
         flick = (.2 if idle else 0) * max(0, cos(phase + .8*i - 1.1))**15
-        ear.matrix_basis = ear.matrix_basis @ rotation('Y',s * (flick+.145*joy+.115*press))
+        ear.matrix_basis = ear.matrix_basis @ rotation('Y',s * (.3*flick+.09*joy+.065*press))
         gait = (step*sign - side_step)*s
         foot.location += stride * (.077*gait)
         foot.location.z += .077*max(0,gait)
@@ -149,14 +153,16 @@ def setup():
         sun.data.angle = .05
         sun.data.use_shadow = False
     bpy.ops.mesh.primitive_cube_add(size=1)
-    black = bpy.context.object
+    ember = bpy.context.object
     mat = bpy.data.materials.new("Lids")
     lids = mat.node_tree.nodes.get('Principled BSDF')
-    lids.inputs['Base Color'].default_value = (.018,.018,.042,1)
+    lids.inputs['Base Color'].default_value = (0,0,0,1)
+    lids.inputs['Emission Color'].default_value = (.87,.46,.09,1)
+    lids.inputs['Emission Strength'].default_value = 1
     lids.inputs['Specular IOR Level'].default_value=.03
-    black.data.materials.append(mat)
-    scene.collection.objects.unlink(black)
-    return black
+    ember.data.materials.append(mat)
+    scene.collection.objects.unlink(ember)
+    return ember
 
 
 def glaze(model):
@@ -166,8 +172,13 @@ def glaze(model):
     attr = bsdf.inputs['Base Color'].links[0].from_socket
     bsdf.inputs['Roughness'].default_value=.78
     bsdf.inputs['Specular IOR Level'].default_value=.065
-    # Local contact shadows, with a cool bounce on the coat. The iris
-    # pigments also modulate the bounce so their black never lifts to gray.
+    # Cool bounce on the coat, but let the two eyes stay lit under the hood.
+    lamp = mat.copy()
+    eye = lamp.node_tree.nodes.get("Principled BSDF")
+    lamp.node_tree.links.new(eye.inputs["Base Color"].links[0].from_socket, eye.inputs["Emission Color"])
+    eye.inputs["Emission Strength"].default_value = 1.08
+    for side in ("L", "R"):
+        model["Pupil"+side].data.materials[0] = lamp
     ao = nodes.new("ShaderNodeAmbientOcclusion")
     ao.inputs['Distance'].default_value = .129
     ao.samples=8
@@ -187,7 +198,7 @@ def glaze(model):
 
 
 def bake():
-    black=setup()
+    ember=setup()
     bpy.ops.import_scene.gltf(filepath=str(ROOT / "game/assets/models/sprout_toy.glb"))
     items = list(bpy.context.selected_objects)
     model={}
@@ -207,7 +218,7 @@ def bake():
         root = bpy.data.objects.new("Pose",None)
         bpy.context.scene.collection.objects.link(root)
         root.location = CELL*(x*RIGHT+y*UP)
-        animate(frame,root,model,black)
+        animate(frame,root,model,ember)
     OUTPUT.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.render.render(write_still=True)
 

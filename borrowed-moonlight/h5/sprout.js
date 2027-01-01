@@ -1,15 +1,33 @@
-// Poses baked from the desktop GLB, using the original porcelain coat.
+// Keeper poses baked from the same hooded desktop model.
 // Keep the paws on one common anchor so a new pose never shifts a tile.
 (() => {
   'use strict';
-  const atlas = new Image();
-  const cell = 192, size = 1.445;
-  const ready = new Promise(resolve => {
-    atlas.onerror = () => resolve(false);
-    atlas.onload = () => resolve(atlas.naturalWidth===cell*16 && atlas.naturalHeight===cell*8);
-    atlas.src = './art/sprout.webp';
-  });
-  function draw(ctx, {time=0,walk=0,win=false,face='D',still=false,push=false,stride=0,winTime}) {
+  const atlas = Warmup.atlas;
+  const cell = 192, size = 1.66;
+  // Tint the silhouette of this pose in one reusable tile, then show only
+  // its top and side pixels behind the original. No atlas readback.
+  let rim, last=-1, color='';
+  function silhouette(ctx,x,y,frame,light){
+    if(!rim){
+      rim=document.createElement('canvas');
+      rim.width=96;rim.height=96;
+    }
+    const id=light?.[3]||0;
+    const tint=id>0?'#ffdb9d':id<0?'#acf5f5':'#d4ebff';
+    if(last!==frame||color!==tint){
+      const pen=rim.getContext('2d');
+      pen.globalCompositeOperation='copy';
+      pen.drawImage(atlas,(frame%16)*cell,Math.floor(frame/16)*cell,cell,cell,0,0,96,96);
+      pen.globalCompositeOperation='source-in';
+      pen.fillStyle=tint;pen.fillRect(0,0,96,96);
+      last=frame;color=tint;
+    }
+    ctx.save();
+    ctx.globalAlpha=.62;
+    ctx.drawImage(rim,x+.012,y-.026,size,size);
+    ctx.restore();
+  }
+  function draw(ctx, {time=0,light,walk=0,win=false,face='D',still=false,push=false,stride=0,winTime}) {
     if (atlas.naturalWidth!==cell*16 || atlas.naturalHeight!==cell*8) return false;
     let frame=0, bounce=0;
     if (win) {
@@ -26,10 +44,11 @@
     }
     ctx.save();
     ctx.imageSmoothingEnabled=true;
+    silhouette(ctx,-size/2,-size/2-.419-bounce,frame,light);
     ctx.drawImage(atlas,(frame%16)*cell,Math.floor(frame/16)*cell,cell,cell,
-      -size/2,-size/2-.343-bounce,size,size);
+      -size/2,-size/2-.419-bounce,size,size);
     ctx.restore();
     return true;
   }
-  globalThis.Sprout=Object.freeze({draw,ready});
+  globalThis.Sprout=Object.freeze({draw});
 })();
