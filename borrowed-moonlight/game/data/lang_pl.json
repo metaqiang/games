@@ -70,7 +70,7 @@
       "Przekaźnik mobilny",
       "Popchnij mur od środka, by przesunąć cały dziedziniec.",
       "Z której bramy możesz pchnąć płomień na środek?",
-      "Wejdź od góry, pchnij płomień na środek, a potem dwa razy pchnij prawy mur."
+      "Pchnij płomień na środek. Jak ustawić obok niego drugi po przesunięciu prawego muru o jedno pole?"
     ],
     [
       "Przekaźnik na zakręcie",
@@ -100,13 +100,13 @@
       "Zaułek techniczny",
       "Oczyść drogę kryształem przy bramie, a potem przesuń go na środek, by złapać cień.",
       "Czy z zewnątrz można zajść kryształ od tyłu?",
-      "Wejdź na dziedziniec. W prawym dolnym rogu pchnij ściany o trzy pola w prawo i trzy w dół. Wyjdź dolną bramą i obejdź dziedziniec do prawej bramy. Pchnij kryształ o dwa pola w lewo i obróć planszę w prawo."
+      "Pchnij kryształ do prawej bramy. Gdy dziedziniec dotrze do końca zaułka, którą bramą wyjść, by stanąć za kryształem?"
     ],
     [
       "Pełny ładunek",
       "Nasuń dziedziniec na płomień, by go zabrać. Potem złap cień wody.",
       "Gdy cień wody padnie na środek, przez którą bramę woda dotrze do ognia na zewnątrz?",
-      "Zrób krok w prawo i pchnij dziedziniec w górę, by zabrać ogień. Wejdź z prawej i pchnij płomień na środek. W prawym dolnym rogu pchaj ścianę do samego dołu, potem raz w prawo. Pchnij dolny płomień o pole w lewo i obróć planszę w prawo."
+      "Gdy dziedziniec zbierze płomień, spójrz na górny rząd. Jak go połączyć z ogniem na środku?"
     ],
     [
       "Most światła",
@@ -172,7 +172,7 @@
       "Bilet powrotny",
       "Podróż powrotna.",
       "Kryształ czeka przy portalu. Co może wrócić z drugiego brzegu?",
-      "Płomień leży w jednej linii z drugim portalem. Z której strony go odepchnąć, żeby wrócił?"
+      "Wepchnij pierwszy płomień do kręgu od góry. Z której strony powinien wejść drugi?"
     ],
     [
       "Naprawa łącza",
@@ -196,7 +196,7 @@
       "Odblokuj wyjście",
       "Cień wody tworzy most nad przepaścią. Korzystajcie z portalu na zmianę.",
       "Czy cień może wyjść z portalu, gdy kot stoi w kręgu?",
-      "Przesuń kryształ o pole w lewo. Przejdź przez portal i ustąp w lewo. Przejdź przez most, pchnij samotny płomień o pole w górę i obróć planszę."
+      "Po przejściu przez krąg zwolnij wyjście. Jak daleko po lodzie prześlizgnie się samotny płomień za mostem?"
     ],
     [
       "Ruch wahadłowy",
@@ -316,7 +316,7 @@
       "Dolny serwer proxy",
       "Kropla nie wejdzie na stopień, ale płomień może zsunąć się po lodzie.",
       "Czy możesz przysunąć do kropli płomień, do którego nie sięga?",
-      "Zgaś dolne płomienie cieniem kryształu. Zsuń górny płomień po lodzie na drugi brzeg. Poprowadź kroplę z południowego brzegu do końca lodowej ścieżki, a potem na północ."
+      "Gdy kropla minie południowy brzeg, czy uda ci się posłać płomień po lodzie na jej następne pole?"
     ],
     [
       "Dwa wątki",
@@ -334,43 +334,43 @@
       "Tylny dok",
       "Gdzie ustawić kryształ, by połączyć dwie przystanie?",
       "Linie od kryształu do obu przystani tworzą kąt prosty.",
-      "Przesuń kryształ o pole w lewo. Zejdź do przystani, wejdź na most i obróć planszę raz w lewo. Po drugiej stronie zajdź kryształ od tyłu i zepchnij go z półki w cień ognia."
+      "Pchnij górny płomień obok kryształu. W którą stronę przesunąć kryształ, by most sięgnął pomostu?"
     ],
     [
       "Sztafeta wysp",
       "Możesz pchać z mostu. Kto pierwszy przejdzie przez pierścień?",
       "Gdy płomień zablokuje wyjście, kot już nie przejdzie.",
-      "Przepłyń mostem i pchnij płomień na lód. Przejdź przez pierścień i dosuń środkowy płomień do tego w rogu. Wróć przez pierścień, wepchnij do niego pierwszy płomień i obróć planszę."
+      "Zanim wejdziesz na most, wsuń płomień na brzegu w cień wody. Kto pierwszy przejdzie przez krąg na drugim brzegu?"
     ],
     [
       "Węzeł na pętli",
       "Kot i cień wody mogą użyć tej samej pary kręgów.",
       "Cień pada o jedno pole za wyjściem.",
-      "Przepłyń mostem i przejdź przez pierścień. Z zewnętrznej ścieżki przesuń oba płomienie po kolei o jedno pole w stronę wyjścia. Obróć planszę, by cień wody padł obok wyjścia."
+      "Przesuń górny płomień za róg i ustaw obok środkowego. Jak popchnąć oba naraz w stronę kręgu?"
     ],
     [
       "Tam i z powrotem",
       "Płomień użyje kręgu. Kot ma inną drogę.",
       "Po wysłaniu płomienia wróć do przystani.",
-      "Dopłyń do samotnego płomienia i pchnij go do kręgu. Wróć na most i obróć planszę dwa razy. Przesuń oba płomienie razem i znów obróć planszę."
+      "Wyślij płomień przez krąg i przepraw się mostem na drugi brzeg. Gdzie pojawi się kot, gdy pchniesz oba płomienie naraz?"
     ],
     [
       "Peron nad miastem",
       "Na pierwszym przystanku zostań na moście.",
       "Pamiętasz cień ognia przy pierwszym przystanku?",
-      "Obróć planszę dwa razy na moście. Obejdź samotny płomień i pchnij go pod kryształ. Idąc dalej w tę samą stronę, zepchnij kryształ z krawędzi. Obróć planszę o pół obrotu, aby złapać cień ognia."
+      "Przesuń oba płomienie po kolei na to samo pole obok kryształu. Gdzie ma spaść kryształ, gdy droga będzie wolna?"
     ],
     [
       "Port zajęty",
       "Gdy płomień blokuje wyjście, można przejść po kręgu.",
       "Przesuń płomień, by odblokować przejście.",
-      "Z mostu pchnij płomień po lodzie do kręgu. Przejdź po zablokowanym kręgu i obejdź wyjście. Przesuń płomień, wróć przez krąg i wsuń cały rząd w cień."
+      "Z mostu pchnij płomień na lód. Jak połączyć oba rzędy płomieni po odblokowaniu kręgu?"
     ],
     [
       "Obwodnica",
       "Przywołaj złoty most do brzegu i popłyń do kręgów.",
       "Najpierw przesuń oba płomienie razem.",
-      "Przepraw się dwa razy i przesuń rząd o jedno pole. Przejdź przez kręgi i popchnij bliższy płomień z boku. Wróć przez kręgi i dosuń drugi do pierwszego."
+      "Pchnij parę płomieni, a kolejny wyślij przez krąg. Z której strony znów da się pchnąć dwa naraz?"
     ],
     [
       "Ręczna zwrotnica",
@@ -394,7 +394,7 @@
       "Dostawa przez pierścień",
       "Kto może zmienić stronę?",
       "Nad stopniem i pod nim płonie ogień. Gdzie wybuch dosięgnie obu płomieni?",
-      "Przejdź przez lewy pierścień. Pchnij bombę o pole w lewo, potem od dołu do lewego pierścienia. Stań na nim i pchaj w prawo, aż bomba wybuchnie na drugim pierścieniu. Przejdź ponownie, pchnij kryształ o pole w prawo i obróć planszę w lewo."
+      "Zdetonuj bombę na drugim kręgu. Na którym polu kryształ może złapać cienie ognia z trzech kierunków?"
     ],
     [
       "Zamarznięty lont",
@@ -406,7 +406,7 @@
       "Ostatni ładunek",
       "Zostaw bombę na mur.",
       "Który płomień może spaść na dół, a który wymaga wybuchu?",
-      "Niech cień niższego płomienia padnie obok kryształu. Zepchnij wyższy płomień na to pole. Zachowaj bombę na płomień przy murze."
+      "Zostaw bombę na płomienie pod murem. Z której strony cień ognia dosięgnie kryształu na końcu lodowej ścieżki?"
     ],
     [
       "Adres lustrzany",

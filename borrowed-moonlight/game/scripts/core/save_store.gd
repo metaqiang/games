@@ -761,6 +761,10 @@ static func checkpoint(index: int, level: Dictionary, history: Array[Dictionary]
 # directions. An untouched checkpoint must still resume at zero steps.
 static func _migrate_moves(sequence: String, upgrade: Dictionary) -> String:
 	if not sequence.is_empty() and upgrade.has("approach"):
+		# At Manual Switch the old east tile disappeared. After the setup
+		# push, go south first to rejoin the same bridge approach.
+		if upgrade.get("from") == SURFACE_UPGRADES[79].current and sequence.begins_with("RD"):
+			sequence = "DR" + sequence.substr(2)
 		return String(upgrade.approach) + sequence
 	var rotation := int(upgrade.get("rotation", 0))
 	var flip_rows := bool(upgrade.get("flip_rows", false))
@@ -794,11 +798,17 @@ static func restore(index: int, level: Dictionary, session: Dictionary) -> Dicti
 		return {}
 	var layout := signature(level)
 	var changes: Array[Dictionary] = []
+	# Resized decks keep board-local moves, including turns and undo. Walk
+	# back through the explicit layout chain, applying older conversions
+	# first. Unrelated replacements omit prior_layout and cannot opt in.
+	if session.layout != layout and level.has("prior_layout"):
+		layout = level.prior_layout
+		changes.append({"from": layout, "approach": level.get("prior_approach", "")})
 	if session.get("layout") != layout:
 		var previous := int(level.get("previous_id", -1))
 		var revision: Dictionary = SURFACE_UPGRADES.get(previous, {})
 		if revision.get("current") == layout:
-			changes.append(revision)
+			changes.push_front(revision)
 			layout = revision.alternate if session.layout == revision.get("alternate") else revision.from
 		if session.get("layout") != layout:
 			var upgrade: Dictionary = CHECKPOINT_UPGRADES.get(previous, {})

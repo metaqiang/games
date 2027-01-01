@@ -70,7 +70,7 @@
       "Relais mobile",
       "Pousse un mur de l’intérieur pour déplacer toute la cour.",
       "Par quelle porte pousser la flamme au centre ?",
-      "Entre par le haut. Pousse la flamme vers le centre, puis le mur de droite deux fois."
+      "Pousse une flamme au centre. Une fois le mur de droite déplacé d’un cran, comment placer l’autre flamme à côté ?"
     ],
     [
       "Relais en angle",
@@ -100,13 +100,13 @@
       "Ruelle de service",
       "Dégage le passage avec le cristal de la porte, puis ramène-le au centre pour capter une ombre.",
       "Peux-tu passer derrière le cristal en sortant de la cour ?",
-      "Entre. Depuis le coin en bas à droite, pousse les murs de trois cases à droite puis de trois vers le bas. Sors par le bas et rejoins la porte de droite. Pousse le cristal de deux cases vers la gauche et tourne le plateau à droite."
+      "Pousse le cristal jusqu’à la porte de droite. Au bout de la ruelle, par quelle porte sortir pour passer derrière lui ?"
     ],
     [
       "Pleine charge",
       "Pousse la cour vers la flamme pour la faire entrer. Capte ensuite l’ombre de l’eau.",
       "Quand l’ombre d’eau atteint le centre, par quelle porte l’eau peut-elle atteindre les flammes dehors ?",
-      "Va d’une case à droite et pousse la cour vers le haut pour prendre la flamme. Entre par la droite et pousse une flamme au centre. Depuis le coin inférieur droit, pousse le mur tout en bas, puis d’une case à droite. Pousse la flamme du bas d’une case à gauche et tourne le plateau à droite."
+      "Quand la cour a recueilli une flamme, observe la rangée du haut. Comment la relier au feu du centre ?"
     ],
     [
       "Passerelle de lumière",
@@ -172,7 +172,7 @@
       "Billet de retour",
       "Qui fait le voyage du retour ?",
       "Le cristal attend déjà près de l’anneau. Que pourrais-tu ramener de l’autre rive ?",
-      "En face, la flamme est alignée avec l’anneau. De quel côté l’aborder pour l’envoyer ici ?"
+      "Pousse la première flamme dans l’anneau par le haut. Par quel côté faire entrer la seconde ?"
     ],
     [
       "Liaison à rétablir",
@@ -196,7 +196,7 @@
       "Libère la sortie",
       "L’ombre d’eau peut faire un pont sur le vide. Passez le portail chacun à votre tour.",
       "L’ombre peut-elle sortir si le chat reste dans l’anneau ?",
-      "Pousse le cristal d’une case à gauche. Franchis le portail et décale-toi à gauche. Traverse le pont, pousse la flamme isolée d’une case vers le haut et tourne le plateau."
+      "Après la traversée, dégage la sortie de l’anneau. Jusqu’où glissera la flamme isolée de l’autre côté du pont ?"
     ],
     [
       "Passage alterné",
@@ -316,7 +316,7 @@
       "Proxy des bas-fonds",
       "La goutte ne peut pas monter les marches. La flamme peut descendre sur la glace.",
       "Peux-tu amener la flamme hors de portée jusqu’à la goutte ?",
-      "Éteins les flammes du bas avec l’ombre du cristal. Fais glisser celle du haut sur la glace jusqu’à l’autre rive. Guide la goutte de la rive sud au bout de la piste de glace, puis vers le nord."
+      "Quand la goutte passe sur la rive sud, peux-tu faire glisser la flamme jusqu’à la prochaine case de la goutte ?"
     ],
     [
       "Deux fils",
@@ -334,43 +334,43 @@
       "Quai arrière",
       "Où placer le cristal pour relier les deux quais ?",
       "Les deux quais forment un angle droit au niveau du cristal.",
-      "Pousse le cristal d’une case à gauche. Descends sur le pont et fais un quart de tour vers la gauche. Sur l’autre rive, passe derrière le cristal et pousse-le en contrebas, dans l’ombre de feu."
+      "Pousse la flamme du haut près du cristal. Où déplacer le cristal pour que le pont rejoigne le quai ?"
     ],
     [
       "Relais des îles",
       "On peut pousser depuis le pont. Qui passe le premier dans l’anneau ?",
       "Si une flamme bloque la sortie, le chat ne pourra plus passer.",
-      "Traverse et pousse la flamme sur la glace. Passe dans l’anneau et rapproche la flamme du milieu de celle du coin. Reviens par l’anneau, pousse la première flamme dedans et tourne le plateau."
+      "Avant de monter sur le pont, pousse la flamme de la rive dans l’ombre de l’eau. Qui passe en premier dans l’anneau sur l’autre rive ?"
     ],
     [
       "Jonction circulaire",
       "Le chat et l’ombre d’eau peuvent emprunter les mêmes anneaux.",
       "L’ombre tombe une case après la sortie.",
-      "Traverse et passe dans l’anneau. Depuis le chemin extérieur, pousse chaque flamme d’une case vers la sortie. Tourne pour que l’ombre d’eau traverse l’anneau et tombe à côté de la sortie."
+      "Fais contourner le coin à la flamme du haut pour l’aligner avec celle du milieu. Comment pousser les deux vers l’anneau ?"
     ],
     [
       "Aller-retour",
       "La flamme prend l’anneau. Le chat a un autre chemin.",
       "Une fois la flamme passée, retourne au quai.",
-      "Rejoins la flamme isolée et pousse-la dans l’anneau. Remonte sur le pont et tourne deux fois. Pousse les deux flammes ensemble et tourne encore."
+      "Envoie une flamme dans l’anneau et rejoins l’autre rive par le pont. Où ressort le chat quand tu pousses les deux flammes à la fois ?"
     ],
     [
       "Quai suspendu",
       "Reste sur le pont au premier arrêt.",
       "Tu te souviens de l’ombre de feu près du premier arrêt ?",
-      "Tourne deux fois sur le pont. Contourne la flamme isolée et pousse-la contre le cristal. Continue dans le même sens pour faire tomber le cristal. Fais un demi-tour pour capter l’ombre de feu."
+      "Pousse les deux flammes l’une après l’autre sur la même case près du cristal. Une fois le chemin libre, où le faire tomber ?"
     ],
     [
       "Port occupé",
       "Quand la sortie est bloquée, on peut marcher sur l’anneau.",
       "Écarte la flamme pour rouvrir le passage.",
-      "Du pont, fais glisser la flamme dans l’anneau. Marche sur l’anneau bloqué et contourne la rive. Dégage la sortie, repasse dans l’anneau, puis pousse la rangée dans l’ombre."
+      "Du pont, pousse la flamme sur la glace. Une fois l’anneau dégagé, comment relier les deux rangées de flammes ?"
     ],
     [
       "Rocade extérieure",
       "Amène le pont doré à tes pieds, puis rejoins les anneaux.",
       "Commence par pousser les deux flammes ensemble.",
-      "Fais deux traversées et avance la rangée d’une case. Utilise les anneaux pour pousser la flamme la plus proche de côté. Repasse par les anneaux pour ramener l’autre à côté."
+      "Pousse les deux flammes ensemble, puis envoie une autre flamme dans l’anneau. De quel côté peux-tu à nouveau en pousser deux à la fois ?"
     ],
     [
       "Aiguillage manuel",
@@ -394,7 +394,7 @@
       "Livraison par anneau",
       "Qui peut changer de côté par l’anneau ?",
       "Il y a du feu au-dessus et au-dessous de la marche. Où toucher les deux flammes ?",
-      "Passe par l’anneau gauche. Pousse la bombe d’une case à gauche, puis par le bas dans cet anneau. Monte sur l’anneau et pousse à droite pour la faire exploser sur l’autre anneau. Repasse, pousse le cristal d’une case à droite et tourne le plateau à gauche."
+      "Fais exploser la bombe sur l’autre anneau. Sur quelle case le cristal peut-il capter les ombres du feu venant de trois directions ?"
     ],
     [
       "Mèche gelée",
@@ -406,7 +406,7 @@
       "Dernière charge",
       "Garde la bombe pour le feu près du grand mur",
       "Quelle flamme peut tomber en bas ? Laquelle faut-il atteindre par l’explosion ?",
-      "Projette l’ombre de la flamme du bas à côté du cristal. Pousse celle du haut sur cette case. Garde la bombe pour la flamme près du mur."
+      "Garde la bombe pour les flammes contre le mur. Au bout de la piste de glace, de quel côté l’ombre du feu atteint-elle le cristal ?"
     ],
     [
       "Adresse miroir",

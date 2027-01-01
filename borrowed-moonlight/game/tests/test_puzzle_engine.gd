@@ -33,7 +33,9 @@ func _run_all() -> void:
 	var passed_solutions: int = 0
 	var passed_hints: int = 0
 	var failures: Array[String] = []
+	var rescues: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rescues.json"))
 
+	_check_room_keys(failures)
 	_check_courtyard_light(levels, failures)
 	_check_retained_light(levels[45], failures)
 	_check_bridge_combinations(levels, failures)
@@ -64,6 +66,8 @@ func _run_all() -> void:
 		failures.append("L31 must move the courtyard north from the wall beside its north gate")
 	for i in range(levels.size()):
 		var lv: Dictionary = levels[i]
+		if rescues.get(str(i), {}).get("layout", "") != gd.Store.signature(lv):
+			failures.append("L%02d rebuild data/rescues.json with tools/review_routes.py --write-rescues" % (i + 1))
 		var sol: String = String(lv["solution"])
 		var res: Dictionary = PuzzleEngine.replay(lv, sol)
 		if res.has("error"):
@@ -111,6 +115,7 @@ func _run_all() -> void:
 					failures.append("L%02d solved by holding %s" % [i + 1, held])
 					break
 		var guard: int = 0
+		var path: Array[Dictionary] = []
 		var solved_via_hint: bool = false
 		while guard < 60:
 			projection_checks += _check_reach(g, i + 1, failures)
@@ -125,8 +130,13 @@ func _run_all() -> void:
 			if op.has("error"):
 				failures.append("L%02d (%s) hint move '%s' failed: %s" % [i + 1, String(lv["name_zh"]), k, String(op["error"])])
 				break
+			var checkpoint := g.duplicate()
+			checkpoint._command = k
+			path.append(checkpoint)
 			g = op["state"]
 			guard += 1
+		if gd.rescue_distance(i, path) != 0:
+			failures.append("L%02d suggested a rewind on a winning route" % (i + 1))
 		if solved_via_hint and PuzzleEngine.remaining(g) == 0 and int(g.steps) == paid:
 			passed_hints += 1
 		else:
@@ -165,6 +175,30 @@ func _run_all() -> void:
 
 	print("ALL PUZZLE ENGINE TESTS PASSED!")
 	quit(0)
+
+
+func _check_room_keys(failures: Array[String]) -> void:
+	var small := PuzzleEngine.initial({"map": ["@B.1"]})
+	if PuzzleEngine.position_key(small) != ".D:/4096/-1":
+		failures.append("Changed a legacy hint and rescue key")
+	var wide := PuzzleEngine.initial({"map": ["@B.......", ".........", ".........", ".........",
+			".........", ".........", ".........", "11..!.T.."]})
+	wide.worlds[0].trace.append_array([0, 64])
+	if PuzzleEngine.position_key(wide) != "._+A^A+A!+D@+F0:/8192/-1":
+		failures.append("Fire, memory, bomb or echo folded across cell 64")
+	# With six bits per position, (crystal 1, cat 65) aliases (crystal 2, cat 1).
+	wide.worlds[0].p = 65
+	var first := PuzzleEngine.part_id(wide)
+	wide.worlds[0].b = 2
+	wide.worlds[0].p = 1
+	if first == PuzzleEngine.part_id(wide):
+		failures.append("Wide-board positions share a route key")
+	# One cascade quenches outer cell 67 and courtyard cell 3 via the west gate.
+	var court := PuzzleEngine.initial({"map": ["..........", "..........", "..........",
+			"..........", "..........", "..........", "....@B.1G."], "door": "L", "inside": ["...", "1..", "..."]})
+	var push := PuzzleEngine.command_for(court, "R")
+	if PuzzleEngine.remaining(court) != 2 or push.get("auto", {}).get("count") != 2:
+		failures.append("Outer and inner fires must have distinct cascade keys")
 
 
 func _check_portal_walks(levels: Array, failures: Array[String]) -> void:
@@ -487,16 +521,15 @@ func _check_shadow_lessons(levels: Array, failures: Array[String]) -> void:
 	# to a solution on these early puzzles, without using Undo.
 	for idx: int in [0, 1, 2, 4, 5, 6, 8, 18, 19, 21]:
 		_check_recoverable(levels[idx], failures)
-	var lessons := {3: ["one"], 4: ["row"], 5: ["slide_blue"], 6: ["slide_red"]}
+	var lessons := {3: ["one", "two", "long"], 4: ["row"], 5: ["slide_blue"], 6: ["slide_red"]}
 	for idx: int in lessons:
 		for contact: String in lessons[idx]:
 			if _can_skip_contact(levels[idx], contact):
 				failures.append("L%d can skip shadow lesson: %s" % [idx + 1, contact])
-	# The shortest route still uses both lengths. Longer detours can also
-	# clear the far bank after the cat has brought the crystal down.
-	for contact: String in ["two", "long"]:
-		if _can_skip_contact(levels[3], contact, 1, String(levels[3].solution).length()):
-			failures.append("L4 can skip its long projection on an optimal route")
+	# Dropping first used to allow a direct push into the far cluster.
+	var early_drop := PuzzleEngine.replay(levels[3], "RRDRULUQQR")
+	if early_drop.has("error") or PuzzleEngine.remaining(early_drop.state) != 5:
+		failures.append("L4 must retain the east walkway without permitting the short-shadow bypass")
 
 	# The shelf in L4 is deliberately empty. RQQ must place a visible
 	# one-tile shadow on it without quenching either of the two groups.
@@ -557,7 +590,7 @@ func _check_recoverable(level: Dictionary, failures: Array[String]) -> void:
 		failures.append("L%d has %d dead ends" % [level.id + 1, visited.size() - solved.size()])
 
 
-func _can_skip_contact(level: Dictionary, contact: String, required: int = 1, max_steps: int = 0) -> bool:
+func _can_skip_contact(level: Dictionary, contact: String, required: int = 1) -> bool:
 	var initial := PuzzleEngine.initial(level)
 	var queue: Array[Dictionary] = [initial]
 	var counts: PackedInt32Array = PackedInt32Array([0])
@@ -567,8 +600,6 @@ func _can_skip_contact(level: Dictionary, contact: String, required: int = 1, ma
 		var state := queue[head]
 		queue[head] = {}
 		head += 1
-		if max_steps > 0 and state.steps >= max_steps:
-			continue
 		for key in PuzzleEngine.GAME_KEYS:
 			var op := PuzzleEngine.command_for(state, key)
 			if op.has("error"):
@@ -743,7 +774,7 @@ func _check_blast(levels: Array, failures: Array[String]) -> void:
 
 # Remember the sole receiver, never the stone below the shaft.
 func _check_retained_light(level: Dictionary, failures: Array[String]) -> void:
-	var before: Dictionary = PuzzleEngine.replay(level, "LLLLUR").state
+	var before: Dictionary = PuzzleEngine.replay(level, "ULLDR").state
 	var turn := PuzzleEngine.command_for(before, "Q")
 	var held: Dictionary = turn.state
 	var marks: Array = held.worlds[0].trace

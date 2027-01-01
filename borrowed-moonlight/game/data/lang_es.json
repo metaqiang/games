@@ -70,7 +70,7 @@
       "Repetidor móvil",
       "Empuja una pared desde dentro para mover todo el patio.",
       "¿Por qué puerta puedes empujar la llama hasta el centro?",
-      "Entra por arriba, empuja la llama al centro y luego empuja dos veces la pared derecha."
+      "Empuja una llama al centro. Tras mover una vez la pared derecha, ¿cómo puedes poner la otra llama a su lado?"
     ],
     [
       "Relevo en la esquina",
@@ -100,13 +100,13 @@
       "Callejón de servicio",
       "Abre paso con el cristal de la puerta y llévalo al centro para recoger una sombra.",
       "¿Puedes ponerte detrás del cristal desde fuera del patio?",
-      "Entra y, desde la esquina inferior derecha, empuja los muros tres casillas a la derecha y tres hacia abajo. Sal por abajo y rodea el patio hasta la puerta derecha. Empuja el cristal dos casillas a la izquierda y gira el tablero a la derecha."
+      "Empuja el cristal hasta la puerta derecha. Al llegar al final del callejón, ¿por qué puerta puedes salir para rodearlo?"
     ],
     [
       "Carga completa",
       "Empuja el patio hacia la llama para recogerla. Luego atrapa la sombra del agua.",
       "Cuando la sombra de agua llegue al centro, ¿por qué puerta podrá llegar el agua al fuego exterior?",
-      "Da un paso a la derecha y empuja el patio hacia arriba para recoger la llama. Entra por la derecha y empuja una llama al centro. Desde abajo a la derecha, empuja el muro hasta abajo y luego una vez a la derecha. Empuja la llama inferior una casilla a la izquierda y gira el tablero a la derecha."
+      "Cuando el patio recoja una llama, mira la fila de arriba. ¿Cómo puedes unirla al fuego del centro?"
     ],
     [
       "Puente de luz",
@@ -172,7 +172,7 @@
       "Billete de vuelta",
       "¿Quién hará el viaje de vuelta?",
       "El cristal espera en el portal. ¿Qué podría volver de la otra orilla?",
-      "La llama está alineada con el portal lejano. ¿Desde qué lado puedes mandarla de vuelta?"
+      "Empuja la primera llama al aro desde arriba. ¿Por dónde debe entrar la segunda?"
     ],
     [
       "Reparar el enlace",
@@ -196,7 +196,7 @@
       "Despeja la salida",
       "La sombra del agua forma un puente sobre el vacío. Túrnate con ella para cruzar el portal.",
       "¿Puede salir la sombra si el gato sigue en el aro?",
-      "Empuja el cristal una casilla a la izquierda. Pasa por el portal y apártate a la izquierda. Cruza el puente, empuja la llama aislada una casilla hacia arriba y gira el tablero."
+      "Despeja la salida tras cruzar el aro. Al otro lado del puente, ¿hasta dónde se deslizará la llama solitaria?"
     ],
     [
       "Paso por turnos",
@@ -316,7 +316,7 @@
       "Proxy inferior",
       "La gota no sube escalones. Las llamas pueden bajar por el hielo.",
       "¿Puedes acercar a la gota la llama que no alcanza?",
-      "Apaga las llamas de abajo con la sombra del cristal. Desliza la de arriba por el hielo hasta la otra orilla. Guía la gota desde la orilla sur hasta el final del hielo y luego hacia el norte."
+      "Cuando la gota pase por la orilla sur, ¿puedes deslizar la llama hasta la próxima casilla de la gota?"
     ],
     [
       "Dos hilos",
@@ -334,43 +334,43 @@
       "Muelle trasero",
       "¿Dónde debe estar el cristal para unir los dos muelles?",
       "Los muelles forman un ángulo recto con el cristal en el vértice.",
-      "Empuja el cristal una casilla a la izquierda. Baja hasta el muelle, sube al puente y gira una vez en sentido antihorario. En la otra orilla, ponte detrás del cristal y empújalo al nivel inferior, hasta la sombra de fuego."
+      "Empuja la llama de arriba junto al cristal. ¿Hacia dónde debes mover el cristal para que el puente llegue al muelle?"
     ],
     [
       "Relevo insular",
       "Puedes empujar desde el puente. ¿Quién cruza primero el aro?",
       "Si una llama bloquea la salida, el gato no podrá pasar.",
-      "Cruza en el puente y empuja la llama al hielo. Pasa por el aro y junta la llama central con la de la esquina. Regresa por el aro, empuja la primera llama al aro y gira el tablero."
+      "Antes de subir al puente, empuja la llama de la orilla hasta la sombra del agua. ¿Quién cruza primero el aro al otro lado?"
     ],
     [
       "Enlace circular",
       "El gato y la sombra de agua pueden usar los mismos aros.",
       "La sombra cae una casilla más allá de la salida.",
-      "Cruza el puente y pasa por el aro. Desde el camino exterior, empuja las dos llamas una casilla hacia la salida, de una en una. Gira para que la sombra de agua caiga junto a la salida."
+      "Lleva la llama de arriba hasta doblar la esquina y alinéala con la del centro. ¿Cómo puedes empujar ambas hacia el aro?"
     ],
     [
       "Ida y vuelta",
       "La llama usa el aro. El gato tiene otra ruta.",
       "Tras enviar la llama, vuelve al muelle.",
-      "Acércate a la llama suelta y empújala por el aro. Vuelve al puente y gira dos veces. Empuja las dos llamas a la vez y vuelve a girar."
+      "Envía una llama por el aro y cruza el puente. Al empujar juntas las dos llamas, ¿por dónde sale el gato?"
     ],
     [
       "Andén elevado",
       "Quédate en el puente en la primera parada.",
       "¿Recuerdas la sombra de fuego junto a la primera parada?",
-      "Gira dos veces en el puente. Rodea la llama solitaria y empújala junto al cristal. Sigue en esa dirección y empuja el cristal por el borde. Da media vuelta para atrapar la sombra de fuego."
+      "Lleva las llamas de una en una a la misma casilla junto al cristal. Una vez libre el camino, ¿dónde debe caer el cristal?"
     ],
     [
       "Puerto ocupado",
       "Si la llama tapa la salida, puedes pisar el aro.",
       "Aparta la llama para volver a abrir el paso.",
-      "Desde el puente, desliza la llama hasta el aro. Pisa el aro bloqueado y rodea la orilla. Despeja la salida, vuelve por el aro y empuja la fila hasta la sombra."
+      "Desde el puente, empuja la llama al hielo. Cuando el aro quede libre, ¿cómo puedes unir las dos filas de llamas?"
     ],
     [
       "Anillo exterior",
       "Trae el puente dorado a tu orilla y viaja hasta los aros.",
       "En el primer empujón, mueve las dos llamas juntas.",
-      "Viaja dos veces y empuja la fila una casilla. Usa los aros para empujar de lado la llama más cercana. Vuelve por los aros y coloca la otra a su lado."
+      "Empuja el par y envía otra llama por el aro. ¿Desde qué lado puedes volver a empujar dos a la vez?"
     ],
     [
       "Cambio manual",
@@ -394,7 +394,7 @@
       "Envío por el anillo",
       "¿Quién puede cambiar de lado por el aro?",
       "Hay fuego arriba y abajo del escalón. ¿Dónde alcanzará la explosión a ambos?",
-      "Cruza el aro izquierdo. Empuja la bomba una casilla a la izquierda y luego desde abajo hasta el aro izquierdo. Pisa el aro y empuja a la derecha hasta detonarla en el otro aro. Cruza de nuevo, mueve el cristal una casilla a la derecha y gira el tablero a la izquierda."
+      "Haz estallar la bomba en el otro aro. ¿En qué casilla puede el cristal recibir sombras de fuego de tres direcciones?"
     ],
     [
       "Mecha helada",
@@ -406,7 +406,7 @@
       "Última carga",
       "Reserva la bomba para la llama junto al muro",
       "¿Qué llama puede caer al suelo y cuál necesita la explosión?",
-      "Proyecta la sombra de la llama más baja junto al cristal. Empuja la de arriba a esa casilla. Guarda la bomba para la llama junto al muro."
+      "Reserva la bomba para las llamas junto al muro. Al final de la pista de hielo, ¿desde qué lado llega la sombra de fuego al cristal?"
     ],
     [
       "Dirección espejo",

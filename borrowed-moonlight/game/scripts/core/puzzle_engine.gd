@@ -10,6 +10,7 @@ const DY: Array[int] = [-1, 0, 1, 0]
 const DIR_NAMES_ZH: Array[String] = ["上", "右", "下", "左"]
 const DIR_NAMES_EN: Array[String] = ["up", "right", "down", "left"]
 const ALPHABET64: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+const ROOM_STRIDE := 128
 const GAME_KEYS: String = "URDLQE"
 
 
@@ -21,7 +22,7 @@ static func parse_room(rows: Array, rings_override: Variant = null) -> Dictionar
 		var row: String = String(row_v)
 		assert(row.length() == w, "Inconsistent row width")
 		s += row
-	assert(w * h < 64, "Room cell count must be < 64")
+	assert(w * h < ROOM_STRIDE, "Room cell count must be < 128")
 
 	var p_idx: int = -1
 	var b_idx: int = -1
@@ -598,7 +599,7 @@ static func pulse(g: Dictionary, before: Dictionary = {}) -> Dictionary:
 				return false
 			if int(rc[to_j]) <= 0:
 				return false
-			var code: int = to_j + 64 * layer_idx
+			var code: int = to_j + ROOM_STRIDE * layer_idx
 			if touched.has(code):
 				return false
 			touched[code] = true
@@ -1339,22 +1340,28 @@ static func screen_to_world_key(g: Dictionary, screen_key: String, orbit: bool =
 	return DIRS.substr(posmod(idx + heading, 4), 1)
 
 
+# Keep the existing hint and rescue keys for small boards. '+' is outside
+# the cell alphabet and tags exactly one following character as an upper cell.
+static func _cell_key(i: int) -> String:
+	return ALPHABET64[i] if i < 64 else "+" + ALPHABET64[i - 64]
+
+
 static func layout_key(g: Dictionary) -> String:
 	var k: String = "."
 	for m in g["worlds"]:
 		var mc: Array = m["c"]
 		for i in range(mc.size()):
 			if int(mc[i]) > 0:
-				k += ALPHABET64.substr(i, 1)
+				k += _cell_key(i)
 		if not m.trace.is_empty():
 			k += "^"
 			for cell: int in m.trace:
-				k += ALPHABET64.substr(cell, 1)
+				k += _cell_key(cell)
 		if int(m["bomb"]) >= 0:
-			k += "!" + ALPHABET64.substr(int(m["bomb"]), 1)
+			k += "!" + _cell_key(int(m["bomb"]))
 		if int(m.echo) >= 0:
 			# Equal boards with a different recorded input have different futures.
-			k += "@" + ALPHABET64.substr(int(m.echo), 1) + str(int(m.pending) + 1)
+			k += "@" + _cell_key(int(m.echo)) + str(int(m.pending) + 1)
 		if m.get("breached", false):
 			# Equal block positions on different reliefs are distinct puzzles.
 			k += "~"
@@ -1368,11 +1375,14 @@ static func part_id(g: Dictionary, zone_override: int = -1) -> int:
 	var layer: int = int(g["layer"])
 	var zone: int = int(g["worlds"][layer]["p"]) if zone_override < 0 else zone_override
 	var big: Dictionary = g["worlds"][0]
-	var b_val: int = int(big["b"]) if int(big["b"]) >= 0 else (64 + int(g["worlds"][1]["b"]))
+	# Reserve zero for no courtyard, hence the extra slot for gold + 1.
+	var wide: bool = big.c.size() >= 64 or (g.worlds.size() > 1 and g.worlds[1].c.size() >= 64)
+	var stride := ROOM_STRIDE if wide else 64
+	var b_val: int = int(big["b"]) if int(big["b"]) >= 0 else (stride + int(g["worlds"][1]["b"]))
 	var mask: int = 0
 	for d_v in g["doors"]:
 		mask |= (1 << int(d_v))
-	return ((((layer * 64 + int(big["gold"]) + 1) * 128 + b_val) * 64 + zone) * 16 + mask) * 4 + int(g["view"])
+	return ((((layer * stride + int(big["gold"]) + 1) * (2 * stride) + b_val) * stride + zone) * 16 + mask) * 4 + int(g["view"])
 
 
 # Include the current bridge as well as the actor, pending echo, terrain

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Separate instances may share the standalone profile (e.g. demo and full game).
+## Separate instances may share the same local profile.
 ## Only run under the studio runner, never against the player's data.
 const Store := preload("res://scripts/core/save_store.gd")
 var failures := 0
@@ -196,8 +196,11 @@ func _check_layout(previous: Dictionary, cases: Array) -> void:
 
 
 func _test_early_layouts() -> void:
-	var first: Dictionary = root.get_node("GameData").get_level(0).duplicate(true)
-	first.map = ["###..####", "##...####", "#....1###", "#....1#..", "..@B.....", "#.......#", "#####11##"]
+	var first := {
+		"id": 0,
+		"map": ["###..####", "##...####", "#....1###", "#....1#..", "..@B.....", "#.......#", "#####11##"],
+		"relief": ["000000000", "000000000", "000000000", "000000000", "000000000", "000000000", "000000000"],
+	}
 	_check_layout(first, [["RRU", "RRU"], ["RRRR", "RR"], ["U", ""]])
 	var eighth: Dictionary = root.get_node("GameData").get_level(7).duplicate(true)
 	eighth.map[5] = "##..#..#"

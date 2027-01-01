@@ -242,42 +242,41 @@
       "legacy_id": 1,
       "previous_id": 0,
       "map": [
-        "#........",
-        "...###...",
-        "..#..1#..",
-        "..#..1#..",
-        "..@B..###",
-        "...##.###",
-        "...##11##"
+        "..##.1#",
+        "..#..1#",
+        "..@B..#",
+        "...##.#",
+        "...##11",
+        "...####"
       ],
       "solution": "RRURD",
       "relief": [
-        "000000000",
-        "000000000",
-        "000000000",
-        "000000000",
-        "000000000",
-        "000000000",
-        "000000000"
-      ],
-      "has_relief": false
-    },
-    {
-      "map": [
-        "####B##",
-        ".11..##",
-        "...####",
-        "......#",
-        "#.@....",
-        "##...##"
-      ],
-      "relief": [
-        "0000100",
+        "0000000",
         "0000000",
         "0000000",
         "0000000",
         "0000000",
         "0000000"
+      ],
+      "has_relief": false,
+      "prior_layout": "fdb511ec50f425f6197daec00b337bc0549916ec1fdc14e94ffdd98d19cc0048"
+    },
+    {
+      "map": [
+        "####B",
+        ".11..",
+        "...##",
+        ".....",
+        "#.@..",
+        "##..."
+      ],
+      "relief": [
+        "00001",
+        "00000",
+        "00000",
+        "00000",
+        "00000",
+        "00000"
       ],
       "solution": "UULLURR",
       "teach": true,
@@ -294,17 +293,17 @@
       "has_relief": true,
       "legacy_id": 4,
       "teach_shadow": true,
-      "previous_id": 1
+      "previous_id": 1,
+      "prior_layout": "2c36dff02b8c6cda82abecb7ec8ebc5bb661bf5e7e3394d569b959f028ee2ee0"
     },
     {
       "map": [
         "####11###",
         "###.#1#11",
         "##..###11",
-        "##..B.#11",
-        "##.@#...#",
-        "#....##.#",
-        "##...####"
+        "#...B.#11",
+        "#..@#...#",
+        "#....##.#"
       ],
       "relief": [
         "000000000",
@@ -312,8 +311,7 @@
         "000100000",
         "000222000",
         "001201100",
-        "000200000",
-        "000000000"
+        "000200000"
       ],
       "solution": "URQQ",
       "teach": true,
@@ -330,7 +328,8 @@
       "has_relief": true,
       "legacy_id": 3,
       "teach_shadow": true,
-      "previous_id": 2
+      "previous_id": 2,
+      "prior_layout": "8552dbc60f2b818cbedc10d34d1a3b9ea358be0d43b99b5fac07ccbdd77bc45d"
     },
     {
       "map": [
@@ -338,18 +337,14 @@
         "##...1.#1",
         "##......1",
         "#.@B..#11",
-        "#......#1",
-        "#......##",
-        "##.....##"
+        "#......#1"
       ],
       "relief": [
         "000000000",
         "000110000",
         "001111000",
         "002222000",
-        "001112000",
-        "000000000",
-        "000000000"
+        "001112000"
       ],
       "solution": "RRQDRUQ",
       "teach": true,
@@ -367,26 +362,25 @@
       "legacy_id": 5,
       "previous_id": 3,
       "teach_shadow": true,
-      "teach_reach": true
+      "teach_reach": true,
+      "prior_layout": "3db866aaa93f81993df49f851d5d99cac6563757d8af8f69a20930cf0a462b5a"
     },
     {
       "map": [
-        "#...###",
-        "...@.##",
-        "....1##",
-        "...#.#B",
-        "...####",
-        "...11..",
-        "...####"
+        "...###",
+        "..@.##",
+        "...1##",
+        "..#.#B",
+        "..####",
+        "..11.."
       ],
       "relief": [
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000002",
-        "0000000",
-        "0000000",
-        "0000000"
+        "000000",
+        "000000",
+        "000000",
+        "000002",
+        "000000",
+        "000000"
       ],
       "solution": "RDLLDDDRRE",
       "teach": false,
@@ -402,7 +396,8 @@
       "hint_en": "Push the upper flame down one tile. Push the lower pair two tiles right, then turn counterclockwise once.",
       "has_relief": true,
       "legacy_id": 6,
-      "previous_id": 4
+      "previous_id": 4,
+      "prior_layout": "d2e2aa2aa003eb2e12858722b0c581b10566be5c83f282784048be3ea297ad7d"
     },
     {
       "map": [
@@ -513,13 +508,15 @@
         "..###1##",
         ".@B.#.1.",
         "...1....",
-        "##111###"
+        ".#111###",
+        "..######"
       ],
       "relief": [
         "01100000",
         "11000300",
         "11110333",
         "00001123",
+        "00000000",
         "00000000"
       ],
       "solution": "RDRRRRRULE",
@@ -536,7 +533,8 @@
       "hint_en": "Push the crystal one tile right to put out the lower flames. Cross the cleared path. From the right, push the upper flame one tile left. Turn counterclockwise once to cast its shadow across the gap onto the crystal.",
       "has_relief": true,
       "legacy_id": 14,
-      "previous_id": 14
+      "previous_id": 14,
+      "prior_layout": "64c28cf1ecf94df01f309550a2a99be727d07bedca737498fea59a59bf206b24"
     },
     {
       "teach": true,
@@ -554,18 +552,16 @@
       "previous_id": 30,
       "map": [
         "##.B.##",
-        "#.1.1.#",
+        "##1.1##",
         "#11.11#",
-        "#.....#",
         "##...##",
-        "#..G..#",
-        "#..@..#",
-        "##...##"
+        "##...##",
+        "##.G.##",
+        "#..@..#"
       ],
       "solution": "URRULDLUUUU",
       "relief": [
         "0002000",
-        "0000000",
         "0000000",
         "0000000",
         "0000000",
@@ -580,7 +576,8 @@
       ],
       "door": "DU",
       "has_relief": true,
-      "light": "window"
+      "light": "window",
+      "prior_layout": "c73d3ebc81461f7ef564a66604b4b5f8ca174676322fc140b2dff37b13393541"
     },
     {
       "teach": true,
@@ -631,8 +628,8 @@
       "cue_en": "Push a wall from inside to move the whole courtyard.",
       "nudge_zh": "哪一扇门能让你把火推到院心？",
       "nudge_en": "Which gate lets you push the flame into the center?",
-      "hint_zh": "从上方进院，向下推火到院心。走到右墙边，推墙两次。",
-      "hint_en": "Enter from above and push the flame down to the center. Go to the right wall and push twice.",
+      "hint_zh": "先把一团火推到院心。推过一次右墙后，另一团火怎样才能和它连起来？",
+      "hint_en": "Push one flame to the center. After moving the right wall once, how can you bring the other flame alongside it?",
       "legacy_id": 28,
       "previous_id": 32,
       "map": [
@@ -642,7 +639,7 @@
         "#@.111#",
         "#..11##"
       ],
-      "solution": "RUULDDRRR",
+      "solution": "RUULDDURRDR",
       "relief": [
         "0002000",
         "0000000",
@@ -652,8 +649,8 @@
       ],
       "inside": [
         "...",
-        ".1.",
-        "1..",
+        ".11",
+        "...",
         "11.",
         ".1."
       ],
@@ -661,7 +658,8 @@
       "has_relief": true,
       "light": "window",
       "teach": true,
-      "drive": true
+      "drive": true,
+      "prior_layout": "9a01405e08389bb0428a47b5502201505d41dc66dbb4e9d8b0fd7af8e15ec1de"
     },
     {
       "teach": false,
@@ -684,7 +682,8 @@
         "...BG##",
         "#..#..#",
         "###..11",
-        "###..#1"
+        "###..#1",
+        "###...#"
       ],
       "solution": "DRRRRURRDLULDDDE",
       "relief": [
@@ -694,7 +693,8 @@
         "0000000",
         "0000000",
         "0000022",
-        "0000002"
+        "0000002",
+        "0000000"
       ],
       "inside": [
         "##...",
@@ -704,7 +704,8 @@
       "door": "LD",
       "drive": true,
       "has_relief": true,
-      "light": "window"
+      "light": "window",
+      "prior_layout": "e0fd7756a0387be6fe119e501f5b1e20d645d91d5c9545ac0e7c50cd10a7672d"
     },
     {
       "id": 13,
@@ -725,8 +726,8 @@
         "#1#.####",
         "11....##",
         "##..G#.1",
-        "##..@..1",
-        "###...#1"
+        "#...@..1",
+        "......#1"
       ],
       "solution": "ULUUUDDLRRQRDDRQQ",
       "relief": [
@@ -745,7 +746,8 @@
       "door": "D",
       "drive": true,
       "has_relief": true,
-      "light": "window"
+      "light": "window",
+      "prior_layout": "ad7a3484f4db4a4401b40e40cbd1d448e7fcafacebca5f3456db4500def4ac63"
     },
     {
       "id": 14,
@@ -767,7 +769,7 @@
         "###.#1#",
         "#.1G.##",
         "#@..###",
-        "#..####"
+        "...####"
       ],
       "solution": "URRDRDRULLUUUUU",
       "relief": [
@@ -790,7 +792,8 @@
       "has_relief": true,
       "light": "window",
       "teach": false,
-      "drive": true
+      "drive": true,
+      "prior_layout": "b7f5826eb5520e680188276ed5aed83790e4dc41a06a06e60f5f938e85f657ce"
     },
     {
       "id": 15,
@@ -847,37 +850,38 @@
       "cue_en": "Use the crystal at the gate to clear a path, then bring it to the center to catch a shadow.",
       "nudge_zh": "从院里绕不到水晶背后，门外呢？",
       "nudge_en": "Can you get behind the crystal from outside the gate?",
-      "hint_zh": "进院后从右下角向右推墙三格，再向下三格。出下门，绕到右门，把水晶向左推两格，顺时针转一次。",
-      "hint_en": "Enter the court. From the bottom right, push the walls three times right and three times down. Leave through the bottom gate and circle around to the right gate. Push the crystal two tiles left and turn clockwise once.",
+      "hint_zh": "先把水晶推到右门口。等金院移到巷尾，从哪扇门出去才能绕到水晶背后？",
+      "hint_en": "Push the crystal to the right gate. Once the court reaches the end of the alley, which exit lets you get behind the crystal?",
       "legacy_id": 31,
       "previous_id": 33,
       "map": [
-        "##..###",
-        "#...###",
-        "#.G.11#",
-        "#.@.1.#",
-        "#...#.#",
-        "11###..",
-        "#1###.."
+        "##..####",
+        "#...####",
+        "#.G.11##",
+        "#.@.1.##",
+        "#...#.#.",
+        "11###...",
+        "#1###..#"
       ],
-      "solution": "URRRRRDDDLLDRULLQ",
+      "solution": "UURDRRRRDDDLLDRULLQ",
       "relief": [
-        "0022000",
-        "0222000",
-        "0211110",
-        "0211100",
-        "0221000",
-        "4400000",
-        "0400000"
+        "00220000",
+        "02220000",
+        "02111100",
+        "02111000",
+        "02210000",
+        "44000000",
+        "04000000"
       ],
       "inside": [
         "####.",
-        "##..B",
+        "##.B.",
         "##..."
       ],
       "door": "DR",
       "has_relief": true,
-      "light": "window"
+      "light": "window",
+      "prior_layout": "8e9ba0a49f21f17a0816075c2d2c2aee7650d26e2f5633c4c660ab174bbbe5ad"
     },
     {
       "teach": false,
@@ -889,38 +893,41 @@
       "cue_en": "Push the court toward the fire to take it aboard. Then carry it to the water shadow.",
       "nudge_zh": "院心接到水影时，哪扇门能把水送到院外的火上？",
       "nudge_en": "When the water shadow hits the center, which gate can carry water to the fires outside?",
-      "hint_zh": "向右一步，向上推院收火。从右门进去，把火推到院心。在右下角向下推墙到底，再向右一格。把下排的火向左推一格，顺时针转一次。",
-      "hint_en": "Step right and push the court up to collect the flame. Enter from the right and push a flame to the center. From the bottom right, push down as far as possible, then right once. Push the bottom flame left once and turn clockwise once.",
+      "hint_zh": "金院收进一团火后，先看看上排。怎样才能让上排的火和院心连起来？",
+      "hint_en": "Once the court picks up a flame, look at the top row. How can you link those flames to the center?",
       "legacy_id": 32,
       "previous_id": 34,
       "map": [
-        "###1.",
-        "###G.",
-        "#.@..",
-        "#...1",
-        "##..1",
-        "###.1",
-        "#B#.."
+        "#####1.",
+        "#####G.",
+        "....@..",
+        "#.#...1",
+        "####..1",
+        "#####.1",
+        "###B#..",
+        "#####.."
       ],
-      "solution": "RURULLRDDDDDDDRLQ",
+      "solution": "RURULULRDLRDDDDDDDRLQ",
       "relief": [
-        "00011",
-        "00012",
-        "01110",
-        "00000",
-        "00000",
-        "00000",
-        "03000"
+        "0000011",
+        "0000012",
+        "0001110",
+        "0000000",
+        "0000000",
+        "0000000",
+        "0003000",
+        "0000000"
       ],
       "inside": [
-        "...1.",
+        "1..1.",
         "...1.",
         "11.1."
       ],
       "door": "ULR",
       "has_relief": true,
       "light": "window",
-      "drive": true
+      "drive": true,
+      "prior_layout": "1691fa2f98dff73e24f2d50edee450abded6d08c373ce9a3db5e76ae48411728"
     },
     {
       "teach": true,
@@ -941,7 +948,8 @@
         ".@B.#.#",
         "..###1.",
         "...=...",
-        "#..#..."
+        "#..#...",
+        "...##.."
       ],
       "solution": "RLDDRRRRUQ",
       "relief": [
@@ -949,9 +957,11 @@
         "1222000",
         "1100000",
         "0000000",
+        "0000000",
         "0000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "80015fa71853c0c5d9d15efd9ed6fac9c325ed327767abb94147a5acdbf292d0"
     },
     {
       "teach": false,
@@ -968,25 +978,26 @@
       "legacy_id": 82,
       "previous_id": 6,
       "map": [
-        "##...#",
-        "##....",
-        "##...#",
-        "..=#B#",
-        "..#1.#",
-        "...###",
-        ".@.###"
+        "##...##",
+        "##.....",
+        "##...##",
+        "..=#B##",
+        "..#1.##",
+        "...####",
+        ".@.####"
       ],
       "solution": "UUUERURRD",
       "relief": [
-        "000000",
-        "000110",
-        "000120",
-        "000020",
-        "000010",
-        "000000",
-        "000000"
+        "0000000",
+        "0001100",
+        "0001200",
+        "0000200",
+        "0000100",
+        "0000000",
+        "0000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "fe91dce214b5ab74f2ea9caa6520d3aa1e0aa7f4e170900530030b931bc66308"
     },
     {
       "id": 20,
@@ -1069,23 +1080,24 @@
       "hint_en": "Push the flame down twice. Move the crystal one tile left, get below it and push it up twice. Turn clockwise once.",
       "previous_id": 8,
       "map": [
-        "##.@.##",
-        "11..1.#",
-        "..III..",
-        ".#1#.I.",
-        "##.B..#",
-        "##..###"
+        "##.@.###",
+        "11..1.#.",
+        "..III...",
+        ".#1#.I..",
+        "##.B..#.",
+        "##..####"
       ],
       "solution": "RDDDDLDLUUQ",
       "relief": [
-        "0000000",
-        "2001000",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000"
+        "00000000",
+        "20010000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "568464ef4435d650abaf9607cc52e02e69f7885c9d6460b005da61497b24047e"
     },
     {
       "id": 23,
@@ -1106,9 +1118,9 @@
         "#######",
         "..1III.",
         "#..##.#",
-        "#..##1#",
-        "#.@...#",
-        "##....#"
+        "...##1#",
+        "..@...#",
+        "#.....#"
       ],
       "solution": "RRRUUDDLLLUULUR",
       "relief": [
@@ -1120,7 +1132,8 @@
         "0000000",
         "0000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "0ac5283eda75d58f12cc884c5ee4081d7bf483ff0030fe4099e5100c7ba1b9da"
     },
     {
       "id": 24,
@@ -1137,25 +1150,26 @@
       "hint_en": "Cross the first bridge. Turn clockwise at the second gap and cross. Push the nearer flame up once. Circle below the other and push it up twice. Once the flames touch, turn clockwise again.",
       "previous_id": 16,
       "map": [
-        "###....",
-        "###..1.",
-        "###.1..",
-        "###B#=#",
-        "...#...",
-        ".@.=...",
-        "#..#..#"
+        "###......",
+        "###..1...",
+        "###.1....",
+        "###B#=###",
+        "...#...##",
+        ".@.=...##",
+        "#..#..###"
       ],
       "solution": "RRRURQUULRRULLQ",
       "relief": [
-        "0000000",
-        "0000000",
-        "0000000",
-        "0002000",
-        "0000000",
-        "0000000",
-        "0000000"
+        "000000000",
+        "000000000",
+        "000000000",
+        "000200000",
+        "000000000",
+        "000000000",
+        "000000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "4ecdf7ba4fffe81e3e7fcb58fa9b808cb96d41ca38e211421bcae6db4b48b60b"
     },
     {
       "map": [
@@ -1266,18 +1280,18 @@
       "cue_en": "A return ticket",
       "nudge_zh": "水晶已经守在紫环边。想想什么东西能从对岸回来。",
       "nudge_en": "The crystal is waiting at the portal. What could come back from the other shore?",
-      "hint_zh": "对岸的火与紫环在一条线上。要把火送回来，需要从哪一面靠近？",
-      "hint_en": "The flame lines up with the far portal. Which side will let you send it back?",
+      "hint_zh": "从上方把第一团火推进紫环。第二团火要从哪一侧送进去？",
+      "hint_en": "Push the first flame into the ring from above. Which side should the second flame enter from?",
       "legacy_id": 18,
       "previous_id": 21,
       "map": [
         "##..####..#",
         "#B..###.1..",
-        ".O..###..1.",
-        ".@..###.O..",
+        ".O..###....",
+        ".@..###.O1.",
         "#..####..##"
       ],
-      "solution": "URRULUULDD",
+      "solution": "UURUULDDRRDL",
       "relief": [
         "00000000000",
         "01000000000",
@@ -1285,7 +1299,8 @@
         "00000000000",
         "00000000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "09facdd262cdfc70cbc89776ecb7d1fcd81648aab3fcffc4ccb7671681635d4f"
     },
     {
       "map": [
@@ -1293,16 +1308,18 @@
         "..1..#11#",
         "....O#O.B",
         ".@..##11.",
-        "#..####1#"
+        "#..1###1#",
+        "#...#####"
       ],
       "relief": [
         "011100000",
         "111110000",
         "111110002",
         "111100000",
-        "011000000"
+        "011100000",
+        "011100000"
       ],
-      "solution": "UUURDLDRRE",
+      "solution": "RDDRUULURUULDLDRER",
       "teach": false,
       "id": 29,
       "island": 3,
@@ -1316,7 +1333,8 @@
       "hint_en": "One fire block could connect the two clusters beside the ring. Where should the shadow fall?",
       "has_relief": true,
       "legacy_id": 20,
-      "previous_id": 22
+      "previous_id": 22,
+      "prior_layout": "ee12efe9f3f8aa211974b4543fc5b837d393619f7f9ca65eed31b88be671e430"
     },
     {
       "id": 30,
@@ -1340,7 +1358,7 @@
         "11O.1####",
         "#..######"
       ],
-      "solution": "DLDLDRRRRRE",
+      "solution": "DDDLRUULDLDRRRRRE",
       "relief": [
         "000002100",
         "000021000",
@@ -1353,13 +1371,14 @@
       "inside": [
         "#..##",
         ".B..1",
-        "...1.",
+        ".1.1.",
         "#1..#",
         "##.##"
       ],
       "door": "UR",
       "has_relief": true,
-      "teach": false
+      "teach": false,
+      "prior_layout": "0e36c6fe8eefa6df69095387f4dcaeddd456b45037789175f160c1eb4794e8e2"
     },
     {
       "id": 31,
@@ -1378,13 +1397,13 @@
       "map": [
         "#####11##",
         "##..#1#11",
-        "#..O#O111",
+        "#1.O#O111",
         ".....@#.#",
         "....B.###",
         "......###",
         "#...#####"
       ],
-      "solution": "DLQQLDLUUE",
+      "solution": "DLQQLDLUUQQQ",
       "relief": [
         "000000000",
         "001000000",
@@ -1394,24 +1413,27 @@
         "012111000",
         "000000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "eb1ea456c91db5b04b1421f628317346617c4fbaf78496f5f1e52101e541d671"
     },
     {
       "map": [
         "##111#.@.",
         "..##.#.B.",
-        ".O#.1##..",
-        ".=...#O..",
-        "..#..#..#"
+        ".O#.I##..",
+        ".=..I#O..",
+        "..#.1#..#",
+        "##....###"
       ],
       "relief": [
         "000000222",
         "000000222",
         "000000011",
         "000000000",
+        "000000000",
         "000000000"
       ],
-      "solution": "RDLDDLLDRRRRUE",
+      "solution": "RDLDDLLDRRRDDRUE",
       "id": 32,
       "island": 3,
       "name_zh": "净空出口",
@@ -1420,12 +1442,13 @@
       "cue_en": "A water shadow can bridge a gap. Take turns with it at the portal.",
       "nudge_zh": "白猫站在紫环上时，水影能从哪里出来？",
       "nudge_en": "Can the shadow come through while the cat is standing in the ring?",
-      "hint_zh": "把水晶向左推一格。穿环后向左走开，让水影搭桥。过桥把落单的火往上推一格，再转动棋盘。",
-      "hint_en": "Push the crystal one tile left. Warp, then step left so the shadow can form a bridge. Cross, push the lone flame up once and turn the board.",
+      "hint_zh": "穿环后先让开出口。过桥再看，落单的火会沿冰道滑到哪一格？",
+      "hint_en": "Step clear of the exit after passing through the ring. Once across the bridge, where will the lone flame stop after sliding over the ice?",
       "has_relief": true,
       "legacy_id": 22,
       "previous_id": 23,
-      "teach": false
+      "teach": false,
+      "prior_layout": "1e3f81b84cb3514f86f412ea966a1608fb7b8a4b82bab2158dcdfee202997baa"
     },
     {
       "id": 33,
@@ -1446,19 +1469,22 @@
         "##.##..11",
         "#.O.#O.11",
         "..B.#..@.",
-        "....#.1..",
-        "#..##...#"
+        "....#....",
+        "#..##..1#",
+        "#...#...#"
       ],
-      "solution": "DLDLUUURDLDLUE",
+      "solution": "DLDDRUURULLDLUURDLDLUE",
       "relief": [
         "000000220",
         "001000022",
         "000000022",
         "000000000",
         "001000000",
+        "011000000",
         "011000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "368d80faddee4fa87e2a8f66e2d4e7e120f231c4fc5bfca2864885ba129b6f9a"
     },
     {
       "id": 34,
@@ -1474,22 +1500,27 @@
       "hint_en": "Switch shores through the portal and slide the crystal into place. Move the flame aside and leave both rings clear before turning.",
       "previous_id": 28,
       "map": [
-        "##1.###",
-        "#...O1.",
-        "...B#I.",
-        "#1I@O..",
-        "###..1#"
+        "##1.##..",
+        "#...O1..",
+        "...B#I..",
+        "#1I@O...",
+        "#1#..1##",
+        "#11#...#",
+        "#11..###"
       ],
       "solution": "UDRLDLLURRDDRRLDRUQ",
       "relief": [
-        "0000000",
-        "0000000",
-        "0000000",
-        "0300000",
-        "0000000"
+        "00000000",
+        "00000000",
+        "00000000",
+        "03000000",
+        "03000000",
+        "03300200",
+        "03321000"
       ],
       "has_relief": true,
-      "teach": false
+      "teach": false,
+      "prior_layout": "aa618fd892c1c9e10ac212f1cf888f4b7ba3b7ef1554901259086c163ba9d733"
     },
     {
       "id": 35,
@@ -1505,24 +1536,27 @@
       "hint_en": "Clear the landing by the ring and catch the shadow coming through. Move to the coastal ice for the other beacon, then slide toward the ledge.",
       "previous_id": 29,
       "map": [
-        "##..##1##",
-        "#..I1####",
-        ".B...#O##",
-        ".@O.I####",
-        "#I...#1##",
-        "#..1.####"
+        "##..##111",
+        "#..I1##..",
+        ".B...#O..",
+        ".@O.I##.#",
+        "#I...#111",
+        "#..1.##.#",
+        "#..######"
       ],
       "solution": "LURRURDDRDLDLLURRDREUQ",
       "relief": [
-        "000000200",
-        "000010000",
+        "000000222",
+        "000010011",
         "000000000",
-        "000000000",
-        "000000200",
+        "000000010",
+        "000000222",
+        "000000020",
         "000000000"
       ],
       "has_relief": true,
-      "teach": false
+      "teach": false,
+      "prior_layout": "68fabbb7db38ab1d1acb2bd8f9a09a318cfde7550ce27b5fc71bc1ce19133ebe"
     },
     {
       "teach": true,
@@ -1578,7 +1612,8 @@
         "..11...1",
         "#.G.1#11",
         "##@.1#1#",
-        "#....###"
+        "##..1###",
+        "##..1###"
       ],
       "solution": "ULURRRURDLDRR",
       "relief": [
@@ -1587,7 +1622,8 @@
         "21111000",
         "02101000",
         "00101000",
-        "01101000"
+        "00101000",
+        "00101000"
       ],
       "inside": [
         "..#",
@@ -1597,7 +1633,8 @@
       "door": "UR",
       "has_relief": true,
       "teach": false,
-      "light": "window"
+      "light": "window",
+      "prior_layout": "27de9525d094c4bc29d3ec56a3ed4297d17ab37fe0e6587cd27a0857970c48e0"
     },
     {
       "id": 38,
@@ -1618,14 +1655,16 @@
         ".=.####",
         "#@G...#",
         "#..#1##",
-        "#...1##",
+        "##...##",
+        "#..#1##",
         "#....##",
         "###..##"
       ],
-      "solution": "RULLURRDDRLDDRDRUUULL",
+      "solution": "RULLURRDDRLDDDDRRUUUULL",
       "relief": [
         "2222000",
         "1110000",
+        "0000000",
         "0000000",
         "0000000",
         "0000000",
@@ -1639,7 +1678,8 @@
       ],
       "door": "D",
       "has_relief": true,
-      "light": "window"
+      "light": "window",
+      "prior_layout": "a3838632fcfb25fa5b9296aabbf56e838cf39ce2b86d4feebcd2abe7cb40f200"
     },
     {
       "id": 39,
@@ -1657,20 +1697,22 @@
       "previous_id": 47,
       "map": [
         "#..11O#",
-        "#..11.#",
+        "#..11##",
         "#..1###",
         ".@B..##",
-        "..G...#",
+        "##G...#",
         "#....1O",
-        "##11...",
-        "##1#..#"
+        "##11##.",
+        "##11###",
+        "##11###"
       ],
       "solution": "RUUURRRLLULLDRD",
       "relief": [
         "0223320",
-        "0223320",
+        "0223300",
         "0223000",
         "1222200",
+        "0000000",
         "0000000",
         "0000000",
         "0000000",
@@ -1683,7 +1725,8 @@
       ],
       "door": "R",
       "has_relief": true,
-      "light": "window"
+      "light": "window",
+      "prior_layout": "2cb7aea89e3103ea5ca7a7dc37828952bd80386d2d61c4e772fe17cab9c99a21"
     },
     {
       "id": 40,
@@ -1700,18 +1743,20 @@
       "hint_en": "Step right off the ring and cross the bridge into the court. Push the top wall twice to line up the right gate with the ring. Go around to the left of the flame, slide it over the ice and push it out.",
       "previous_id": 39,
       "map": [
-        "#####.B#",
-        "#..##..1",
-        "....#..1",
-        "...O.#O1",
-        "#..=.#.1",
-        "#.G.#...",
-        "####.@.#"
+        "######B#",
+        "##.###.1",
+        "#...##.1",
+        "##.O.#O1",
+        "##.=.#.1",
+        "##G.#...",
+        "####.@.#",
+        "####...#"
       ],
       "solution": "URUURDLDLUUULLLDRRR",
       "relief": [
-        "00000130",
-        "01100000",
+        "00000030",
+        "00100000",
+        "00000000",
         "00000000",
         "00000000",
         "00000000",
@@ -1725,7 +1770,8 @@
       ],
       "door": "R",
       "has_relief": true,
-      "light": "window"
+      "light": "window",
+      "prior_layout": "d5260719dddb22d66235266e975858ef637d0c13ef34a4a8e106038383ff55be"
     },
     {
       "cue_en": "Water from the center can follow flames out through both gates.",
@@ -1746,11 +1792,13 @@
       "legacy_id": 117,
       "light": "window",
       "map": [
-        "#..#####",
-        "#.@B.###",
-        "#...#11#",
-        "#.11.11#",
-        "#G...###"
+        "##.######",
+        "#.@B.####",
+        "#...#####",
+        "#..####..",
+        "#.11.1111",
+        "#G...####",
+        "#..######"
       ],
       "name_en": "Twin Feeds",
       "name_zh": "双向供水",
@@ -1758,14 +1806,17 @@
       "nudge_zh": "让水影落进院心之前，先把火一直排到左右两扇门口。",
       "previous_id": 76,
       "relief": [
-        "02200000",
-        "01222000",
-        "01120000",
-        "00000000",
-        "00000000"
+        "003000000",
+        "023330000",
+        "022200000",
+        "011000000",
+        "000000000",
+        "000000000",
+        "000000000"
       ],
-      "solution": "RDLLDDRRRRDULLDUU",
-      "teach": false
+      "solution": "RDLDLDDRRRRDULLDUU",
+      "teach": false,
+      "prior_layout": "0b63c434c837f04f664be3144529b81df22b7205930f81080b53e1c079fec9c7"
     },
     {
       "cue_en": "The whole court can travel through a ring.",
@@ -1787,13 +1838,14 @@
       "legacy_id": 40,
       "light": "window",
       "map": [
-        "##111##",
-        "#11#1##",
-        "##M.###",
-        "#O..#11",
-        "#####11",
-        "O.G11##",
-        ".@..###"
+        "##111####",
+        "#11#1####",
+        "##M.#####",
+        "#O..##11#",
+        "######111",
+        "O.G######",
+        ".@.11####",
+        "####1####"
       ],
       "name_en": "Pod Transfer",
       "name_zh": "整舱迁移",
@@ -1801,16 +1853,18 @@
       "nudge_zh": "整座金院也能穿过紫环。倒影碰到对岸的火时，水晶能接住几个方向的火影？",
       "previous_id": 44,
       "relief": [
-        "0033300",
-        "0000300",
-        "0000000",
-        "0000022",
-        "0000022",
-        "0002200",
-        "0000000"
+        "003330000",
+        "000030000",
+        "000000000",
+        "000000330",
+        "000000333",
+        "000000000",
+        "000330000",
+        "000030000"
       ],
       "solution": "RUUULULLRURRDLDREE",
-      "teach": false
+      "teach": false,
+      "prior_layout": "471312ee6612b0840db2303935e1d0cdd7ca531a9bbbf21ab06922125ee10465"
     },
     {
       "cue_en": "Deal with the near shore before crossing.",
@@ -1830,12 +1884,13 @@
       "legacy_id": 104,
       "light": "window",
       "map": [
-        "#.1.11#",
-        "#.O#11#",
-        "#######",
-        "#..11##",
-        "OG@111#",
-        "##.#11#"
+        "#.1..11##",
+        "#.O##11#1",
+        "#.###1111",
+        "#########",
+        "#..11####",
+        "OG@111###",
+        "##.#11###"
       ],
       "name_en": "District Relay",
       "name_zh": "跨区中继",
@@ -1843,15 +1898,17 @@
       "nudge_zh": "整座金院可以穿环。出发前，哪团火得先熄灭？",
       "previous_id": 48,
       "relief": [
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0001110",
-        "0010110"
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000111000",
+        "001011000"
       ],
-      "solution": "LURLLEUDRDDUULLLLURRRR",
-      "teach": false
+      "solution": "LURLLEUDRDDUULLLLURRRRR",
+      "teach": false,
+      "prior_layout": "093ec5becb4c8816a15f8031cb1a0f9a2899962dc23cee58419af9c8d565ae35"
     },
     {
       "cue_en": "Unload the crystal before sending the fire across the ice.",
@@ -1871,14 +1928,15 @@
       "legacy_id": 105,
       "light": "window",
       "map": [
-        "#...###",
-        "#.@...#",
-        "#.G##1#",
-        "...111#",
-        "I###1O#",
-        "I#11.##",
-        "1#11###",
-        "...O###"
+        "#...####",
+        "#.@...##",
+        "#.G##1##",
+        "...11111",
+        "I###1O#1",
+        "I#11.###",
+        "I#11####",
+        "1#11####",
+        "...O####"
       ],
       "name_en": "Night Circuit",
       "name_zh": "环城夜班",
@@ -1886,17 +1944,19 @@
       "nudge_zh": "光要越过两格，水晶该从哪道门离开？",
       "previous_id": 49,
       "relief": [
-        "0222000",
-        "0222220",
-        "0220030",
-        "0023330",
-        "0000320",
-        "1000200",
-        "2000000",
-        "2222000"
+        "02220000",
+        "02222200",
+        "02200300",
+        "00233333",
+        "00003203",
+        "10002000",
+        "10000000",
+        "20000000",
+        "22220000"
       ],
       "solution": "DRRDLULDDUUURRREDDDLLLU",
-      "teach": false
+      "teach": false,
+      "prior_layout": "b66d182c242a1a04b615f2fa77bb8a89573d948321b7bd8a9c7c750ace3aaae4"
     },
     {
       "teach": true,
@@ -1908,8 +1968,8 @@
       "cue_en": "After a turn, which tile still holds water?",
       "nudge_zh": "转动棋盘只保留水影在空地上的第一个落点，直到水晶移动。",
       "nudge_en": "Turns keep only the first water shadow on open ground until the crystal moves.",
-      "hint_zh": "把水晶横推一格，让水影落在高火旁。转动棋盘，让火影碰到留在原地的那一滴水。",
-      "hint_en": "Shift the crystal one tile across. Land its shadow beside the high flame, then turn so the fire shadow touches the drop you left behind.",
+      "hint_zh": "先让高处的火影碰到留下的水滴。另一岸的火还需要这滴水吗？",
+      "hint_en": "Let the high flame cast its shadow onto the drop you left behind. Does the other bank still need that drop?",
       "legacy_id": 41,
       "previous_id": 50,
       "map": [
@@ -1917,20 +1977,27 @@
         "#.....#",
         "#.B@..#",
         "#.....#",
-        "#...1.#",
+        "....1.#",
+        "#.....#",
+        "#111..#",
+        "#....##",
         "##...##"
       ],
-      "solution": "ULLDRE",
+      "solution": "ULLDRUREDE",
       "relief": [
         "0000000",
         "0222000",
         "0222100",
         "0110000",
         "0000100",
+        "0000000",
+        "0333000",
+        "0000000",
         "0000000"
       ],
       "has_relief": true,
-      "light": "memory"
+      "light": "memory",
+      "prior_layout": "5e9ff341fc329afe92f19a09997bcf8602845c26d08e6a2b10b248582094294c"
     },
     {
       "teach": false,
@@ -1947,15 +2014,16 @@
       "legacy_id": 44,
       "previous_id": 52,
       "map": [
-        "###...##",
-        "##..@..#",
-        "##B#=###",
+        "#.......",
+        "#...@...",
+        "..B#=###",
         "####...#",
-        "##..I1..",
-        "##.1##..",
-        "###1####"
+        "##..I...",
+        "##.1##I.",
+        "#..1#.1.",
+        "#..##..."
       ],
-      "solution": "QDDRRDLQQ",
+      "solution": "QDDRRDRDDDLUURULLQQ",
       "relief": [
         "00000000",
         "00000000",
@@ -1963,10 +2031,12 @@
         "00001110",
         "00011111",
         "00010011",
-        "00010000"
+        "00010111",
+        "00000111"
       ],
       "has_relief": true,
-      "light": "memory"
+      "light": "memory",
+      "prior_layout": "3ce63f2cc86248dabf830be67bfc4b566fe7591769d096ec7afcd395cd8d7f74"
     },
     {
       "id": 47,
@@ -1979,28 +2049,33 @@
       "cue_en": "The flame is gone. The afterimage remains.",
       "nudge_zh": "哪一块石板，能先后接住两道火影？",
       "nudge_en": "Where could two fire shadows land on different turns?",
-      "hint_zh": "在两座火台交会处留一滴水。别推水晶，继续转动，等两座火台都熄灭再出发。",
-      "hint_en": "Keep the crystal still after catching the first shadow. Turn again to catch the second in the same pool, then move on.",
+      "hint_zh": "先看水影落在哪里。转动棋盘之前，能把低处的火推到水晶旁边吗？",
+      "hint_en": "Notice where the water shadow lands. Before turning, can you bring the lower flame up beside the crystal?",
       "previous_id": 55,
       "map": [
         "##1...##",
-        "##..IB.#",
-        "##...@.#",
-        "#1.....#",
-        "##....##",
-        "###1####"
+        "#...IB.#",
+        "#....@.#",
+        ".1.....#",
+        "#.....##",
+        "#.11#..#",
+        ".......#",
+        "##...###"
       ],
-      "solution": "RULLQQL",
+      "solution": "RULDDDDDLLLUUUUQQQ",
       "relief": [
         "00000000",
-        "00022220",
+        "01022220",
         "00001110",
         "02000000",
         "00000000",
-        "00020000"
+        "00020000",
+        "00000000",
+        "00000000"
       ],
       "has_relief": true,
-      "light": "memory"
+      "light": "memory",
+      "prior_layout": "a588d313f1ed6ca23b4a232e13b6cd0014875f2ae65e5d0088eb770f9c842ea2"
     },
     {
       "teach": true,
@@ -2012,20 +2087,21 @@
       "cue_en": "The drop copies your last step. Turns don’t count.",
       "nudge_zh": "隔岸的火交给水滴。眼前的高火又该由谁来接？",
       "nudge_en": "Let the drop reach the far shore. Who catches the near shadow?",
-      "hint_zh": "先推水晶，借走位让水滴经过远岸的火。把水晶留在高火的影距内，最后转向。",
-      "hint_en": "Guide the drop past the far fires as you move the crystal. Keep the crystal within reach of the high flame and turn.",
+      "hint_zh": "接住高处的火影后，再看看远岸。白猫走哪一步，水滴才会碰到最后的火？",
+      "hint_en": "After catching the high flame’s shadow, look across the water. Which step will bring the drop to the last flame?",
       "legacy_id": 42,
       "previous_id": 51,
       "map": [
+        "##.##1...",
+        "#1..#..11",
+        "....#....",
+        "#B..#....",
+        ".@.1#T...",
+        "#1.###...",
         "##.###..#",
-        "#1..##.11",
-        "....##..#",
-        "#B..#...#",
-        ".@.1#T..#",
-        "#1.###.##",
-        "##.######"
+        "######..."
       ],
-      "solution": "URUURLLDDE",
+      "solution": "URUURLLDDRDELDUUUUR",
       "relief": [
         "000000000",
         "000000000",
@@ -2033,9 +2109,11 @@
         "000000000",
         "000200000",
         "000000000",
+        "000000000",
         "000000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "a7fc9972e6dcf4c1cedacd6f5ba7c21dfd1b81fbadaf1e03daba26b7049c4923"
     },
     {
       "teach": false,
@@ -2052,25 +2130,26 @@
       "legacy_id": 46,
       "previous_id": 53,
       "map": [
-        "##B###1.#",
-        "#####..O#",
-        "#..###1.#",
-        "##1######",
-        "#..#..T.#",
-        "..@.#O.1.",
-        "#..###..#"
+        "##B##.1.#1",
+        "#####..O..",
+        "#..##.1..#",
+        "##1#######",
+        "#..#..T...",
+        "..@.#O.1..",
+        "#..##....."
       ],
-      "solution": "UDRLLRRLDUUU",
+      "solution": "UDRLLURLDDURLLRLRRUU",
       "relief": [
-        "002000000",
-        "000000000",
-        "000000000",
-        "000000000",
-        "000000000",
-        "000000000",
-        "000000000"
+        "0020000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "68113a7e88ea5ce0ef16a48dafe752dd0f93dfec921f991cf434b3ca414c0656"
     },
     {
       "teach": false,
@@ -2087,12 +2166,12 @@
       "legacy_id": 48,
       "previous_id": 54,
       "map": [
-        "...####11#",
+        "...####111",
         "11I..##111",
         "....O#O111",
-        "..B..##11#",
-        ".@..###1##",
-        "#..#######"
+        "..B..##111",
+        ".@..##1111",
+        "#..###11##"
       ],
       "solution": "RRULDLULUQQREQ",
       "relief": [
@@ -2100,11 +2179,12 @@
         "1121100000",
         "2220000000",
         "2222100000",
-        "2222000200",
-        "0220000000"
+        "2222002200",
+        "0220002200"
       ],
       "has_relief": true,
-      "light": "memory"
+      "light": "memory",
+      "prior_layout": "6867c94d662ad7cbdcafcdaca63839fd490c99c15b45af7a2129bcf3443cb413"
     },
     {
       "id": 51,
@@ -2117,30 +2197,33 @@
       "cue_en": "Three ledges can share a single drop.",
       "nudge_zh": "找出三道火影在不同朝向下都能抵达的格子。",
       "nudge_en": "Which tile can all three shadows reach at different angles?",
-      "hint_zh": "沿高台把水晶推到三座火台的中线上。把影子留在它们之间，依次接三次火影，再去处理余火。",
-      "hint_en": "Move along the high ledge until the shadow sits between the three flames. Catch each in turn, then take the crystal to the last fire.",
+      "hint_zh": "先把右边低处的火推上去。水影留在哪一格，才能先后接住三道火影？",
+      "hint_en": "Push the low flame on the right upward first. Where can a single trace of water catch three fire shadows in turn?",
       "previous_id": 57,
       "map": [
-        "###..1##",
-        "#......#",
-        "#.B....#",
-        "#...@..#",
-        "#1....1#",
-        "#..#..##",
-        "####1###"
+        "###...###",
+        "#......##",
+        "..B....##",
+        "#...@....",
+        "#1....1..",
+        "#..#..1..",
+        "#...1...#",
+        "###11####"
       ],
-      "solution": "LLLURRQQQRLLDRRRU",
+      "solution": "RRRDDLDLUUULLLLURRQQQ",
       "relief": [
-        "00000000",
-        "02222000",
-        "02222000",
-        "01100000",
-        "03000020",
-        "00000000",
-        "00002000"
+        "000000000",
+        "022220000",
+        "122220000",
+        "011000000",
+        "030000200",
+        "000000000",
+        "000020000",
+        "000220000"
       ],
       "has_relief": true,
-      "light": "memory"
+      "light": "memory",
+      "prior_layout": "46bfebea51f3866253a6687886333de9a22aa4f85d11639988edd0f59f02521e"
     },
     {
       "id": 52,
@@ -2153,19 +2236,20 @@
       "cue_en": "The drop cannot climb, but a flame can slide down the ice.",
       "nudge_zh": "水滴够不到的火，能不能送到它身边？",
       "nudge_en": "Can you bring the out-of-reach flame to the drop?",
-      "hint_zh": "先借水影熄灭低处的火，再把高处的火沿冰道送到对岸。引水滴依次走过南岸、冰道尽头和北岸。",
-      "hint_en": "Quench the low fires with the crystal’s shadow. Slide the high flame onto the far shore, then guide the drop from the south past the ice to the north.",
+      "hint_zh": "水滴经过南岸后，能把冰道上的火送到它下一步要去的地方吗？",
+      "hint_en": "Once the drop passes the south bank, can you slide the flame to the spot the drop will reach next?",
       "previous_id": 58,
       "map": [
-        "#.#####11",
-        "#..####.#",
+        "#.###1.11",
+        "#..####..",
         "#..1II..#",
         "#..###.##",
-        ".@B.1#..#",
+        ".@B.1#...",
         "###11##T.",
-        "#######11"
+        "#1111##11",
+        "#####...."
       ],
-      "solution": "RUURLDUULDDUURDULUD",
+      "solution": "RRDULULUURDRRRRDDUULLR",
       "relief": [
         "020000000",
         "022000000",
@@ -2173,9 +2257,11 @@
         "011000000",
         "111100000",
         "000000000",
+        "000000000",
         "000000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "644c99fabf3abde29871cb51016a73f8efd87e1874984c37f9d7b5150aba1725"
     },
     {
       "id": 53,
@@ -2192,29 +2278,29 @@
       "hint_en": "Follow the crystal out of the court. Once the drop reaches the northern fires, turn twice to catch the eastern flames with the new shadow and the one left behind.",
       "previous_id": 59,
       "map": [
-        "#T..11",
-        "######",
-        "11O#11",
-        "11##11",
-        "####1#",
-        "#...##",
-        "11...#",
-        "1#G@.#",
-        "##.111",
-        "##.O11"
+        "...T..1",
+        "1######",
+        "11O#111",
+        "11##111",
+        "####1##",
+        "#...###",
+        "11...##",
+        "1#G@.##",
+        "##.1111",
+        "##.O111"
       ],
-      "solution": "LLUUDRRULLDRRDDDDURRQQ",
+      "solution": "LLUUDRRULLDLDURRRDDDDURRRUQQ",
       "relief": [
-        "000000",
-        "000000",
-        "222000",
-        "220000",
-        "000020",
-        "011100",
-        "111120",
-        "101120",
-        "001111",
-        "000011"
+        "0000000",
+        "0000000",
+        "2220000",
+        "2200000",
+        "0000200",
+        "0111000",
+        "1111200",
+        "1011200",
+        "0011111",
+        "0000111"
       ],
       "inside": [
         "#.#",
@@ -2224,7 +2310,8 @@
       "door": "LR",
       "drive": true,
       "has_relief": true,
-      "light": "memory"
+      "light": "memory",
+      "prior_layout": "c7056a2c64796920faeb20579ffdb56350542b6e6484df73d377013b33c1b4f7"
     },
     {
       "teach": true,
@@ -2241,13 +2328,14 @@
       "legacy_id": 49,
       "previous_id": 60,
       "map": [
+        "#......",
+        "#....1.",
         "##.....",
-        "##...1.",
-        "###....",
         "###B.=.",
         "...####",
         "...=###",
         ".@.####",
+        "...####",
         "...####"
       ],
       "solution": "URRQURULLQ",
@@ -2259,10 +2347,12 @@
         "0000000",
         "0000000",
         "0000000",
+        "0000000",
         "0000000"
       ],
       "has_relief": true,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "2c0199130d23d826263e4bf22f239f3db9e63260e4d3403dd1940ab51b4b289a"
     },
     {
       "teach": false,
@@ -2274,29 +2364,36 @@
       "cue_en": "Can you line up both docks by moving the crystal?",
       "nudge_zh": "桥的两端要和水晶排成直角。",
       "nudge_en": "The two docks form a right angle at the crystal.",
-      "hint_zh": "把水晶向左推一格，回到下方登船，逆时针转一次。上岸后绕到水晶背后，把它推下台阶接住火影。",
-      "hint_en": "Push the crystal one tile left. Go down to the dock, step aboard and turn counterclockwise once. Climb behind the crystal and push it off the ledge into the fire shadow.",
+      "hint_zh": "先把上方的火推到水晶旁。路空出来后，水晶向哪边移才能让桥接上码头？",
+      "hint_en": "Push the upper flame beside the crystal. Once the path clears, which way should the crystal move to connect the bridge to the dock?",
       "legacy_id": 50,
       "previous_id": 61,
       "map": [
-        ".1.#...",
-        ".11#.@.",
-        "=#.B...",
-        "##.#.11",
-        "##=..1#",
-        "###...#"
+        "...##..#",
+        ".1.#....",
+        ".11#1@..",
+        "=#.B....",
+        "##.#.11.",
+        "##=..1#.",
+        "###...#.",
+        "####....",
+        "####...#"
       ],
-      "solution": "DLLRDDLLEURRD",
+      "solution": "ULDDLRDDLLEURRD",
       "relief": [
-        "1220211",
-        "1220211",
-        "0022221",
-        "0000133",
-        "0000030",
-        "0000000"
+        "12200110",
+        "12202111",
+        "12202111",
+        "00222211",
+        "00001333",
+        "00000303",
+        "00000000",
+        "00000000",
+        "00000000"
       ],
       "has_relief": true,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "a5cebebb43d6792d7b7bb44306e1feb9e103f1201a2a90ec94dea93bebd50b87"
     },
     {
       "teach": false,
@@ -2308,35 +2405,36 @@
       "cue_en": "You can push from the bridge. Who should take the ring first?",
       "nudge_zh": "火堵住出口后，白猫就过不去了。",
       "nudge_en": "Once a flame blocks the exit, the cat can’t get through.",
-      "hint_zh": "乘桥到冰道口，把火推上冰。白猫先穿环，推中间的火接上角落那团。原路穿环回来，再把冰道尽头的火推进环，转动棋盘。",
-      "hint_en": "Ride to the ice and push the flame onto it. Take the ring and push the middle flame toward the corner. Come back through the ring, push the first flame into it, then turn.",
+      "hint_zh": "登桥前，先把岸边的火推到水影上。到了对岸，谁该先穿过紫环？",
+      "hint_en": "Before boarding, push the flame on your bank into the water shadow. On the far bank, who should go through the ring first?",
       "legacy_id": 53,
       "previous_id": 62,
       "map": [
-        "..O#O11",
-        ".I.#.1.",
-        ".1.#..1",
-        "#=##B##",
-        "#######",
-        "#####..",
-        "####=@.",
-        "####...",
-        "####..."
+        "..O#O111",
+        ".I.#.1..",
+        ".1.#..1.",
+        ".=.#B###",
+        "########",
+        "####.1..",
+        "####=@.#",
+        "####....",
+        "####...."
       ],
-      "solution": "LEUURUDRLUDLLURE",
+      "solution": "RULDLEUURUDRLUDLLURE",
       "relief": [
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000300",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000"
+        "00000000",
+        "00000000",
+        "00000000",
+        "00003000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000"
       ],
       "has_relief": true,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "f5d668cac5013128833945b91f7481332ff2c3c18f6437263bd8ba0cce949ebb"
     },
     {
       "id": 57,
@@ -2349,32 +2447,33 @@
       "cue_en": "The cat and the water shadow can use the same rings.",
       "nudge_zh": "水影会从出口再走一格。",
       "nudge_en": "The shadow lands one space beyond the exit.",
-      "hint_zh": "乘桥穿环后，走外侧小路，把路旁两团火依次推向环口一格。再转动棋盘，让水影穿环落在出口旁。",
-      "hint_en": "Ride across and take the ring. Follow the outer path and push each of the two flames one tile toward the exit. Turn to send the water shadow through the ring.",
+      "hint_zh": "先把上方的火绕个弯，和中间的火排成一行。怎样才能一起推向环口？",
+      "hint_en": "Bring the top flame around the corner to line it up with the middle one. How can you push both toward the ring?",
       "previous_id": 65,
       "map": [
-        "...####",
-        ".@.####",
-        "...##..",
-        "#=#B#O.",
-        "######.",
-        "###=.1.",
-        "###O.1.",
-        "####11."
+        "....#####",
+        ".@..#####",
+        "...##....",
+        "#=#B#O...",
+        "######...",
+        "###=#.1..",
+        "###O..1..",
+        "####..1.."
       ],
-      "solution": "DEDQDRDDLRDLQ",
+      "solution": "DEDQDUDRRURURDRDLLRDLQ",
       "relief": [
-        "0000000",
-        "0000000",
-        "0000000",
-        "0002000",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000"
+        "000000000",
+        "000000000",
+        "000000000",
+        "000200000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000"
       ],
       "has_relief": true,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "ccf184c51466b660b2199c14f8ac0d06c40c45c055d2342caa4b12e53753b11e"
     },
     {
       "teach": false,
@@ -2386,35 +2485,36 @@
       "cue_en": "The flame takes the ring. The cat has another way across.",
       "nudge_zh": "把火送走后，回到下船的地方。",
       "nudge_en": "After sending the flame through, go back to the dock.",
-      "hint_zh": "先去只有一团火的岸边，把火推进紫环。回到桥上，连转两次抵达另一岸。把相邻的两团火一起推一格，再借水影灭火。",
-      "hint_en": "Sail to the lone flame and push it through the ring. Get back on the bridge and turn twice. Push both flames together, then turn to douse them.",
+      "hint_zh": "把一团火送进紫环后，乘桥去另一岸。推走并排的火时，白猫会从哪里出来？",
+      "hint_en": "Send a flame through the ring, then ride to the other bank. Where will the cat emerge when you push the pair of flames?",
       "legacy_id": 55,
       "previous_id": 63,
       "map": [
-        "##111##",
-        ".O1.#O.",
-        "..###1.",
-        "#=#B#=#",
-        "#######",
-        "...=###",
-        "...####",
-        ".@.####",
-        "...####"
+        "..11111.",
+        ".O1.#O..",
+        "..###1.1",
+        ".=#B#=..",
+        "########",
+        "...=####",
+        ".....###",
+        ".@....##",
+        "......##"
       ],
-      "solution": "UURRQUDEEULURE",
+      "solution": "UURRQUDEEULURRDDRUUE",
       "relief": [
-        "0000000",
-        "0000000",
-        "0000000",
-        "0002000",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000"
+        "00000000",
+        "00000000",
+        "00000000",
+        "00020000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000"
       ],
       "has_relief": true,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "dfb331161f228cdc1162c55e18993a9614c55459eab5892a9bbe41ec31a91d87"
     },
     {
       "id": 59,
@@ -2427,34 +2527,35 @@
       "cue_en": "Stay aboard at the first stop.",
       "nudge_zh": "还记得第一站旁边的火影吗？",
       "nudge_en": "Remember the fire shadow beside the first stop?",
-      "hint_zh": "站在桥上连转两次。绕到岸边那团火的背后，把它推到水晶旁。沿原方向把水晶推下高台，再转半圈，让火影落到水晶上。",
-      "hint_en": "Turn twice on the bridge. Circle behind the lone flame and push it next to the crystal. Keep going to push the crystal off the ledge. Turn halfway around to catch the fire shadow.",
+      "hint_zh": "先把两团火依次送到水晶旁的同一格。路空出来后，再想想水晶该往哪儿落。",
+      "hint_en": "Bring both flames to the same tile beside the crystal, one at a time. Once the way is clear, where should the crystal drop?",
       "previous_id": 67,
       "map": [
-        "...##1#",
-        "...=11.",
-        "..##..#",
-        ".1.B.=#",
-        ".######",
-        "###=...",
-        "####...",
-        "####.@.",
-        "####..."
+        "...##1..",
+        "...=11..",
+        ".1##....",
+        ".1.B.=##",
+        "...#####",
+        "..#=....",
+        ".###....",
+        "####.@..",
+        "####...."
       ],
-      "solution": "UULLQQLLDLDRRRQQ",
+      "solution": "UULLQQLLLDDRLUURDLDRRRQQ",
       "relief": [
-        "1120020",
-        "2210221",
-        "2200000",
-        "2222000",
-        "1000000",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000"
+        "11200221",
+        "22102211",
+        "22000000",
+        "22220000",
+        "10000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000"
       ],
       "has_relief": true,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "eb1249e0841d43aa390e0c4a75141f3327ceeecacfeb413088266a255bb9cabe"
     },
     {
       "id": 60,
@@ -2466,31 +2567,34 @@
       "cue_en": "Block the exit with a flame and the ring becomes a path.",
       "nudge_zh": "想让环口重新通行，先推开那团火。",
       "nudge_en": "Push the flame off the exit to reopen the rings.",
-      "hint_zh": "从桥上把火沿冰道送进紫环。踩着被堵的环口绕到另一端，把火推开。再穿环追上它，把整排火推到水影的落点。",
-      "hint_en": "Launch the flame across the ice from the bridge. Walk over the blocked ring and around to the other end. Push the flame clear, follow it through the ring and shift the row into the shadow.",
+      "hint_zh": "从桥上把火推上冰道。清开环口后，怎样才能让上下两排火连起来？",
+      "hint_en": "Push the flame onto the ice from the bridge. After clearing the ring, how can you link the two rows of flames?",
       "previous_id": 68,
       "map": [
-        "######...",
-        "#####=.@.",
-        "######...",
-        "OI1=#B###",
-        ".#..#####",
-        "..O.1.###",
-        "###..11##"
+        "#####.....",
+        "#####=.@..",
+        ".#####....",
+        "OI1=#B####",
+        ".#..##..#.",
+        "..O.1.....",
+        "###..11.1.",
+        "###......."
       ],
-      "solution": "LQQLQLLLDDRRRLRQ",
+      "solution": "LQQLQLLLDDRRUDRRDRQ",
       "relief": [
-        "000000000",
-        "000000000",
-        "000000000",
-        "000002000",
-        "000000000",
-        "000000000",
-        "000000000"
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000020000",
+        "0000000000",
+        "0000000000",
+        "0000000000",
+        "0000000000"
       ],
       "has_relief": true,
       "teach": false,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "6c212a0ecc85bcbc87a77aed60df1af274331934dc3d050a73c47b8c5170063f"
     },
     {
       "id": 61,
@@ -2502,33 +2606,36 @@
       "cue_en": "Bring the gold bridge to your shore, then ride to the rings.",
       "nudge_zh": "别急着分开火块。先把两团火一起推出一步。",
       "nudge_en": "Keep the flames together for the first push.",
-      "hint_zh": "乘桥两次，向前推整列火块。借环绕到侧面，先推近处的火，再借环回来推另一团，让两团火相连。",
-      "hint_en": "Ride twice and push the row one step. Use the rings to reach the side. Push the nearer flame, then loop back to bring the other alongside.",
+      "hint_zh": "推开并排的火后，让另一团火穿环。白猫从哪一侧才能把两团火一起推走？",
+      "hint_en": "After pushing the pair, send another flame through the ring. Which side lets the cat push two flames together again?",
       "previous_id": 69,
       "map": [
-        "###....",
-        "###..1O",
-        "####.1O",
-        ".=#B#=#",
-        "..#####",
-        "..#=###",
-        ".@.####",
-        "...####"
+        "..#......",
+        "..#..1O..",
+        "..##.1O1.",
+        ".=#B#=#..",
+        "..#######",
+        "..#=#####",
+        ".@.######",
+        "....#####",
+        "....#####"
       ],
-      "solution": "UUEUQQURLLRDRULLQ",
+      "solution": "UUEUQQURULRRRDDLULRLLQ",
       "relief": [
-        "0000000",
-        "0000000",
-        "0000000",
-        "0002000",
-        "0000000",
-        "0000000",
-        "0000000",
-        "0000000"
+        "000000000",
+        "000000000",
+        "000000000",
+        "000200000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000"
       ],
       "has_relief": true,
       "teach": false,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "53013b9dfe5d209dbd5e7054fa9bdc7d985a97485e9ff58e26d27711f5dd6d2c"
     },
     {
       "id": 62,
@@ -2541,29 +2648,35 @@
       "cue_en": "Align the fires on the far shore before reclaiming the bridge.",
       "nudge_zh": "推开桥头的火之后，白猫能从哪边绕回来？",
       "nudge_en": "Once the first flame slides away, how can the cat get behind it again?",
-      "hint_zh": "从桥上把火推上冰。绕到它的另一侧，让两团火在高台旁会合。最后收桥，一次浇灭整排。",
-      "hint_en": "Push the flame onto the ice from the bridge. Circle around and join the flames beside the ledge. Reclaim the bridge to clear the row.",
+      "hint_zh": "先把桥头的火推开。等对岸的火都连起来了，再看第一团火还缺哪一道水影。",
+      "hint_en": "Move the flame at the bridgehead aside. Once the far flames form a chain, which way must the water shadow turn to reach that first flame?",
       "previous_id": 79,
       "map": [
-        "##.....#",
-        "##....1.",
-        "##...I..",
-        "####.1.#",
-        "...B#=##",
-        ".@.#...#",
-        "...=...#"
+        "##...1..#",
+        "##....1..",
+        "##...I...",
+        "####.1.##",
+        "#.#B#=###",
+        "#1##...##",
+        "...=.....",
+        ".@.##...#",
+        "..###...#"
       ],
-      "solution": "RDRRURQUUURRULLULDULDQ",
+      "solution": "UUDRRRURQUUURRULLRULLDRDLQQ",
       "relief": [
-        "00000000",
-        "00000000",
-        "00000000",
-        "00000000",
-        "00020000",
-        "00000000",
-        "00000000"
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000200000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "49dbf134d3555eabe2daa76826ad024255601b84ab2664f6dcea81ff8d3e9d7c",
+      "prior_approach": "UU"
     },
     {
       "teach": true,
@@ -2580,38 +2693,49 @@
       "legacy_id": 65,
       "previous_id": 80,
       "map": [
-        "...#1111#",
-        "..!1...1#",
-        ".@..B..##",
-        "...1...##",
-        "#.##...##"
+        "...#11111",
+        "..!1...11",
+        ".@..B..11",
+        "...1...1#",
+        "..##...##",
+        "..##..###",
+        "#..######"
       ],
       "solution": "UURDLDRRRDRUE",
       "relief": [
         "000000000",
+        "000010022",
+        "000010022",
         "000010020",
-        "000010000",
-        "000010000",
+        "000000000",
+        "000000000",
         "000000000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "0c71670d2e9651fc0f8120fb74fb7e41098ee8f347b95068ead48069e4dd85ac"
     },
     {
       "map": [
+        "#####111",
         "#..##111",
         "...B#...",
         "....#.1.",
         ".!1=....",
         ".@##..##",
-        "...#..##"
+        "...#..##",
+        "#..#..##",
+        "#.##.###"
       ],
       "relief": [
+        "00000000",
         "00000000",
         "00030000",
         "00010000",
         "00000000",
         "00000000",
-        "00000000"
+        "00000000",
+        "01101100",
+        "01001000"
       ],
       "solution": "ULURRRDRRRURULQ",
       "teach": false,
@@ -2627,26 +2751,31 @@
       "hint_en": "Push the bomb up once. From the left, push it right into the low step. The blast diagonally below the crystal clears the bridge entrance. Cross, push the flame up once and left once, then turn clockwise.",
       "has_relief": true,
       "legacy_id": 67,
-      "previous_id": 81
+      "previous_id": 81,
+      "prior_layout": "9b7bcda677d5dbe34504cd37d4dfc8a56383b9cf26299ed6d7796803c63a3e9e"
     },
     {
       "map": [
-        "#######11",
-        "##.##1##1",
-        "#.O.O.B.1",
+        "######111",
+        "##.####11",
+        "#...#1##1",
+        "..O.O.B.1",
         "...!.1##1",
-        ".@....###",
-        "#....####"
+        ".@....#11",
+        ".....##11",
+        "...######"
       ],
       "relief": [
-        "000000011",
-        "001000001",
-        "000001001",
+        "000000221",
+        "001000021",
+        "011100001",
+        "100001001",
         "000000001",
-        "000100000",
+        "000100021",
+        "000000022",
         "000000000"
       ],
-      "solution": "UURDLDLUURRUDRRE",
+      "solution": "UURDLDLUURRUDRREE",
       "teach": false,
       "id": 65,
       "island": 7,
@@ -2656,28 +2785,35 @@
       "cue_en": "Who can switch sides?",
       "nudge_zh": "台阶上下各有一团火。哪一格能同时炸到它们？",
       "nudge_en": "There is a flame on either side of the step. Where can the bomb reach both?",
-      "hint_zh": "先穿左环，把炸弹左推一格，再从下方推入左环。跟到环上，向右推到炸弹在右环引爆。再次穿环，右推水晶一格，逆时针转一次。",
-      "hint_en": "Take the left portal, push the bomb left once, then push it into the left portal from below. Step onto that ring and push right until the bomb explodes on the other ring. Cross again, push the crystal right once and turn counterclockwise.",
+      "hint_zh": "让炸弹在另一只紫环上引爆。水晶停在哪一格，能接住三个方向的火影？",
+      "hint_en": "Detonate the bomb on the other ring. Where can the crystal catch fire shadows from three directions without moving?",
       "has_relief": true,
       "legacy_id": 69,
-      "previous_id": 82
+      "previous_id": 82,
+      "prior_layout": "fa3daac012f94ec0af6dfb871333aa1cf910283d905fb72d08420079ddcab48f"
     },
     {
       "map": [
-        "#.@.##11#",
-        "#.!.O##11",
-        ".III.##O1",
+        "#.....#1#",
+        "..!.@#111",
+        "....O##11",
+        ".III.#1O1",
         "#1.B=###1",
-        "###..####"
+        "###..##11",
+        "###...#11",
+        "###...###"
       ],
       "relief": [
         "000000000",
         "000000000",
+        "000000000",
         "000020000",
         "032200000",
-        "000100000"
+        "000100000",
+        "000000000",
+        "000000000"
       ],
-      "solution": "LDRURDDRQDDLUULUR",
+      "solution": "ULLDLDRURDDRQDDLUULUR",
       "id": 66,
       "island": 7,
       "name_zh": "冰轨引信",
@@ -2691,26 +2827,32 @@
       "nudge_en": "Besides the crystal, which step by the gap needs to drop?",
       "hint_zh": "沿右侧冰轨引爆炸弹。走到断口上方，转动棋盘让火影碰到水晶，同时搭桥。过桥后把水晶推回冰轨，再送进紫环。",
       "hint_en": "Send the bomb down the right lane. Stand above the gap and turn the board so the fire shadow hits the crystal as the bridge forms. Cross, push the crystal back up the ice and send it into the ring.",
-      "previous_id": 85
+      "previous_id": 85,
+      "prior_layout": "db7daa3ac7f06b970b9471573fd9291ac0e7b5e85f636b754bc513b0fc0db1df",
+      "prior_approach": "ULLD"
     },
     {
       "map": [
-        "#..#1##",
-        "..!I...",
-        "#.#...@",
-        ".I.1#I.",
-        ".IB...#",
-        "##.1.##"
+        "111#######",
+        "1##..11###",
+        "1#..!I...#",
+        "1##.#...@.",
+        "1#.I.1#I..",
+        "1#.IB...#.",
+        "1###.1.#.#",
+        "11###11..#"
       ],
       "relief": [
-        "0000000",
-        "0000100",
-        "0002100",
-        "0002000",
-        "0000000",
-        "0001000"
+        "2220000000",
+        "2000000000",
+        "2000001000",
+        "2000021000",
+        "2000020000",
+        "2000000001",
+        "2000010000",
+        "2200011110"
       ],
-      "solution": "LLLQQDURRDDLLLULUUR",
+      "solution": "LLLQQDURRDDLLLULUURE",
       "id": 67,
       "island": 7,
       "name_zh": "限量火药",
@@ -2722,9 +2864,10 @@
       "cue_en": "Save the bomb for the wall",
       "nudge_zh": "哪一块火能自己掉到低处，哪一块只能靠爆炸碰到？",
       "nudge_en": "Which flame can drop to the low ground, and which one needs the blast?",
-      "hint_zh": "先让矮台上的火影落在水晶旁，再把高台上的火推到那一格。墙边的火留给炸弹。",
-      "hint_en": "Cast the lower flame’s shadow beside the crystal. Push the higher flame onto that tile. Save the bomb for the flame by the wall.",
-      "previous_id": 86
+      "hint_zh": "把炸弹留给墙边的火。水晶滑到冰道尽头后，哪一侧的火影能落在它身上？",
+      "hint_en": "Save the bomb for the flames by the wall. Once the crystal reaches the end of the ice, which side can cast a fire shadow onto it?",
+      "previous_id": 86,
+      "prior_layout": "351505a65e54c9c0b133e25548d80f1bd255131456ded7e947475949644e38ad"
     },
     {
       "teach": false,
@@ -2741,13 +2884,14 @@
       "legacy_id": 70,
       "previous_id": 83,
       "map": [
-        ".B#######",
-        "...##....",
-        "#.##.....",
-        "####M.!..",
+        ".B...####",
+        "....#....",
+        "#..#.....",
+        "##.#M.!..",
         "###......",
         "###.@1.1.",
-        "###..#1.#"
+        "###..#1.#",
+        "###..#111"
       ],
       "solution": "UURRURDDDULLLDRRURQD",
       "relief": [
@@ -2757,9 +2901,11 @@
         "000000000",
         "000000202",
         "000000111",
-        "000000100"
+        "000000100",
+        "000000111"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "329876187c2b520c98bb0f7661f96615cf4384f519828ad0f97482cbc5426a09"
     },
     {
       "id": 69,
@@ -2776,23 +2922,30 @@
       "hint_en": "Slide the bomb to the last tile before the wall. One flame goes out and the other drops near the crystal. Then send the crystal onward.",
       "previous_id": 87,
       "map": [
-        "##1###",
-        "#.@.1#",
-        "...IB.",
-        "..!##1",
-        "#..II.",
-        "##.1##"
+        "11111#11#",
+        "1111#1111",
+        "1#.@.1111",
+        "....IB.##",
+        "#..!##1##",
+        "##..II.##",
+        "###.1####",
+        "####...##",
+        "##....###"
       ],
-      "solution": "DDLDRRRRUULRDDLLLUUE",
+      "solution": "DDLDRRRRUULRDDLLLUUQEE",
       "relief": [
-        "000000",
-        "000030",
-        "010000",
-        "000001",
-        "000001",
-        "000000"
+        "331110330",
+        "331103333",
+        "300003333",
+        "101000000",
+        "000000100",
+        "000000100",
+        "000000000",
+        "000011100",
+        "001111000"
       ],
-      "has_relief": true
+      "has_relief": true,
+      "prior_layout": "4b4936d2807a80441fd7deccddfda10a20114e7f0bd9ae375b0298a66f1feeb9"
     },
     {
       "cue_en": "Send light through before the blast",
@@ -2804,15 +2957,15 @@
       "island": 7,
       "legacy_id": 124,
       "map": [
-        "#1###",
-        "1O###",
-        "1####",
-        "#####",
-        "..O..",
-        ".!.I.",
-        "..B.1",
-        "#1@..",
-        "##.##"
+        "###11111#",
+        "#11O###1#",
+        "111###11#",
+        "11#######",
+        "#...O...#",
+        "#..!.I..#",
+        "....B.111",
+        "##11@..11",
+        "#11#.##1#"
       ],
       "name_en": "Signal First",
       "name_zh": "先发信号",
@@ -2820,18 +2973,19 @@
       "nudge_zh": "水晶一旦落地，哪一道光就再也投不出来了？",
       "previous_id": 88,
       "relief": [
-        "00000",
-        "00000",
-        "00000",
-        "00000",
-        "00000",
-        "00100",
-        "00101",
-        "02100",
-        "00000"
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "010000010",
+        "010010010",
+        "110010111",
+        "002210011",
+        "022000010"
       ],
       "solution": "ULLUQQRURUDDRDLULLDRRDRQUURUL",
-      "teach": false
+      "teach": false,
+      "prior_layout": "7527372c952c8c00198d248cdd0213beba9d984c80690362a5b92e1514e9aea6"
     },
     {
       "cue_en": "Count the shadow after the blast",
@@ -2843,13 +2997,15 @@
       "island": 7,
       "legacy_id": 125,
       "map": [
-        "##..#1#",
-        "#..II.1",
-        "...##..",
-        "##..B..",
-        ".@...1#",
-        "..!.11#",
-        "#..####"
+        "####11111",
+        "###..#1##",
+        "##..II.11",
+        "#...##..1",
+        "###..B..1",
+        "..@...1##",
+        "...!.11##",
+        "......###",
+        "#....####"
       ],
       "name_en": "Sinking Block",
       "name_zh": "下沉街区",
@@ -2857,16 +3013,19 @@
       "nudge_zh": "炸弹只能用一次。哪一格能同时够到地面的火和高处的火台？",
       "previous_id": 89,
       "relief": [
-        "0000000",
-        "0000001",
-        "0000000",
-        "0001000",
-        "1000030",
-        "0000000",
-        "0000000"
+        "000000000",
+        "000000000",
+        "000000011",
+        "000000001",
+        "000010001",
+        "110000300",
+        "100000000",
+        "110011000",
+        "011110000"
       ],
       "solution": "DDRULURRRLURLLUURRRDRDQQLLLDLUULURQ",
-      "teach": false
+      "teach": false,
+      "prior_layout": "21eae16d7146714dde48f64515b4404cecdf518558ba6b3a0c59dc0c1280ebec"
     },
     {
       "id": 72,
@@ -2883,29 +3042,32 @@
       "hint_en": "Push the crystal up to the ice lane. Darken the ice and slide the crystal to the junction. Turn back to catch the fire shadow. Push down across the bright crescent, then turn counterclockwise once.",
       "previous_id": 90,
       "map": [
-        "####11##",
-        "...#11##",
-        ".@......",
-        "...III..",
-        "..B#I###",
-        "#..#.11#",
-        "###..11#"
+        "####111##",
+        "...1111##",
+        ".@.......",
+        "...III...",
+        "..B#I####",
+        "#..#.111#",
+        "###..111#",
+        "#####11##"
       ],
       "solution": "DDDRULUQREURRDE",
       "relief": [
-        "00002200",
-        "00002200",
-        "00000000",
-        "00000000",
-        "00000000",
-        "00000110",
-        "00000110"
+        "000022200",
+        "000222200",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000001110",
+        "000001110",
+        "000001100"
       ],
       "has_relief": true,
       "moon": [
-        28,
-        36
-      ]
+        31,
+        40
+      ],
+      "prior_layout": "8012674fab7f4b42d11c4b62191a861476a0db8b07c47ecf5f113090e8ef718e"
     },
     {
       "id": 73,
@@ -2922,30 +3084,34 @@
       "hint_en": "Darken the moon ice and push the crystal up to the ring. Use its shadow to put out a flame, then make a bridge. Take the cat across and through the ring. Push the crystal back to the start and slide it down the lit lane.",
       "previous_id": 91,
       "map": [
-        "..#1#",
-        "@BIIO",
-        ".#.=O",
-        "I.###",
-        "I####",
-        ".1###",
-        "1####"
+        "....#1111",
+        ".@.BIIO#1",
+        "..##.=O#1",
+        ".I.####11",
+        ".I..#####",
+        ".I..#####",
+        "..1111###",
+        "11##11###"
       ],
-      "solution": "QRRDQQQRRLLLULDDQ",
+      "solution": "QRRRDQQQRRLLLLULDDQ",
       "relief": [
-        "11000",
-        "11111",
-        "10100",
-        "10000",
-        "10000",
-        "10000",
-        "00000"
+        "111100000",
+        "111111100",
+        "110010000",
+        "111000000",
+        "111100000",
+        "111100000",
+        "110000000",
+        "000000000"
       ],
       "has_relief": true,
       "moon": [
-        8,
-        15,
-        20
-      ]
+        14,
+        28,
+        37,
+        46
+      ],
+      "prior_layout": "bbe7013439688f90c54646e6d09edadb131841ac4a6a34902419acb5b709dd33"
     },
     {
       "id": 74,
@@ -2962,39 +3128,46 @@
       "hint_en": "Stop the flame on dark moon ice. Circle down behind the crystal and head back up. Let the drop and the crystal finish together.",
       "previous_id": 92,
       "map": [
-        "##11###1",
-        "#..1IO#.",
-        "#I@#B.#.",
-        "#II.I.#T",
-        "##III.#1",
-        "#..1###O"
+        "111####11",
+        "1111###11",
+        "#..1IO#.#",
+        "#I@#B.#.#",
+        "#II.I.#T#",
+        "##III.#11",
+        "#..1###O1",
+        "##1111###"
       ],
       "solution": "UQRRDRDDLLDLUUULUER",
       "relief": [
-        "00200000",
-        "00000000",
-        "00000000",
-        "00000000",
-        "00000000",
-        "00000002"
+        "222000000",
+        "222000000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000000",
+        "000000020",
+        "000000000"
       ],
       "has_relief": true,
       "moon": [
-        12,
-        34,
-        35,
-        36
-      ]
+        22,
+        47,
+        48,
+        49
+      ],
+      "prior_layout": "ce231cfaedeeaf41b997a47c493f3d090c2fed0bf689bdca0e91515318feab89"
     },
     {
       "map": [
-        "...#1####",
-        "...I.####",
-        ".1####1##",
-        "..=#B#.##",
+        "###111###",
+        "...#11###",
+        "...I.#11#",
+        ".1####111",
+        "..=#B#.#1",
         "...##.I..",
         ".@.#=..1.",
-        "#..#....."
+        "#..#.....",
+        "#####...#"
       ],
       "solution": "UUULURRLDDERQRURRRDLDLUQQ",
       "teach": false,
@@ -3014,30 +3187,39 @@
         "000000000",
         "000000000",
         "000000000",
+        "000000000",
         "000020000",
+        "000000000",
         "000000000",
         "000000000",
         "000000000"
       ],
       "previous_id": 95,
-      "light": "ferry"
+      "light": "ferry",
+      "prior_layout": "de043235d07832cf8e511078f48448e3651b21b4cbe440a676fe98fc41c2e306"
     },
     {
       "map": [
-        "###..1#",
-        "#..II..",
-        "11IB#@.",
-        ".#.III.",
-        "..II.IG",
-        "#.#...#"
+        "#####11##",
+        "####..11#",
+        "##..II...",
+        "111IB#@..",
+        "1.#.III.#",
+        "#..II.IG#",
+        "##.#...##",
+        "#..##..##",
+        "#..######"
       ],
       "relief": [
-        "0001130",
-        "0111111",
-        "2111011",
-        "1011010",
-        "1111110",
-        "0100110"
+        "000003300",
+        "000011330",
+        "001111111",
+        "221110111",
+        "210110100",
+        "011111100",
+        "001001100",
+        "011001100",
+        "011000000"
       ],
       "solution": "RDDUUULLLQDDLDRRDRUUURUELLLQL",
       "id": 76,
@@ -3053,14 +3235,14 @@
       "hint_zh": "试着把门口的火推进院心。出院后绕到水晶上方，先转动棋盘，让月冰变暗、水影朝向金院。再沿冰道推水晶，它会停在岔口。把它送到院边的月牙上，水影就能照进院心。上方冰道旁还有两处火。",
       "hint_en": "Try pushing the flame into the center. Step outside and stand above the crystal. Before pushing, turn to darken the moon ice and aim the shadow toward the court. Push along the ice to stop at the fork, then guide the crystal onto the crescent by the court. Two more fires await along the upper lane.",
       "moon": [
-        10,
-        11,
-        16,
-        25,
-        26,
+        22,
+        23,
         30,
-        31,
-        33
+        41,
+        42,
+        48,
+        49,
+        51
       ],
       "previous_id": 93,
       "teach": false,
@@ -3071,17 +3253,19 @@
       ],
       "door": "U",
       "light": "window",
-      "drive": true
+      "drive": true,
+      "prior_layout": "24d07ae9016f374d7346b0b9d4b2d765e1d2458dcff0915cee3d8bc55dd54d5d"
     },
     {
       "map": [
-        "#..######",
-        "..1.#####",
-        "..II#O###",
-        "#..##I#.B",
-        "#..##I#O.",
-        "..1II.##.",
-        "#..@..###"
+        "#...######",
+        "#..1.#####",
+        "#..II#O###",
+        "#...##I#.B",
+        "....##I#O.",
+        "...1II.##.",
+        "#...@.....",
+        "#........#"
       ],
       "solution": "LLURRRDRULLLUUURULULDLDRQ",
       "teach": false,
@@ -3098,26 +3282,30 @@
       "has_relief": true,
       "legacy_id": 74,
       "relief": [
-        "022000000",
-        "222200000",
-        "222200000",
-        "022000001",
-        "011000010",
-        "000000000",
-        "000000000"
+        "0222000000",
+        "0222200000",
+        "0222200000",
+        "0222000001",
+        "1111000010",
+        "0000000000",
+        "0000000111",
+        "0111111110"
       ],
       "previous_id": 96,
-      "light": "memory"
+      "light": "memory",
+      "prior_layout": "e75b33861a71e614c7d19e0f572b37a165ba6eefd2582d6e07da2466825c268a"
     },
     {
       "map": [
-        "#...#..##",
-        "..I.#1.1#",
-        "1..I##..#",
+        "##.##..##",
+        "#...#...#",
+        "..I.#1.11",
+        "1..I#...#",
         "..B.M##..",
         ".I@.1#..#",
-        "..I.#1.1#",
-        "#...#..##"
+        "..I.#1.11",
+        "#...#...#",
+        "##.##..##"
       ],
       "solution": "URULDLURUULDQDDDLDRRDRUQQUU",
       "teach": false,
@@ -3136,32 +3324,41 @@
       "relief": [
         "000000000",
         "000000000",
+        "000000000",
         "100000000",
         "000000000",
         "000010000",
         "000000000",
+        "000000000",
         "000000000"
       ],
-      "previous_id": 97
+      "previous_id": 97,
+      "prior_layout": "56e94e61d128d3ee7fe35ae42f36537415ffdd7bc077683b94a0be36486a1175"
     },
     {
       "map": [
-        "..#####1#",
-        ".1#######",
-        "..II##1.1",
+        "#####1111",
+        "#.###11#1",
+        "...###111",
+        ".1###11#1",
+        "..II#11.1",
         "...I.##I#",
         "#..B.II.1",
-        "#.!.##..#",
-        "#.@.1####"
+        "#.!.##..1",
+        "#.@.1##11",
+        "#######11"
       ],
       "relief": [
-        "220000020",
-        "220000000",
-        "222200101",
+        "000002222",
+        "020002202",
+        "222000222",
+        "220001101",
+        "222201101",
         "100010000",
         "010010001",
-        "000000000",
-        "000020000"
+        "000000001",
+        "000020011",
+        "000000011"
       ],
       "solution": "UULULUUURDLDRLDRRDRQQRRRDRQUQQ",
       "teach": false,
@@ -3177,11 +3374,15 @@
       "hint_en": "Use the high ice to cast a flame’s shadow onto the crystal. After the drop, check every shadow that can reach each stop before sliding on.",
       "has_relief": true,
       "legacy_id": 79,
-      "previous_id": 98
+      "previous_id": 98,
+      "prior_layout": "252d8fa72513cee1cb719bda016c188b65090f0b0dcbb3d5e2bbb350852ea6f6"
     },
     {
       "map": [
-        "#..#11###",
+        "###11##11",
+        "###11##11",
+        "###111##1",
+        "#..#111#1",
         ".B..####1",
         "...III.11",
         "..@###I#1",
@@ -3190,7 +3391,10 @@
         "##.....##"
       ],
       "relief": [
-        "000022000",
+        "000220022",
+        "000220022",
+        "000222002",
+        "000022202",
         "000100002",
         "000000112",
         "000000002",
@@ -3212,7 +3416,8 @@
       "hint_en": "Catch both opposing shadows before breaking the ledge. The falling flame needs the crystal itself, and the distant flames need the light.",
       "has_relief": true,
       "legacy_id": 80,
-      "previous_id": 99
+      "previous_id": 99,
+      "prior_layout": "ba58605a34b6e7a16f1fc5b47248cd8e47832c5cf4e15f35767963a3ff0a79ec"
     }
   ]
 }

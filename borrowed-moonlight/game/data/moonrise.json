@@ -1,24 +1,28 @@
 {
   "4": {
     "map": [
-      "#...###",
-      "...@.##",
-      "...11##",
-      "...#.#B",
-      "...####",
-      "...11..",
-      "...####"
+      "#...##...",
+      "...@.#...",
+      "...11#...",
+      "...#.#B..",
+      "...#####.",
+      "...11....",
+      ".1.######",
+      "....#####",
+      "...######"
     ],
     "relief": [
-      "0000000",
-      "0000000",
-      "0000000",
-      "0000002",
-      "0000000",
-      "0000000",
-      "0000000"
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000200",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000"
     ],
-    "solution": "RDLULDDDLDRRE",
+    "solution": "RDLULDDDLDRDDLULURRE",
     "teach": false,
     "id": 4,
     "island": 0,
@@ -36,67 +40,77 @@
     "nudge_it": "Quale fiamma in alto può unirsi alla fila in basso?",
     "nudge_pt_BR": "Qual chama de cima pode se juntar à fileira de baixo?",
     "nudge_pl": "Który z górnych płomieni można dołączyć do dolnego rzędu?",
-    "nudge_ru": "Какой верхний огонь можно добавить в нижний ряд?"
+    "nudge_ru": "Какой верхний огонь можно добавить в нижний ряд?",
+    "prior_layout": "9e4d4fe0fcf31b36960e3137c71da2a199570b2127a530fe6a66fdc978a9c38b"
   },
   "5": {
     "map": [
-      "...#...#",
-      ".@1#..##",
-      "..BII.##",
-      "..###I##",
-      "#..##.#1",
-      "######..",
-      "####.1.."
+      "#...##...",
+      "....#....",
+      "..@1#...#",
+      "...BII.##",
+      "###.##I##",
+      "##.1##.#1",
+      "##..###.1",
+      "#...##1..",
+      "#..##11.."
     ],
     "relief": [
-      "22202220",
-      "22202200",
-      "22222200",
-      "22000200",
-      "02200200",
-      "00000000",
-      "00000000"
+      "022200222",
+      "222202222",
+      "222202220",
+      "222222200",
+      "000200200",
+      "002200200",
+      "002200000",
+      "022200000",
+      "022000000"
     ],
-    "solution": "DRLUURDLDRRRURDQ",
+    "solution": "URDDDDLDDRUUUULUURDLDRRRURDQ",
     "teach": false,
     "id": 5,
     "island": 0,
     "name_zh": "冷链仓库",
     "name_en": "Cold Storage",
     "has_relief": true,
-    "nudge_zh": "水晶滑走后，谁还能用这条冰道？",
-    "nudge_en": "Who else can use the ice lane once the crystal slides away?",
-    "nudge_zh_TW": "水晶滑走後，誰還能用這條冰道？",
-    "nudge_ja": "水晶が滑ったあと、同じ氷の道を使えるのは誰？",
-    "nudge_ko": "수정이 미끄러져 간 뒤 누가 이 얼음길을 쓸 수 있을까요?",
-    "nudge_fr": "Qui peut emprunter la piste après le passage du cristal ?",
-    "nudge_de": "Wer kann die Eisbahn nach dem Kristall nutzen?",
-    "nudge_es": "¿Quién más puede usar la pista cuando pase el cristal?",
-    "nudge_it": "Chi può usare la pista dopo il passaggio del cristallo?",
-    "nudge_pt_BR": "Quem pode usar a pista depois que o cristal passar?",
-    "nudge_pl": "Kto może skorzystać z toru po przejeździe kryształu?",
-    "nudge_ru": "Кто ещё может проехать по льду вслед за кристаллом?"
+    "nudge_zh": "火和水晶排成一列时，往下推会怎样？",
+    "nudge_en": "What happens if you push down when the flame and crystal line up?",
+    "nudge_zh_TW": "火和水晶排成一列時，往下推會怎樣？",
+    "nudge_ja": "火と水晶が縦に並んだとき、下に押すとどうなる？",
+    "nudge_ko": "불과 수정이 세로로 나란히 있을 때 아래로 밀면 어떻게 될까요?",
+    "nudge_fr": "Que se passe-t-il si tu pousses vers le bas quand la flamme et le cristal sont alignés ?",
+    "nudge_de": "Was passiert, wenn du Flamme und Kristall zusammen nach unten schiebst?",
+    "nudge_es": "¿Qué pasa si empujas hacia abajo cuando la llama y el cristal están alineados?",
+    "nudge_it": "Che succede se spingi verso il basso quando la fiamma e il cristallo sono allineati?",
+    "nudge_pt_BR": "O que acontece se você empurrar para baixo quando a chama e o cristal estiverem alinhados?",
+    "nudge_pl": "Co się stanie, gdy popchniesz w dół ustawione w jednej linii płomień i kryształ?",
+    "nudge_ru": "Что произойдёт, если толкнуть вниз стоящие друг за другом огонь и кристалл?",
+    "prior_layout": "0806641bcb2cb7517236d71669ea17498f16bb391178895ec052decb87dbb84b"
   },
   "6": {
     "map": [
-      "#.##B##",
-      "#..II1#",
-      "..I####",
-      "##I#.##",
-      "..1....",
-      ".1....#",
-      "#...@.#"
+      "#..##B####",
+      "#...II1###",
+      "#..I##1111",
+      "###I###111",
+      "###I#.#111",
+      "...1...111",
+      "......##11",
+      ".1...@.#11",
+      "#.....##11"
     ],
     "relief": [
-      "0000100",
-      "0000000",
-      "0000000",
-      "0000000",
-      "0101000",
-      "0000000",
-      "0000000"
+      "0000010000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000010000",
+      "0100100000",
+      "0000000000",
+      "0000000000",
+      "0000000000"
     ],
-    "solution": "ULLUUULUQRDDDLLDRDRUUUULURE",
+    "solution": "ULLUUUULUQRDDDDDLLLDRRDRUUUUUULURE",
     "teach": false,
     "id": 6,
     "island": 0,
@@ -114,7 +128,8 @@
     "nudge_it": "Puoi riusare la pista quando si ferma la prima fiamma?",
     "nudge_pt_BR": "Dá para usar a pista de novo quando a primeira chama parar?",
     "nudge_pl": "Czy po zatrzymaniu pierwszego płomienia można znów użyć toru?",
-    "nudge_ru": "Можно ли снова пустить огонь по льду, когда первый остановится?"
+    "nudge_ru": "Можно ли снова пустить огонь по льду, когда первый остановится?",
+    "prior_layout": "c715b7e29fa2dd36155e471203ee50d0dd77e4c9d92abcbd8650d6b9effd191f"
   },
   "24": {
     "id": 24,
@@ -123,23 +138,27 @@
     "teach": false,
     "name_en": "Sky Transfer",
     "map": [
-      "###....",
-      "###..1.",
-      "###.1..",
-      "###B#=#",
-      "...#...",
-      ".@.=...",
-      "#..#..#"
+      "####....#",
+      "####.1...",
+      "####..1..",
+      "###..1..#",
+      "..#..1.1#",
+      "...#B#=##",
+      "....#...#",
+      "..@.=....",
+      "#...#...."
     ],
-    "solution": "RRRURQUURUULDRDLQ",
+    "solution": "RRRURQUUULULDUURURDDQ",
     "relief": [
-      "0000000",
-      "0001000",
-      "0000000",
-      "0002000",
-      "0000000",
-      "0000000",
-      "0000000"
+      "000000000",
+      "000000000",
+      "000000000",
+      "000100000",
+      "000000000",
+      "000020000",
+      "000000000",
+      "000000000",
+      "000000000"
     ],
     "has_relief": true,
     "nudge_zh": "台阶下方，能让两块火连起来吗？",
@@ -153,24 +172,33 @@
     "nudge_it": "Le due fiamme possono unirsi sotto il gradino?",
     "nudge_pt_BR": "As duas chamas podem se juntar abaixo do degrau?",
     "nudge_pl": "Czy oba płomienie mogą się połączyć pod stopniem?",
-    "nudge_ru": "Можно ли соединить два огня под ступенью?"
+    "nudge_ru": "Можно ли соединить два огня под ступенью?",
+    "prior_layout": "9a7c653af46158873a8a91c98db456db5ead982d6b1b21ee0a9769d5c0e4e598"
   },
   "25": {
     "map": [
-      "#.11###",
-      ".B....#",
-      "...I.1.",
-      ".@..1.#",
-      "#...###"
+      "##111##111",
+      "##111##111",
+      "##.11##111",
+      "#......111",
+      "#.B...##11",
+      "#...I.1.11",
+      "#.@..1.##1",
+      "##....####",
+      "###...####"
     ],
     "relief": [
-      "0100000",
-      "1111100",
-      "1111110",
-      "0110000",
-      "0000000"
+      "0000000000",
+      "0000000000",
+      "0010000000",
+      "0111110000",
+      "0111110000",
+      "0111111100",
+      "0011100000",
+      "0000000000",
+      "0000000000"
     ],
-    "solution": "ULURUQQRRDLULDLDRRQQ",
+    "solution": "UULURUQQRRDLULDDLDRRRQQRRR",
     "id": 25,
     "island": 2,
     "name_zh": "回流管道",
@@ -188,7 +216,8 @@
     "nudge_it": "Quale fila di fiamme raggiunge l’ombra prima che il cristallo tocchi il ghiaccio?",
     "nudge_pt_BR": "Que fileira de chamas a sombra alcança antes de o cristal chegar ao gelo?",
     "nudge_pl": "Do którego rzędu płomieni sięgnie cień, zanim kryształ wjedzie na lód?",
-    "nudge_ru": "До какого ряда огней дотянется тень, прежде чем кристалл попадёт на лёд?"
+    "nudge_ru": "До какого ряда огней дотянется тень, прежде чем кристалл попадёт на лёд?",
+    "prior_layout": "cc1998e646837b3bdfb2dca665c36e68789b016559b4ffd11d9edeb26d7572e8"
   },
   "26": {
     "id": 26,
@@ -196,21 +225,27 @@
     "name_zh": "末班快递",
     "name_en": "Last Delivery",
     "map": [
-      "#...##I1.",
-      ".@B..#I..",
-      "...1#.I..",
-      "...=..1.#",
-      "#..##.1.#",
-      "######..#"
+      "#...##I1.#",
+      ".@B..#I..#",
+      "...1#1I..#",
+      "...=..1..#",
+      "...##.1..#",
+      "...##....#",
+      "...###...#",
+      "..####...#",
+      "..#####..#"
     ],
-    "solution": "RDRDRRURRDDDLUULLLULURQ",
+    "solution": "RDRDRRDDRRUUUURULDDDDDLUULLLULURQ",
     "relief": [
-      "022200000",
-      "222220000",
-      "111000000",
-      "000000010",
-      "000000000",
-      "000000000"
+      "0222000000",
+      "2222200000",
+      "1110000000",
+      "0000000100",
+      "0000000000",
+      "0000000010",
+      "0000000000",
+      "0000000000",
+      "0000000000"
     ],
     "has_relief": true,
     "teach": false,
@@ -225,7 +260,8 @@
     "nudge_it": "Puoi spingere insieme le due fiamme davanti alla pista?",
     "nudge_pt_BR": "Dá para empurrar juntas as duas chamas na entrada da pista?",
     "nudge_pl": "Czy da się pchnąć oba płomienie przed torem naraz?",
-    "nudge_ru": "Можно ли разом толкнуть оба огня перед ледяной дорожкой?"
+    "nudge_ru": "Можно ли разом толкнуть оба огня перед ледяной дорожкой?",
+    "prior_layout": "f2d4d158f5296963a8aa584086d578494e31f8779a1f43599b68c3975e183a92"
   },
   "10": {
     "teach": false,
@@ -234,19 +270,27 @@
     "name_zh": "九户联供",
     "name_en": "Nine on One Line",
     "map": [
-      "###B###",
-      "11#.###",
-      "111.###",
-      "1#G@.##",
-      "##...##"
+      "#111####B",
+      "11111111.",
+      "11#11111.",
+      "1#######.",
+      "1###.....",
+      "11##.####",
+      "###..####",
+      "##G@.####",
+      "#...#####"
     ],
-    "solution": "DLUUURRURLUULD",
+    "solution": "DLUUUUURRRURUURRRRUUDLULD",
     "relief": [
-      "0002000",
-      "0000000",
-      "0000000",
-      "0000000",
-      "0000000"
+      "000000002",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000"
     ],
     "inside": [
       "#....",
@@ -255,7 +299,7 @@
       "#...#",
       "##.##"
     ],
-    "door": "DUL",
+    "door": "DL",
     "has_relief": true,
     "light": "window",
     "nudge_zh": "怎样才能让水影落在院心？",
@@ -269,7 +313,8 @@
     "nudge_it": "Come puoi far cadere l’ombra d’acqua al centro del cortile?",
     "nudge_pt_BR": "Como fazer a sombra de água cair no centro do pátio?",
     "nudge_pl": "Jak sprawić, by cień wody padł na środek dziedzińca?",
-    "nudge_ru": "Как направить тень воды в центр двора?"
+    "nudge_ru": "Как направить тень воды в центр двора?",
+    "prior_layout": "7a5d8117651275c4ce42d69c4a2e4aa025fd77304bd163b255ea848fa97afb87"
   },
   "11": {
     "id": 11,
@@ -277,26 +322,36 @@
     "name_zh": "移动基站",
     "name_en": "Mobile Relay",
     "map": [
-      "##.B.##",
-      "#....##",
-      "#G..1##",
-      "#@..11#",
-      "#..11##"
+      "###.B.###",
+      "###...###",
+      "###..1###",
+      "###..11##",
+      "###..1###",
+      "###.11111",
+      "##G.#1111",
+      "##@.###11",
+      "....#####"
     ],
-    "solution": "UURRDDRLLURU",
+    "solution": "URUUUUUURUUURDDLUURU",
     "relief": [
-      "0002000",
-      "0000000",
-      "0000000",
-      "0000000",
-      "0000000"
+      "000020000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000",
+      "000000000"
     ],
     "inside": [
       "...",
       ".1.",
       "1..",
       "11.",
-      ".1."
+      ".1.",
+      "##.",
+      "..."
     ],
     "door": "DU",
     "has_relief": true,
@@ -314,7 +369,8 @@
     "nudge_it": "Quale porta può unire le fiamme del cortile a quella in alto?",
     "nudge_pt_BR": "Qual portão pode ligar as chamas do pátio à de cima?",
     "nudge_pl": "Która brama połączy płomienie na dziedzińcu z tym na górze?",
-    "nudge_ru": "Через какие ворота можно соединить огонь во дворе с верхним?"
+    "nudge_ru": "Через какие ворота можно соединить огонь во дворе с верхним?",
+    "prior_layout": "c2f6382d4aac3cea47476eeba36ff44087084f1e1d5ba01460a058b5c2c35cbe"
   },
   "14": {
     "id": 14,
@@ -322,23 +378,29 @@
     "name_zh": "门禁盲区",
     "name_en": "Blind Spot",
     "map": [
-      "##.B.##",
-      "##...##",
-      "##..111",
-      "###.#1#",
-      "#..G.##",
-      "#@..###",
-      "#..####"
+      "..#.B.###",
+      "..#...###",
+      ".....1111",
+      "####.#1#1",
+      "#.....##1",
+      "#.##.###1",
+      "#.#...##1",
+      "#.#.####1",
+      "#..G####1",
+      "#.@..###1"
     ],
-    "solution": "URRUUUUDDDLRDRULUR",
+    "solution": "URUUUUDDRDDRURLULUUUUUUDLDRR",
     "relief": [
-      "0022200",
-      "0000000",
-      "0000000",
-      "0001000",
-      "0111100",
-      "0110000",
-      "0000000"
+      "000222000",
+      "000000000",
+      "000000000",
+      "000010000",
+      "011111000",
+      "010010000",
+      "010111000",
+      "010100000",
+      "011100000",
+      "011110000"
     ],
     "inside": [
       "..#",
@@ -363,7 +425,8 @@
     "nudge_it": "Da quale porta può uscire la fiamma per unirsi a quelle esterne?",
     "nudge_pt_BR": "Por qual portão a chama pode sair para se juntar às de fora?",
     "nudge_pl": "Którą bramą wypchnąć płomień, by połączyć go z tymi na zewnątrz?",
-    "nudge_ru": "Через какие ворота вытолкнуть огонь, чтобы соединить его с огнями снаружи?"
+    "nudge_ru": "Через какие ворота вытолкнуть огонь, чтобы соединить его с огнями снаружи?",
+    "prior_layout": "024ff2d24ba123f25c545b64ae98faad0d61aba9c9196f67bb7e15faf124e5be"
   },
   "28": {
     "teach": false,
@@ -372,16 +435,22 @@
     "name_zh": "返程票",
     "name_en": "Return Ticket",
     "map": [
-      "##..####..#",
-      "#B..###.1..",
-      ".O..###.O1.",
-      ".@..###.=..",
-      "#..####..##"
+      "#....###..#",
+      "#B...##.1..",
+      ".O.1.##.O1.",
+      "..#..##.=..",
+      "#.##.##..##",
+      "..##.##...#",
+      "...@.##...#",
+      "#...####..#"
     ],
-    "solution": "ULDRRRULUULD",
+    "solution": "RUUULURULDLLLDRRRULUULDQ",
     "relief": [
       "00000000000",
       "01000000000",
+      "00000000000",
+      "00000000000",
+      "00000000000",
       "00000000000",
       "00000000000",
       "00000000000"
@@ -398,7 +467,9 @@
     "nudge_it": "Di chi è l’ombra che il gatto blocca stando sull’anello?",
     "nudge_pt_BR": "De quem é a sombra que o gato bloqueia ao pisar no aro?",
     "nudge_pl": "Czyj cień zasłania kot stojący na pierścieniu?",
-    "nudge_ru": "Чью тень перекрывает кот, стоя на кольце?"
+    "nudge_ru": "Чью тень перекрывает кот, стоя на кольце?",
+    "prior_layout": "2b5bc3035c1ddef8f6d5e9de885477c6abd6c223ad6048eaab415f24b6f2c078",
+    "prior_approach": "LLUUU"
   },
   "33": {
     "id": 33,
@@ -407,21 +478,27 @@
     "teach": false,
     "name_en": "Time Share",
     "map": [
-      "######11#",
-      "##.##..11",
-      "#..O#O.11",
-      "..B.#..@.",
-      "....#.1..",
-      "#..##...#"
+      "##..##111#",
+      "#...##..11",
+      "#..O#O..11",
+      "#...#..@..",
+      "#...#.....",
+      "#.B##..1..",
+      "#...#...##",
+      "#####...##",
+      "######...#"
     ],
-    "solution": "DDLUULULLDRDRU",
+    "solution": "RDDLDLUUULUDDLLDDRUULURDRU",
     "relief": [
-      "000000220",
-      "001000022",
-      "000000022",
-      "000000000",
-      "001000000",
-      "011000000"
+      "0011002220",
+      "0111000022",
+      "0010000022",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000"
     ],
     "has_relief": true,
     "nudge_zh": "谁该最后穿过紫环？",
@@ -435,7 +512,8 @@
     "nudge_it": "Chi deve attraversare l’anello per ultimo?",
     "nudge_pt_BR": "Quem deve passar pelo aro por último?",
     "nudge_pl": "Kto powinien przejść przez pierścień ostatni?",
-    "nudge_ru": "Кому пройти через кольцо последним?"
+    "nudge_ru": "Кому пройти через кольцо последним?",
+    "prior_layout": "721cfd280e286068b16456af98ceef24aac79d3dbd414d6f156cf584aceed14f"
   },
   "34": {
     "id": 34,
@@ -443,19 +521,27 @@
     "name_zh": "缓存溢出",
     "name_en": "Buffer Overflow",
     "map": [
-      "##1.###",
-      "#..IO1.",
-      "...B#I.",
-      "#1I@O..",
-      "###..1#"
+      "##1111#####",
+      "##1111#####",
+      "###.1.#111.",
+      "###..IO1...",
+      "##...B#I...",
+      "##.1I@O....",
+      "11#1#.....#",
+      "11#1####.1#",
+      "1111####..#"
     ],
-    "solution": "RLDLDRRRUULLULLURRDDQR",
+    "solution": "UULUURDDDLDRUURRQLRRURDDQ",
     "relief": [
-      "0000000",
-      "0000000",
-      "0000000",
-      "0300000",
-      "0000000"
+      "00000000000",
+      "00000000000",
+      "00000000000",
+      "00000000000",
+      "00000000000",
+      "00030000000",
+      "33030000000",
+      "33030000020",
+      "33330000000"
     ],
     "has_relief": true,
     "teach": false,
@@ -470,7 +556,8 @@
     "nudge_it": "Dove si ferma il cristallo dopo il ghiaccio accanto all’anello?",
     "nudge_pt_BR": "Onde o cristal para depois de deslizar no gelo ao lado do aro?",
     "nudge_pl": "Gdzie zatrzyma się kryształ po przejechaniu przez lód przy pierścieniu?",
-    "nudge_ru": "Где остановится кристалл, проскользив по льду у кольца?"
+    "nudge_ru": "Где остановится кристалл, проскользив по льду у кольца?",
+    "prior_layout": "cf0d218fc305709b93cae2bf81fc4938f7d7b9f7e5b344402a519a4245a994ad"
   },
   "36": {
     "teach": false,
@@ -479,23 +566,27 @@
     "name_zh": "双频泊位",
     "name_en": "Dual Berth",
     "map": [
-      "1..###..#",
-      "1...#...#",
-      "1...#...1",
-      "..B@M..11",
-      "....#....",
-      "#...#11..",
-      "#..###1.."
+      "1..###..##",
+      "1..###..##",
+      "1...#...##",
+      "1...#...1.",
+      "..B@M..11.",
+      "....#.....",
+      "#...#11...",
+      "#..1##1...",
+      "..#####..."
     ],
-    "solution": "LDLURUULQDRDDLLURRDRUU",
+    "solution": "LDLURUULQDRDDLLURRURDLDDRQUUU",
     "relief": [
-      "200000000",
-      "200000000",
-      "200000000",
-      "000020000",
-      "001000000",
-      "000000000",
-      "000000000"
+      "2000000000",
+      "2000000000",
+      "2000000000",
+      "2010000000",
+      "0000200000",
+      "0010000000",
+      "0000000000",
+      "0002000000",
+      "0000000000"
     ],
     "has_relief": true,
     "nudge_zh": "站在台阶上，推得动水晶吗？",
@@ -509,7 +600,8 @@
     "nudge_it": "Puoi spingere il cristallo dal gradino?",
     "nudge_pt_BR": "Dá para empurrar o cristal de cima do degrau?",
     "nudge_pl": "Czy da się pchnąć kryształ ze stopnia?",
-    "nudge_ru": "Можно ли толкнуть кристалл со ступени?"
+    "nudge_ru": "Можно ли толкнуть кристалл со ступени?",
+    "prior_layout": "9d868b6db51323545224da6dddf4a133a1f6b23fb285bcac91ab2a43611bf9cb"
   },
   "37": {
     "id": 37,
@@ -517,26 +609,34 @@
     "name_zh": "反向装卸",
     "name_en": "Reverse Loading",
     "map": [
-      "####..B#",
-      "#.#1.M##",
-      "..11...1",
-      "#.G.1#11",
-      "##@.1#1#",
-      "#....###"
+      "#####...B##",
+      "#.#1..M####",
+      "..11.....##",
+      "#.G..###11#",
+      "##@.I##1111",
+      "##..I##111#",
+      "##..1##11##",
+      "##...###11#",
+      "##..####11#"
     ],
-    "solution": "URDDRUULLLURRRURDLDRR",
+    "solution": "URDDDDRUUUULLLURRRRURDDLDRRRR",
     "relief": [
-      "00001120",
-      "01010000",
-      "21111000",
-      "02101000",
-      "00101000",
-      "01101000"
+      "00000111200",
+      "01010100000",
+      "21111100000",
+      "02101000000",
+      "00101000000",
+      "00111000000",
+      "00111000000",
+      "00111000000",
+      "00110000000"
     ],
     "inside": [
-      "..#",
-      "...",
-      "..#"
+      "#..##",
+      "#..##",
+      "#....",
+      "##.##",
+      "##.##"
     ],
     "door": "UR",
     "has_relief": true,
@@ -553,38 +653,47 @@
     "nudge_it": "Quali fiamme puoi unire prima che arrivi il riflesso?",
     "nudge_pt_BR": "Quais chamas dá para ligar antes de o reflexo chegar?",
     "nudge_pl": "Które płomienie można połączyć, zanim dotrze do nich odbicie?",
-    "nudge_ru": "Какие огни можно соединить, пока до них не дошло отражение?"
+    "nudge_ru": "Какие огни можно соединить, пока до них не дошло отражение?",
+    "prior_layout": "37af58271f0cefae1a69c21113b589d15d49a9d72c3b1c1bc2bb5c4d42ad2a99"
   },
   "41": {
     "door": "ULR",
     "has_relief": true,
     "id": 41,
     "inside": [
-      "...",
-      "1.1",
-      ".1.",
-      "#.#",
-      "#.#"
+      ".......",
+      "1#####1",
+      ".11111.",
+      "###.###",
+      "###.###"
     ],
     "island": 4,
     "light": "window",
     "map": [
-      "#..#####",
-      "#.@B.###",
-      "#...#11#",
-      "#.11.11#",
-      "#..G.###"
+      "##..######",
+      "#...######",
+      "#.@.B.####",
+      "#....#####",
+      "#...######",
+      "#.111.1111",
+      "#...G.1111",
+      "##..####11",
+      "###.######"
     ],
     "name_en": "Twin Feeds",
     "name_zh": "双向供水",
     "relief": [
-      "02200000",
-      "01222000",
-      "01120000",
-      "00000000",
-      "00000000"
+      "0011000000",
+      "0121000000",
+      "0333330000",
+      "0222200000",
+      "0111000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000"
     ],
-    "solution": "RDLLDRRDLUDURRDR",
+    "solution": "RRDLDLLDRRRDLULLDURRRRRRDR",
     "teach": false,
     "nudge_zh": "院里和院外的火，哪边能先碰到水影？",
     "nudge_en": "Which flames can reach the water shadow first, inside or outside?",
@@ -597,7 +706,8 @@
     "nudge_it": "Quali fiamme possono toccare prima l’ombra d’acqua, quelle dentro o quelle fuori?",
     "nudge_pt_BR": "Quais chamas podem tocar a sombra de água primeiro, as de dentro ou as de fora?",
     "nudge_pl": "Które płomienie mogą pierwsze dotknąć cienia wody, te w środku czy na zewnątrz?",
-    "nudge_ru": "Какие огни могут первыми коснуться тени воды, во дворе или снаружи?"
+    "nudge_ru": "Какие огни могут первыми коснуться тени воды, во дворе или снаружи?",
+    "prior_layout": "9fa281577c935a64c43718a9ae02d4f9a2fc07fc120ed22659fceb535c4f56fa"
   },
   "46": {
     "teach": false,
@@ -606,23 +716,27 @@
     "name_zh": "离线备份",
     "name_en": "Offline Backup",
     "map": [
-      "###...##",
-      "##.1@..#",
-      "##B#=###",
-      "####...#",
-      "##..I1..",
-      "##.1##..",
-      "###1####"
+      "#.#.....##",
+      "...1..@..#",
+      "#...B#=###",
+      "..####...#",
+      "..##..I...",
+      "..##.1##I.",
+      "#....1#.1.",
+      "###..1#...",
+      "###..###.."
     ],
-    "solution": "LRQDDRRDLQQ",
+    "solution": "ULLLDRRRQDDRRDRDDDLUURULLQQ",
     "relief": [
-      "00000000",
-      "00000000",
-      "00200000",
-      "00001110",
-      "00011111",
-      "00010011",
-      "00010000"
+      "0000000000",
+      "0000000000",
+      "0000200000",
+      "0000001110",
+      "0000011111",
+      "0000010011",
+      "0000010111",
+      "0000010111",
+      "0000000011"
     ],
     "has_relief": true,
     "light": "memory",
@@ -637,7 +751,8 @@
     "nudge_it": "Prima di attraversare, dove potrebbe aspettare l’ombra la fiamma accanto a te?",
     "nudge_pt_BR": "Antes de atravessar, onde a chama ao seu lado pode esperar a sombra?",
     "nudge_pl": "Gdzie pobliski płomień może zaczekać na cień, zanim przejdziesz przez most?",
-    "nudge_ru": "Где оставить ближний огонь в ожидании тени перед переходом через мост?"
+    "nudge_ru": "Где оставить ближний огонь в ожидании тени перед переходом через мост?",
+    "prior_layout": "49e8ce4137f6ba3173bd0a7f38e5e57a933cb68f8f118174f5a256ca5ce248fd"
   },
   "49": {
     "teach": false,
@@ -646,23 +761,27 @@
     "name_zh": "异地同步",
     "name_en": "Remote Sync",
     "map": [
-      "##B###1.#",
-      "#####..O#",
-      "#..###1.#",
-      "##1######",
-      "#..#T...#",
-      "..@.#O.1.",
-      "#..###..#"
+      "##B##1...1",
+      "11###..O..",
+      "11.##.1..#",
+      "##1###...#",
+      "#..#######",
+      "..@.#T....",
+      "#..###O.1.",
+      "#####.....",
+      "#####1...."
     ],
-    "solution": "UUDLRDULDDURLRRL",
+    "solution": "LRDULLRURDLLRRLLRURUDLDRRLLURDDLU",
     "relief": [
-      "002000000",
-      "000000000",
-      "000000000",
-      "000000000",
-      "000000000",
-      "000000000",
-      "000000000"
+      "0020000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000"
     ],
     "has_relief": true,
     "nudge_zh": "水滴走几步能到紫环？",
@@ -676,7 +795,8 @@
     "nudge_it": "Quanti passi deve fare la goccia per raggiungere l’anello?",
     "nudge_pt_BR": "Quantos passos a gota precisa dar para chegar ao aro?",
     "nudge_pl": "Ile kroków potrzebuje kropla, by dotrzeć do pierścienia?",
-    "nudge_ru": "Сколько шагов нужно капле, чтобы добраться до кольца?"
+    "nudge_ru": "Сколько шагов нужно капле, чтобы добраться до кольца?",
+    "prior_layout": "f612add6d5dd1648a09b3920b1db2646918043b0cec3a90c94b781c3713be4f5"
   },
   "51": {
     "id": 51,
@@ -685,23 +805,27 @@
     "teach": false,
     "name_en": "Three Frequencies",
     "map": [
-      "###..1##",
-      "#......#",
-      "#.B....#",
-      "#...@..#",
-      "#1....1#",
-      "#..#.1##",
-      "####.###"
+      "#####11####",
+      "####..1####",
+      "##.......##",
+      ".B.......##",
+      ".....@.1.##",
+      "111....1111",
+      "11..#.1#111",
+      "11###.##111",
+      "#######111#"
     ],
-    "solution": "LLLURRQRLLDRRRRUULDDLDDRQQUUU",
+    "solution": "RURRDLULDLLLLLLURRRRURQDLLDRQQRDRUU",
     "relief": [
-      "00000000",
-      "02222000",
-      "02222000",
-      "01100000",
-      "03000020",
-      "00000000",
-      "00002000"
+      "00000000000",
+      "00000000000",
+      "00222200000",
+      "22222200000",
+      "11110000000",
+      "33300002222",
+      "33000000222",
+      "33000200222",
+      "00000002220"
     ],
     "has_relief": true,
     "light": "memory",
@@ -716,7 +840,8 @@
     "nudge_it": "Serve ancora un’ombra per la fiamma in basso a destra?",
     "nudge_pt_BR": "A chama no canto inferior direito ainda precisa de uma sombra?",
     "nudge_pl": "Czy do płomienia na dole po prawej nadal potrzebujesz cienia?",
-    "nudge_ru": "Для огня справа внизу всё ещё нужна тень?"
+    "nudge_ru": "Для огня справа внизу всё ещё нужна тень?",
+    "prior_layout": "9f47ba63c710f1108f6b563a41b40a3edde63eb40a450c7a9002a686846c3a33"
   },
   "54": {
     "teach": false,
@@ -725,25 +850,27 @@
     "name_zh": "载人光轨",
     "name_en": "Light Shuttle",
     "map": [
-      "##.....",
-      "##...1.",
-      "###..1.",
-      "###B.=.",
-      "...####",
-      "...=###",
-      ".@.####",
-      "...####"
+      "###.......",
+      "###...1...",
+      "11##..1...",
+      "11.#B.=...",
+      "#..####...",
+      "....=####.",
+      ".1...###..",
+      "...@.#####",
+      ".....#####"
     ],
-    "solution": "URRQRULRULULD",
+    "solution": "LLULURDRUUDRRQRULRULULDQQ",
     "relief": [
-      "0000000",
-      "0000000",
-      "0000000",
-      "0002000",
-      "0000000",
-      "0000000",
-      "0000000",
-      "0000000"
+      "0001100111",
+      "0001100011",
+      "0000100011",
+      "0000200011",
+      "0100000011",
+      "0001000001",
+      "1001100011",
+      "1010100000",
+      "1111100000"
     ],
     "has_relief": true,
     "light": "ferry",
@@ -758,7 +885,9 @@
     "nudge_it": "Oltre il ponte, da dove potresti spingere entrambe le fiamme insieme?",
     "nudge_pt_BR": "Depois da ponte, de onde dá para empurrar as duas chamas juntas?",
     "nudge_pl": "Gdzie stanąć po zejściu z mostu, by pchnąć oba płomienie naraz?",
-    "nudge_ru": "Где встать после моста, чтобы разом толкнуть оба огня?"
+    "nudge_ru": "Где встать после моста, чтобы разом толкнуть оба огня?",
+    "prior_layout": "14c887aafc3d32b06458bd4a1642077a6a96dacb20136eaf2156ab238cfb8575",
+    "prior_approach": "UL"
   },
   "58": {
     "teach": false,
@@ -767,27 +896,27 @@
     "name_zh": "双程通票",
     "name_en": "Round Trip",
     "map": [
-      "##111##",
-      "..1.#O.",
-      ".O###1.",
-      "#=#B#=#",
-      "#######",
-      "...=###",
-      "...####",
-      ".@.####",
-      "...####"
+      "..11111##..",
+      "....1.#O...",
+      "...O###..1.",
+      "###=#B#=#..",
+      "..########.",
+      "#....=#####",
+      ".....######",
+      "......@....",
+      "...#....###"
     ],
-    "solution": "UURRQUDEEURLLURE",
+    "solution": "LLUUREURRRDLLULDQQUDEEURLLURE",
     "relief": [
-      "0000000",
-      "0000000",
-      "0000000",
-      "0002000",
-      "0000000",
-      "0000000",
-      "0000000",
-      "0000000",
-      "0000000"
+      "00000000000",
+      "00000000000",
+      "00000000000",
+      "00000200000",
+      "00000000000",
+      "00000000000",
+      "00000000000",
+      "00000000000",
+      "00000000000"
     ],
     "has_relief": true,
     "light": "ferry",
@@ -802,7 +931,9 @@
     "nudge_it": "Su quale casella finirà la fiamma dopo aver attraversato l’anello?",
     "nudge_pt_BR": "Em que casa a chama vai cair ao passar pelo aro?",
     "nudge_pl": "Na którym polu pojawi się płomień po przejściu przez pierścień?",
-    "nudge_ru": "На какой клетке окажется огонь, пройдя через кольцо?"
+    "nudge_ru": "На какой клетке окажется огонь, пройдя через кольцо?",
+    "prior_layout": "08722478ae50dd8ef400a20c996f430c45b8913fc64be069b7adac96a6560427",
+    "prior_approach": "LLL"
   },
   "60": {
     "id": 60,
@@ -810,23 +941,27 @@
     "name_zh": "端口占用",
     "name_en": "Port Busy",
     "map": [
-      "######...",
-      "#####=.@.",
-      "######...",
-      "OI1=#B###",
-      "1#..#####",
-      "..O.1.###",
-      "###..11##"
+      "#####.......",
+      "#####...#...",
+      "######=.#..@",
+      "#######.#...",
+      "#OI1=#B#####",
+      "#1#..##11111",
+      "#..O.1.11111",
+      "####..111111",
+      "####11111111"
     ],
-    "solution": "LQQLQDDLRLLLUDRRRLURULLLDDRRQ",
+    "solution": "UULLLLDDQQLQDDLRLLLUDRRRLURULLLDDRRQ",
     "relief": [
-      "000000000",
-      "000000000",
-      "000000000",
-      "000002000",
-      "000000000",
-      "000000000",
-      "000000000"
+      "000000000000",
+      "000000000000",
+      "000000000000",
+      "000000000000",
+      "000000200000",
+      "000000000000",
+      "000000000000",
+      "000000000000",
+      "000000000000"
     ],
     "has_relief": true,
     "teach": false,
@@ -842,63 +977,79 @@
     "nudge_it": "L’uscita sarà libera dopo il passaggio della prima fiamma?",
     "nudge_pt_BR": "A saída vai ficar livre depois que a primeira chama passar?",
     "nudge_pl": "Czy po przejściu pierwszego płomienia wyjście będzie wolne?",
-    "nudge_ru": "Останется ли выход свободным, когда пройдёт первый огонь?"
+    "nudge_ru": "Останется ли выход свободным, когда пройдёт первый огонь?",
+    "prior_layout": "6d86aa4a3a974d10bb055aef9893c3f5aaff889a936d89c4a040aa17a02dc5bc"
   },
   "64": {
     "map": [
-      "#.1##111",
-      "...B#...",
-      "....#.1.",
-      ".!1=....",
-      ".@##..##",
-      "...#..##"
+      "######11111",
+      "##.1##11111",
+      "#...B#.....",
+      "#....#.....",
+      "#.!1=......",
+      "..@##....1.",
+      "....#......",
+      "...##....##",
+      "#..##...###",
+      "#..##...###"
     ],
     "relief": [
-      "00000000",
-      "00030000",
-      "00010000",
-      "00000000",
-      "00000000",
-      "00000000"
+      "00000000000",
+      "00000000000",
+      "00003000000",
+      "00001000000",
+      "00000000000",
+      "10000001100",
+      "10000001100",
+      "11100111100",
+      "01100111000",
+      "01100111000"
     ],
-    "solution": "UULURRDRDLULLDDRUURRDRRRURULQQQ",
+    "solution": "UULURRDRDLULLDDRUURRDRRRRDDRUUURULLLQQQ",
     "teach": false,
     "id": 64,
     "island": 7,
     "name_zh": "爆破调平",
     "name_en": "Blast Leveling",
     "has_relief": true,
-    "nudge_zh": "炸弹在哪儿引爆，能同时碰到高台和上排的火？",
-    "nudge_en": "Where can one blast reach both the platform and a flame in the top row?",
-    "nudge_zh_TW": "炸彈在哪裡引爆，能同時碰到高臺和上排的火？",
-    "nudge_ja": "どこで爆発させれば高台と上の列の火に届く？",
-    "nudge_ko": "어디서 폭탄을 터뜨리면 높은 곳과 위쪽 줄의 불에 함께 닿을까요?",
-    "nudge_fr": "Où une explosion peut-elle toucher la plateforme et une flamme en haut ?",
-    "nudge_de": "Wo trifft eine Explosion die Plattform und eine Flamme der oberen Reihe?",
-    "nudge_es": "¿Dónde alcanza una explosión la plataforma y una llama de la fila superior?",
-    "nudge_it": "Dove può uno scoppio colpire la piattaforma e una fiamma in alto?",
-    "nudge_pt_BR": "Onde uma explosão alcança a plataforma e uma chama da fileira de cima?",
-    "nudge_pl": "Gdzie wybuch dosięgnie i podestu, i płomienia z górnego rzędu?",
-    "nudge_ru": "Где взрыв заденет и площадку, и огонь в верхнем ряду?"
+    "nudge_zh": "炸弹在哪儿引爆，能同时碰到水晶脚下的高台和左上方那团火？",
+    "nudge_en": "Where can one blast reach the crystal’s platform and the lone flame to its upper left?",
+    "nudge_zh_TW": "炸彈在哪裡引爆，能同時碰到水晶腳下的高臺和左上方那團火？",
+    "nudge_ja": "どこで爆発させれば、水晶の台とその左上の火に同時に届く？",
+    "nudge_ko": "어디서 폭탄을 터뜨리면 수정이 있는 단과 그 왼쪽 위의 불에 함께 닿을까요?",
+    "nudge_fr": "Où une explosion peut-elle toucher le socle du cristal et la flamme en haut à gauche ?",
+    "nudge_de": "Wo trifft eine Explosion den Sockel des Kristalls und die Flamme links darüber?",
+    "nudge_es": "¿Dónde puede una explosión alcanzar la base del cristal y la llama de arriba a la izquierda?",
+    "nudge_it": "Dove può uno scoppio colpire la base del cristallo e la fiamma in alto a sinistra?",
+    "nudge_pt_BR": "Onde uma explosão alcança a base do cristal e a chama acima à esquerda?",
+    "nudge_pl": "Gdzie wybuch dosięgnie podstawy kryształu i płomienia nad nią po lewej?",
+    "nudge_ru": "Где взрыв заденет и подставку кристалла, и огонь слева над ней?",
+    "prior_layout": "7bc618b437b9d1fc3a8cf728eeaf352860cce6b81d890498739cbe992ac12087"
   },
   "65": {
     "map": [
-      "#######11",
-      "##.##1##1",
-      "#.O.O.B.1",
-      "...!.1##1",
-      ".@.1..###",
-      "#....####"
+      "###.####111",
+      "###..###111",
+      "##...#1##11",
+      "#..O.O.B.11",
+      "....!.1##11",
+      "..@....#111",
+      "...1..##111",
+      "...#.#.####",
+      "#......####"
     ],
     "relief": [
-      "000000011",
-      "001000001",
-      "000001001",
-      "000000001",
-      "000100000",
-      "000000000"
+      "00000000221",
+      "00010000211",
+      "00110000011",
+      "01000010011",
+      "10000000011",
+      "10001000221",
+      "11000000222",
+      "11100010000",
+      "01110110000"
     ],
-    "solution": "URRRDDLUULULRUDRRE",
+    "solution": "URRRUDDLDRLDDRRUUUULULRUDRREE",
     "teach": false,
     "id": 65,
     "island": 7,
@@ -916,7 +1067,8 @@
     "nudge_it": "Quale fiamma può passare per la casella lasciata libera dalla bomba?",
     "nudge_pt_BR": "Qual chama pode passar pela casa que a bomba deixou livre?",
     "nudge_pl": "Który płomień może przejść przez pole zwolnione przez bombę?",
-    "nudge_ru": "Какой огонь может пройти через клетку, которую освободит бомба?"
+    "nudge_ru": "Какой огонь может пройти через клетку, которую освободит бомба?",
+    "prior_layout": "6588c171b42708740f7bbc95a6d4ce226a15e63d727fe5d36c156bf5c4bcdcb3"
   },
   "69": {
     "id": 69,
@@ -925,21 +1077,29 @@
     "teach": false,
     "name_en": "Layer by Layer",
     "map": [
-      "##1###",
-      "#.@.1#",
-      "...IB.",
-      "..!##1",
-      "#.III.",
-      "##.1##"
+      "#####11111",
+      "#####11#11",
+      "####1#1111",
+      "###.@.1111",
+      ".....IB..#",
+      "...!.##1..",
+      "#...III...",
+      "#.##.11111",
+      "#..##11111",
+      "####11111#"
     ],
-    "solution": "DLDDRUULURRDLDDRRRUULLULDD",
+    "solution": "DLLDRDRUULURRDLDDRRRUULLULDD",
     "relief": [
-      "000000",
-      "000030",
-      "010000",
-      "000001",
-      "000001",
-      "000000"
+      "0000033333",
+      "0000033033",
+      "0000003333",
+      "0000003333",
+      "1101000010",
+      "1100000111",
+      "0110000111",
+      "0100000000",
+      "0110000000",
+      "0000000000"
     ],
     "has_relief": true,
     "nudge_zh": "连成一排的冰，适合让谁滑到底？",
@@ -953,7 +1113,8 @@
     "nudge_it": "Chi potrebbe scivolare fino in fondo alla pista?",
     "nudge_pt_BR": "Quem poderia deslizar até o fim da pista de gelo?",
     "nudge_pl": "Kto może prześlizgnąć się do końca toru?",
-    "nudge_ru": "Кто может проскользить по ледяной дорожке до конца?"
+    "nudge_ru": "Кто может проскользить по ледяной дорожке до конца?",
+    "prior_layout": "4a8c295d79a6933066e3699b7ee05a5dea8e76dfbf9cde9ddc2ea6135fc848b1"
   },
   "74": {
     "id": 74,
@@ -962,28 +1123,34 @@
     "teach": false,
     "name_en": "Clock Stalled",
     "map": [
-      "##.1###1",
-      "#.11IO#.",
-      "#I@#B.#.",
-      "#II.I.#T",
-      "##III.#1",
-      "#..1###O"
+      "#111#11#11",
+      "#11111##11",
+      "##.11IO#.#",
+      ".#I.#B.#.#",
+      ".#I..I.#T#",
+      "..#III.#11",
+      "#...1###O1",
+      "#...111##1",
+      "#.@.111###"
     ],
-    "solution": "DDUULUQRRUDRDRDDL",
+    "solution": "UURUUULUQRRURURLDDDRDDL",
     "relief": [
-      "00200000",
-      "00000000",
-      "00000000",
-      "00000000",
-      "00000000",
-      "00000002"
+      "0222000000",
+      "0222000000",
+      "0000000000",
+      "1000000000",
+      "1000000000",
+      "1100000000",
+      "0100000020",
+      "0111000000",
+      "0101000000"
     ],
     "has_relief": true,
     "moon": [
-      12,
-      34,
-      35,
-      36
+      25,
+      53,
+      54,
+      55
     ],
     "nudge_zh": "两块火排到一起时，月冰该亮还是暗？",
     "nudge_en": "Should the moon ice be lit or dark when the two flames line up?",
@@ -996,19 +1163,23 @@
     "nudge_it": "Quando le fiamme sono allineate, il ghiaccio lunare deve essere chiaro o scuro?",
     "nudge_pt_BR": "Quando as chamas se alinham, o gelo lunar deve estar claro ou escuro?",
     "nudge_pl": "Gdy oba płomienie są w rzędzie, lód księżycowy ma być jasny czy ciemny?",
-    "nudge_ru": "Когда два огня встанут в ряд, лунный лёд должен быть светлым или тёмным?"
+    "nudge_ru": "Когда два огня встанут в ряд, лунный лёд должен быть светлым или тёмным?",
+    "prior_layout": "fc2ecccef0117a3d1e9e4dfb7239d57cc06cd9545e871ead18a3f7537a6c6cd7"
   },
   "75": {
     "map": [
-      "...#1####",
-      "...I.####",
-      ".1####1##",
-      "..=#B#.##",
-      ".#.##.I..",
-      ".@.#=..1.",
-      "#..#....."
+      "###1111###",
+      "#...#11###",
+      "....I.#111",
+      ".1.####111",
+      "#..=#B#.#1",
+      "###.##.I..",
+      "..@.#=....",
+      "....#.....",
+      "...###..1.",
+      ".#####...."
     ],
-    "solution": "RUEUQRURRRDLDLULLELULURREE",
+    "solution": "RUEUQRRRRDDLDLUUULLELLULURRREE",
     "teach": false,
     "id": 75,
     "island": 8,
@@ -1016,13 +1187,16 @@
     "name_en": "Cooling Loop",
     "has_relief": true,
     "relief": [
-      "000000000",
-      "000000000",
-      "000000000",
-      "000020000",
-      "000000000",
-      "000000000",
-      "000000000"
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000000000",
+      "0000020000",
+      "0000000000",
+      "1000000000",
+      "1100000000",
+      "1110000000",
+      "1000000000"
     ],
     "light": "ferry",
     "nudge_zh": "从哪一侧能走上金边影桥？",
@@ -1036,19 +1210,22 @@
     "nudge_it": "Da quale lato puoi salire sul ponte dai bordi dorati?",
     "nudge_pt_BR": "De que lado dá para subir na ponte com borda dourada?",
     "nudge_pl": "Z której strony da się wejść na most ze złotą krawędzią?",
-    "nudge_ru": "С какой стороны можно ступить на мост с золотым краем?"
+    "nudge_ru": "С какой стороны можно ступить на мост с золотым краем?",
+    "prior_layout": "327254cea9b0889e3ac62511fd87bc974c23603e4de9e072f85cdaef3534fbbe"
   },
   "77": {
     "map": [
-      "#..######",
-      "..1.#####",
-      "..II#O###",
-      "#..##.#.B",
-      "#..##I#O.",
-      "..1II.##.",
-      "#..@..###"
+      "#...########",
+      "#..1.#######",
+      "#..II#O#####",
+      "#...##.#.B##",
+      "....##I#O.##",
+      "...1II.##.##",
+      "#.........##",
+      "#..........#",
+      "#........@.."
     ],
-    "solution": "LLUUUURRULULDLDRDDDRRRDRUUUQ",
+    "solution": "UULLLULLLUUURULULDLDRDDLDRRRRDRUUUQ",
     "teach": false,
     "id": 77,
     "island": 8,
@@ -1056,13 +1233,15 @@
     "name_en": "Two-Way Port",
     "has_relief": true,
     "relief": [
-      "022000000",
-      "222200000",
-      "222200000",
-      "022000001",
-      "011000010",
-      "000000000",
-      "000000000"
+      "022200000000",
+      "022220000000",
+      "022220000000",
+      "022200000100",
+      "111100001000",
+      "000000000000",
+      "000000011100",
+      "011111111110",
+      "011111111011"
     ],
     "light": "memory",
     "nudge_zh": "冰道尽头离紫环还有几格？",
@@ -1076,6 +1255,8 @@
     "nudge_it": "Quante caselle ci sono dalla fine della pista all’anello?",
     "nudge_pt_BR": "Quantas casas há do fim da pista de gelo até o aro?",
     "nudge_pl": "Ile pól zostało od końca lodowego toru do pierścienia?",
-    "nudge_ru": "Сколько клеток от конца ледяной дорожки до кольца?"
+    "nudge_ru": "Сколько клеток от конца ледяной дорожки до кольца?",
+    "prior_layout": "71f341ed8def95e8fdfd7227085ced043b4bab7e7e33091abcd55ca33f268ed7",
+    "prior_approach": "UULLLLL"
   }
 }

@@ -168,13 +168,17 @@ func _check_layout(current: Dictionary, former: Dictionary, moves: String, expec
 	check(Store.restore(index, current, session).is_empty(), "unknown layout accepted L%d" % (index + 1))
 
 
-# The last saved move before each 1.6.3 solution. New starts may require
+# The last saved move on earlier boards. New starts may require
 # a different first step to rejoin the exact board-local path.
 func _test_surface_upgrades(levels: Dictionary) -> void:
 	var retained := {
 		3: ["RQQ"],
 		15: ["UULDRDLL"],
 		17: ["UQRURRRDL"],
+		18: ["RDDRRRURURRULDDLLDDRULLLLUUR"],
+		50: ["LLLLURQ", "RRDLLLLURQ"],
+		55: ["URRRRULLQQ", "LLLDURRRRULLQQ"],
+		54: ["RRULDLULUQQRE"],
 		20: ["UURDLDQ"],
 		12: ["RUUU", "ULLUUU"],
 		30: ["URRULDLUUU"],
@@ -199,7 +203,7 @@ func _test_surface_upgrades(levels: Dictionary) -> void:
 		var expected: String = retained[key].back()
 		var prior := {"level": idx, "layout": revision.from, "moves": retained[key][0]}
 		var restored := Store.restore(idx, level, prior)
-		var where := "1.6.3 slot %d" % idx
+		var where := "previous layout slot %d" % idx
 		check(not restored.has("truncated") and restored.get("state") == PuzzleEngine.replay(level, expected).state,
 				where + " failed to rejoin the saved path")
 		if not restored.is_empty():
@@ -222,6 +226,14 @@ func _test_surface_upgrades(levels: Dictionary) -> void:
 	check(on_ice.get("truncated", false) and on_ice.history.size() == 9
 			and on_ice.state == PuzzleEngine.replay(levels[17], "UQRURRRDL").state,
 			"Return Line lost the replayable part of a previous save")
+	# The later Return Line has a different start layout. Players who
+	# committed to the north bank can continue via the new west platform.
+	var north := Store.restore(25, levels[17], {"level": 25, "moves": "REEU",
+			"layout": "8a0bdd4ac7c37f903d89563a0d9c3c1d07f051debae3e463c2141a3f1f2aa1ce"})
+	check(north.get("state") == PuzzleEngine.replay(levels[17], "REEU").state
+			and north.history.size() == 4 and north.history.back()._command == "U"
+			and north.history.back().worlds == PuzzleEngine.replay(levels[17], "REE").state.worlds,
+			"Return Line lost the north-bank position or undo stack")
 	# The old penultimate move on Pressure Drop now clears the board.
 	# Loading that save must leave the final input and the award to the player.
 	var near_clear: Dictionary = Store.restore(3, levels[3], {
@@ -230,6 +242,13 @@ func _test_surface_upgrades(levels: Dictionary) -> void:
 	check(near_clear.get("truncated", false) and near_clear.history.size() == 6
 			and near_clear.state == PuzzleEngine.replay(levels[3], "RRQDRU").state
 			and PuzzleEngine.remaining(near_clear.state) > 0, "L04 auto-cleared on load or lost a valid move")
+	# The former eastern flame was moved, but the player must still be
+	# able to walk across its original tile after the long shadow hits.
+	var eastern_walk := Store.restore(3, levels[3], {"level": 3, "moves": "RRURRQR",
+			"layout": "0457e44baad1489985892753aa5d4695292a6bd64b2f098ef8351d0f224de701"})
+	check(eastern_walk.get("state") == PuzzleEngine.replay(levels[3], "RRURRQR").state
+			and eastern_walk.history.size() == 7 and eastern_walk.state.worlds[0].p == 25
+			and eastern_walk.history.back().worlds[0].p == 24, "L04 lost the east bank or its undo step")
 	# Changed geometry. An old move may still appear valid on a new board.
 	# Even a former single-landing memory cannot carry a mark into L05.
 	var replaced := {
@@ -264,10 +283,70 @@ func _test_surface_upgrades(levels: Dictionary) -> void:
 					"L05 resumed with a retained shadow")
 
 
+func _check_resized_deck(before: Dictionary, board: Dictionary) -> void:
+	var idx := int(before.id)
+	var label := ("main" if before.has("previous_id") else "outer") + " %d" % idx
+	check(board.id == idx and board.island == before.island and board.get("previous_id") == before.get("previous_id"),
+			label + " moved between save slots")
+	var old_layout := Store.signature(before)
+	var changed := Store.signature(board) != old_layout
+	var pending := {"level": idx, "layout": old_layout, "moves": "", "single_landing": true, "overflight": true}
+	if changed and not board.has("prior_layout"):
+		check(Store.restore(idx, board, pending).is_empty(), label + " accepted a replaced board")
+		return
+	check(board.get("prior_layout", old_layout) == old_layout, label + " obsolete migration fingerprint")
+	check(Store.restore(idx, board, pending).get("state") == PuzzleEngine.initial(board),
+			label + " empty save inserted a move")
+	# The old penultimate turn is a real checkpoint. Predict the last legal
+	# pre-win position independently, then check that undo survives a resave.
+	pending.moves = String(before.solution).left(-1)
+	var expected: String = board.get("prior_approach", "") + pending.moves
+	if changed and before.get("previous_id") == 79:
+		expected = "UUDR" + pending.moves.substr(2)
+	var full_length := expected.length()
+	var end := PuzzleEngine.replay(board, expected)
+	# The new starts on outer boards 91, 100, 101 and 106 can walk to
+	# their previous launch cells without pushing or changing the light.
+	if not before.has("previous_id") and idx in [28, 54, 58, 77]:
+		var walk: String = board.get("prior_approach", "")
+		var entry := PuzzleEngine.replay(board, walk)
+		check(not walk.is_empty() and not entry.has("error") and entry.state.pushes == 0
+				and PuzzleEngine.layout_key(entry.state) == PuzzleEngine.layout_key(PuzzleEngine.initial(board))
+				and not end.has("error") and PuzzleEngine.remaining(end.state) > 0,
+				label + " approach changed cargo or lost the old walk")
+	while not expected.is_empty() and (end.has("error") or PuzzleEngine.remaining(end.state) == 0):
+		expected = expected.left(-1)
+		end = PuzzleEngine.replay(board, expected)
+	var result := Store.restore(idx, board, pending)
+	if expected.is_empty():
+		check(result.is_empty(), label + " skipped an invalid first step")
+		return
+	var shortened := expected.length() < full_length
+	check(result.get("state") == end.state and result.get("truncated", false) == shortened,
+			label + " wrong legal prefix")
+	if not result.is_empty():
+		var saved := Store.checkpoint(idx, board, result.history)
+		result.erase("truncated")
+		check(saved.moves == expected and saved.layout == Store.signature(board)
+				and Store.restore(idx, board, saved) == result, label + " lost undo on resave")
+	pending.layout = "unknown".sha256_text()
+	check(Store.restore(idx, board, pending).is_empty(), label + " accepted an unrelated checkpoint")
+
+
 func _test_level_upgrades() -> void:
+	# Historical migration cases below edit specific rows and tile indices.
+	# Pin their destinations and test the transition to today's decks separately.
+	var prior_book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/checkpoints_1_6_22.json"))
+	var current_main: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/levels.json")).levels
+	var current_outer: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/moonrise.json"))
+	check(prior_book.main.size() == current_main.size() and prior_book.outer.size() == current_outer.size(),
+			"missing checkpoint fixtures")
 	var levels := {}
-	for entry: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/levels.json")).levels:
+	for entry: Dictionary in prior_book.main:
+		_check_resized_deck(entry, current_main[int(entry.id)])
 		levels[int(entry.previous_id)] = entry
+	for entry: Dictionary in prior_book.outer:
+		_check_resized_deck(entry, current_outer[str(int(entry.id))])
 	# The itinerary is unchanged, but these five layouts were reauthored.
 	# Test both sides of the boundary before replaying older migrations.
 	var demo_167 := {
@@ -414,7 +493,7 @@ func _test_level_upgrades() -> void:
 	updated.moves = old_court.moves
 	check(Store.restore(low_court.id, low_court, updated).is_empty(), "completed current court save accepted")
 	var moon: Dictionary = levels[50]
-	var snapshot := {"level": moon.id, "layout": Store.signature(moon), "moves": "LLLLURQ"}
+	var snapshot := {"level": moon.id, "layout": Store.signature(moon), "moves": "ULLDRQ"}
 	var held := Store.restore(moon.id, moon, snapshot)
 	check(held.state.worlds[0].trace == [31] and held.history.back().worlds[0].trace.is_empty(),
 			"L46 loading retained light under a beam or changed the prior step")
@@ -451,6 +530,32 @@ func _test_level_upgrades() -> void:
 	_test_surface_upgrades(levels)
 	# Pin the older compatibility tests to their actual 1.6.3 destinations.
 	# Keep these fixtures separate from the current levels above.
+	var new_starts := {50: levels[50].duplicate(true), 55: levels[55].duplicate(true)}
+	levels[50].map = ["###..##", "#.....#", "#.B...#", "#....@#", "#...1.#", "##...##"]
+	levels[50].solution = "LLLLURE"
+	levels[55].map = ["##1...##", "##..IB.#", "##.....#", "#1@....#", "##....##", "###1####"]
+	levels[55].solution = "URRRRULLQQL"
+	# The cat can rejoin the old start before any move, even a turn.
+	# Check the full old undo stack, including the tile holding the drop.
+	for key: int in new_starts:
+		var before: Dictionary = levels[key]
+		for path: String in ["Q", String(before.solution).left(-1)]:
+			var session := {"level": before.id, "layout": Store.signature(before), "moves": path, "single_landing": true}
+			var prior := Store.restore(before.id, before, session)
+			var resumed := Store.restore(before.id, new_starts[key], session)
+			var tag := "L%d %s" % [int(before.id) + 1, path]
+			check(not prior.is_empty() and not resumed.is_empty() and not resumed.has("truncated")
+					and prior.turn == resumed.turn and PuzzleEngine.position_key(prior.state) == PuzzleEngine.position_key(resumed.state),
+					"memory board diverged after moving the start " + tag)
+			for n in range(-path.length(), 0):
+				check(prior.history[n]._command == resumed.history[n]._command
+						and PuzzleEngine.position_key(prior.history[n]) == PuzzleEngine.position_key(resumed.history[n]),
+						"migrated undo stack " + tag)
+	# The previous first-step substitution must run before the approach.
+	var oldest := Store.restore(47, new_starts[55], {"level": 47, "moves": "UURRRULLQQ",
+			"layout": Store.CHECKPOINT_UPGRADES[55].old.back()})
+	check(oldest.get("state") == PuzzleEngine.replay(new_starts[55], "LLLDRURRRULLQQ").state,
+			"L48 migrated earlier moves in the wrong order")
 	levels[20] = {
 		"id": 27, "previous_id": 20, "island": 3, "has_relief": true,
 		"map": ["#####111#", "####11111", "....#1O1#", "...B#1#1#", "..@.O####", "....#####", "#...#####"],

@@ -70,7 +70,7 @@
       "Repetidor móvel",
       "Empurre uma parede por dentro para mover o pátio inteiro.",
       "Por qual portão dá para empurrar a chama até o centro?",
-      "Entre por cima e empurre a chama até o centro. Empurre a parede da direita duas vezes."
+      "Empurre uma chama até o centro. Depois de mover a parede direita uma vez, como colocar a outra chama ao lado dela?"
     ],
     [
       "Conexão em curva",
@@ -100,13 +100,13 @@
       "Beco de serviço",
       "Abra caminho com o cristal no portão e leve-o ao centro para receber uma sombra.",
       "Dá para chegar atrás do cristal pelo lado de fora do pátio?",
-      "Entre. No canto inferior direito, empurre as paredes três casas para a direita e três para baixo. Saia por baixo e vá até o portão direito. Empurre o cristal duas casas para a esquerda e gire o tabuleiro uma vez no sentido horário."
+      "Empurre o cristal até o portão direito. Quando o pátio chegar ao fim do beco, por qual portão dá para sair e ficar atrás do cristal?"
     ],
     [
       "Carga completa",
       "Empurre o pátio na direção da chama para recolhê-la. Depois, receba a sombra da água.",
       "Quando a sombra da água chega ao centro, por qual portão a água pode alcançar as chamas lá fora?",
-      "Dê um passo à direita e empurre o pátio para cima para recolher a chama. Entre pela direita e empurre uma chama até o centro. No canto inferior direito, empurre a parede até embaixo e depois uma vez à direita. Empurre a chama de baixo uma casa à esquerda e gire no sentido horário."
+      "Quando o pátio recolher uma chama, olhe a fileira de cima. Como ligar essa fileira ao fogo do centro?"
     ],
     [
       "Ponte de luz",
@@ -172,7 +172,7 @@
       "Passagem de volta",
       "Quem vai fazer a viagem de volta?",
       "O cristal espera no portal. O que poderia voltar da outra margem?",
-      "A chama está alinhada com o portal distante. De que lado você pode mandá-la de volta?"
+      "Empurre a primeira chama para dentro do aro por cima. Por qual lado a segunda deve entrar?"
     ],
     [
       "Reparo da conexão",
@@ -196,7 +196,7 @@
       "Libere a saída",
       "A sombra da água forma uma ponte sobre o vão. Reveze com ela a passagem pelo portal.",
       "A sombra consegue sair se o gato ficar no anel?",
-      "Empurre o cristal uma casa para a esquerda. Atravesse o portal e dê um passo à esquerda. Cruze a ponte, empurre a chama isolada uma casa para cima e gire o tabuleiro."
+      "Depois de atravessar o aro, libere a saída. Até onde a chama isolada do outro lado da ponte vai deslizar no gelo?"
     ],
     [
       "Passagem alternada",
@@ -316,7 +316,7 @@
       "Proxy do subsolo",
       "A gota não sobe degraus. A chama pode deslizar pelo gelo até lá embaixo.",
       "Você consegue levar até a gota a chama que ela não alcança?",
-      "Apague as chamas de baixo com a sombra do cristal. Deslize a chama de cima pelo gelo até a outra margem. Guie a gota da margem sul até o fim da pista de gelo e depois para o norte."
+      "Quando a gota passar pela margem sul, dá para deslizar a chama até a próxima casa da gota?"
     ],
     [
       "Duas threads",
@@ -334,43 +334,43 @@
       "Doca traseira",
       "Onde o cristal precisa ficar para ligar os dois cais?",
       "Trace um ângulo reto entre os cais com o cristal no vértice.",
-      "Empurre o cristal uma casa para a esquerda. Desça até o cais, suba na ponte e gire uma vez no sentido anti-horário. Do outro lado, passe por trás do cristal e empurre-o para fora da plataforma, até a sombra de fogo."
+      "Empurre a chama de cima para junto do cristal. Para que lado mover o cristal para a ponte alcançar o cais?"
     ],
     [
       "Três ilhas",
       "Dá para empurrar da ponte. Quem passa pelo aro primeiro?",
       "Se a chama bloquear a saída, o gato não vai poder passar.",
-      "Atravesse na ponte e empurre a chama para o gelo. Passe pelo aro e junte a chama do meio à do canto. Volte pelo aro, empurre a primeira chama para dentro dele e gire o tabuleiro."
+      "Antes de subir na ponte, empurre a chama da margem até a sombra da água. Quem deve passar primeiro pelo aro na outra margem?"
     ],
     [
       "Junção circular",
       "O gato e a sombra de água podem usar os mesmos aros.",
       "A sombra cai uma casa depois da saída.",
-      "Atravesse na ponte e passe pelo aro. Pelo caminho de fora, empurre as duas chamas uma casa em direção à saída, uma de cada vez. Gire para a sombra de água cair ao lado da saída."
+      "Leve a chama de cima até a esquina e vire para alinhá-la com a do meio. Como empurrar as duas juntas em direção ao aro?"
     ],
     [
       "Ida e volta",
       "A chama vai pelo aro. O gato tem outro caminho.",
       "Depois de mandar a chama pelo aro, volte ao cais.",
-      "Vá até a chama isolada e empurre-a pelo aro. Volte para a ponte e gire duas vezes. Empurre as duas chamas juntas e gire de novo."
+      "Mande uma chama pelo aro e atravesse a ponte. Por onde o gato sai quando você empurra as duas chamas juntas?"
     ],
     [
       "Plataforma suspensa",
       "Fique na ponte na primeira parada.",
       "Lembra da sombra de fogo perto da primeira parada?",
-      "Gire duas vezes na ponte. Dê a volta na chama isolada e empurre-a até o cristal. Continue na mesma direção e empurre o cristal para fora da plataforma. Dê meia-volta para pegar a sombra de fogo."
+      "Leve as chamas, uma de cada vez, até a mesma casa ao lado do cristal. Quando o caminho estiver livre, onde o cristal deve cair?"
     ],
     [
       "Porta ocupada",
       "Se uma chama bloquear a saída, você pode pisar no aro.",
       "Afaste a chama para abrir a passagem de novo.",
-      "Da ponte, faça a chama deslizar até o aro. Pise no aro bloqueado e dê a volta até a saída. Afaste a chama, volte pelo aro e empurre a fileira até a sombra."
+      "Da ponte, empurre a chama para o gelo. Depois de liberar o aro, como unir as duas fileiras de chamas?"
     ],
     [
       "Anel externo",
       "Traga a ponte dourada até a margem e siga até os anéis.",
       "No primeiro empurrão, mova as duas chamas juntas.",
-      "Faça duas travessias e empurre a fileira uma casa. Use os anéis para empurrar a chama mais próxima de lado. Volte pelos anéis e junte a outra à primeira."
+      "Empurre as duas chamas juntas e mande outra pelo aro. De qual lado dá para empurrar duas de uma vez de novo?"
     ],
     [
       "Troca manual",
@@ -394,7 +394,7 @@
       "Entrega pelo anel",
       "Quem pode trocar de lado pelo aro?",
       "Há fogo acima e abaixo do degrau. Onde a explosão atinge as duas chamas?",
-      "Atravesse o aro esquerdo. Empurre a bomba uma casa à esquerda e depois de baixo para cima até o aro esquerdo. Pise no aro e empurre à direita até a bomba explodir no outro aro. Atravesse de novo, mova o cristal uma casa à direita e gire no sentido anti-horário."
+      "Detone a bomba no outro aro. Em qual casa o cristal pode receber sombras de fogo de três direções?"
     ],
     [
       "Pavio congelado",
@@ -406,7 +406,7 @@
       "Última carga",
       "Guarde a bomba para a chama junto ao muro",
       "Qual chama pode cair no chão e qual precisa da explosão?",
-      "Projete a sombra da chama mais baixa ao lado do cristal. Empurre a chama de cima até essa casa. Guarde a bomba para a chama junto ao muro."
+      "Guarde a bomba para as chamas junto ao muro. De que lado a sombra do fogo alcança o cristal no fim da pista de gelo?"
     ],
     [
       "Endereço espelhado",

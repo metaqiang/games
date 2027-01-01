@@ -6,9 +6,15 @@ extends SceneTree
 ## Pass level numbers after -- to recompute any island, including regular puzzles.
 const Rules = preload("res://scripts/core/puzzle_engine.gd")
 const TARGETS := [64, 65, 66, 67, 68, 69, 70, 71, 72, 80, 81]
+# Zero-based data IDs of chart puzzles 04, 17, 18, 46, 48 and 51. Include
+# longer routes after a misleading first push or from an older checkpoint.
+const RECOVERY_BOARDS := [3, 25, 26, 45, 47, 50]
 const LEVELS := "res://data/levels.json"
 const ROUTES := "res://data/routes.json"
 const STATE_LIMIT := 100000
+# L63's extra fire and two bridge crossings yield 243,365 positions at
+# the standard hint horizon. Keep the usual guard on every other board.
+const STATE_LIMITS := {62: 260000}
 
 
 func _initialize() -> void:
@@ -110,6 +116,7 @@ func _solve(level: Dictionary, must_drop: bool) -> Dictionary:
 	# Optional ordinary puzzles have a very large number of movable-fire
 	# arrangements. Bound their hint coverage, never the bomb proof.
 	var horizon := String(level.solution).length() + (2 if level.has("light") else 5)
+	var state_limit: int = STATE_LIMITS.get(int(level.id), STATE_LIMIT)
 	var depth := PackedInt32Array([0])
 	var states: Array[Dictionary] = [first]
 	var groups := {Rules.layout_key(first): {Rules.part_id(first): 0}}
@@ -131,7 +138,7 @@ func _solve(level: Dictionary, must_drop: bool) -> Dictionary:
 				return {"error": "Can win without detonating the bomb"}
 			goals.append(source)
 			continue
-		if not bomb_level and depth[source] >= horizon:
+		if not bomb_level and int(level.id) not in RECOVERY_BOARDS and depth[source] >= horizon:
 			continue
 		for k in Rules.GAME_KEYS.length():
 			var op := Rules.command_for(game, Rules.GAME_KEYS[k])
@@ -146,7 +153,7 @@ func _solve(level: Dictionary, must_drop: bool) -> Dictionary:
 			var index := Rules.part_id(after)
 			var bucket: Dictionary = groups.get_or_add(layout, {})
 			if not bucket.has(index):
-				if states.size() >= STATE_LIMIT:
+				if states.size() >= state_limit:
 					return {"error": "State limit reached"}
 				depth.append(depth[source] + 1)
 				bucket[index] = states.size()

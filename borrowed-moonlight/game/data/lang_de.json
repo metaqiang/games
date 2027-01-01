@@ -70,7 +70,7 @@
       "Mobile Funkstation",
       "Drück von innen gegen eine Wand, um den ganzen Hof zu verschieben.",
       "Durch welches Tor kannst du die Flamme in die Mitte schieben?",
-      "Geh von oben hinein. Schieb die Flamme nach unten in die Mitte, dann zweimal gegen die rechte Wand."
+      "Schieb eine Flamme in die Mitte. Wie bringst du die zweite daneben, nachdem du die rechte Wand einmal verschoben hast?"
     ],
     [
       "Eckrelais",
@@ -100,13 +100,13 @@
       "Servicegasse",
       "Räume mit dem Kristall am Tor den Weg frei. Fange dann in der Hofmitte einen Schatten auf.",
       "Kommst du von außen hinter den Kristall?",
-      "Geh hinein. Schiebe unten rechts die Wände drei Felder nach rechts und drei nach unten. Geh durchs untere Tor hinaus und zum rechten Tor. Schiebe den Kristall zwei Felder nach links und drehe das Brett einmal im Uhrzeigersinn."
+      "Schieb den Kristall ans rechte Tor. Durch welches Tor gelangst du am Ende der Gasse hinter den Kristall?"
     ],
     [
       "Volle Ladung",
       "Schieb den Hof über die Flamme, um sie aufzunehmen. Fang dann den Wasserschatten auf.",
       "Durch welches Tor erreicht das Wasser die Feuer draußen, wenn der Wasserschatten die Mitte trifft?",
-      "Geh einen Schritt nach rechts. Schiebe den Hof nach oben und nimm die Flamme auf. Geh rechts hinein und schiebe eine Flamme zur Mitte. Schiebe unten rechts die Wand ganz nach unten, dann einmal nach rechts. Schiebe die untere Flamme einmal nach links und drehe im Uhrzeigersinn."
+      "Sobald der Hof eine Flamme aufgenommen hat, schau nach oben. Wie verbindest du die obere Reihe mit der Mitte?"
     ],
     [
       "Lichtbrücke",
@@ -172,7 +172,7 @@
       "Rückfahrkarte",
       "Eine Fahrt zurück.",
       "Der Kristall wartet am Portal. Was könnte vom anderen Ufer zurückkommen?",
-      "Die Flamme steht in einer Linie mit dem fernen Portal. Von welcher Seite kannst du sie zurückschicken?"
+      "Schieb die erste Flamme von oben in den Ring. Von welcher Seite kommt die zweite?"
     ],
     [
       "Leitung reparieren",
@@ -196,7 +196,7 @@
       "Ausgang freimachen",
       "Der Wasserschatten kann eine Lücke überbrücken. Wechselt euch am Portal ab.",
       "Kommt der Schatten durch, solange die Katze im Ring steht?",
-      "Schieb den Kristall ein Feld nach links. Geh durchs Portal und tritt nach links. Überquere die Schattenbrücke, schieb die einzelne Flamme ein Feld nach oben und dreh das Brett."
+      "Gib nach dem Durchgang den Ausgang frei. Wie weit gleitet die einzelne Flamme jenseits der Brücke übers Eis?"
     ],
     [
       "Zeitfenster",
@@ -316,7 +316,7 @@
       "Proxy im Unterdeck",
       "Der Tropfen kommt keine Stufen hinauf. Eine Flamme kann über das Eis hinabgleiten.",
       "Kannst du die unerreichbare Flamme zum Tropfen bringen?",
-      "Lösch die unteren Feuer mit dem Schatten des Kristalls. Lass die obere Flamme übers Eis ans andere Ufer gleiten. Führe den Tropfen vom Südufer am Ende der Eisbahn vorbei nach Norden."
+      "Kannst du die Flamme übers Eis auf das Feld schieben, das der Tropfen nach dem Südufer als Nächstes erreicht?"
     ],
     [
       "Zwei Threads",
@@ -334,43 +334,43 @@
       "Hinteres Dock",
       "Wie muss der Kristall stehen, um beide Stege zu verbinden?",
       "Die Stege bilden am Kristall einen rechten Winkel.",
-      "Schieb den Kristall ein Feld nach links. Steig unten auf die Brücke und dreh das Brett einmal gegen den Uhrzeigersinn. Geh drüben hinter den Kristall und schieb ihn vom Absatz in den Feuerschatten."
+      "Schieb die obere Flamme neben den Kristall. Wohin muss er nun, damit die Brücke bis zum Steg reicht?"
     ],
     [
       "Inselstaffel",
       "Schieb vom Steg aus. Wer geht zuerst durch den Ring?",
       "Versperrt die Flamme den Ausgang, kommt die Katze nicht mehr durch.",
-      "Fahr hinüber und schieb die Flamme aufs Eis. Geh durch den Ring und schieb die mittlere Flamme an die in der Ecke. Komm zurück, schieb die erste Flamme in den Ring und dreh das Brett."
+      "Schieb die Flamme am Ufer in den Wasserschatten, bevor du auf die Brücke steigst. Wer geht drüben zuerst durch den Ring?"
     ],
     [
       "Ringanschluss",
       "Katze und Wasserschatten können dieselben Ringe nutzen.",
       "Der Schatten landet ein Feld hinter dem Ausgang.",
-      "Fahr hinüber und geh durch den Ring. Schieb vom Außenweg beide Flammen nacheinander ein Feld zum Ausgang. Dreh das Brett, damit der Wasserschatten neben dem Ausgang landet."
+      "Schieb die obere Flamme um die Ecke neben die mittlere. Wie schiebst du beide zusammen zum Ring?"
     ],
     [
       "Hin und zurück",
       "Die Flamme nimmt den Ring. Die Katze kennt einen anderen Weg.",
       "Kehre zum Steg zurück, sobald die Flamme durch ist.",
-      "Fahr zur einzelnen Flamme und schieb sie durch den Ring. Steig wieder auf die Brücke und drehe zweimal. Schieb beide Flammen zusammen und drehe erneut."
+      "Schick eine Flamme durch den Ring und fahr ans andere Ufer. Wo kommt die Katze heraus, wenn du beide Flammen zugleich schiebst?"
     ],
     [
       "Hochbahnsteig",
       "Bleib am ersten Halt auf der Brücke.",
       "Weißt du noch, wo der Feuerschatten am ersten Halt lag?",
-      "Dreh zweimal auf der Brücke. Geh hinter die einzelne Flamme und schieb sie an den Kristall. Schieb dann den Kristall in dieselbe Richtung von der Kante. Dreh das Brett um 180 Grad, um den Feuerschatten aufzufangen."
+      "Schieb die Flammen nacheinander auf dasselbe Feld neben dem Kristall. Wohin kann er fallen, sobald der Weg frei ist?"
     ],
     [
       "Port belegt",
       "Blockiert Feuer den Ausgang, kannst du über den Ring laufen.",
       "Schieb die Flamme weg, um den Ring wieder zu öffnen.",
-      "Schieb die Flamme von der Brücke übers Eis in den Ring. Geh über den blockierten Ring zum Ausgang. Schieb die Flamme weg, folge ihr durch den Ring und schieb die Reihe in den Schatten."
+      "Schieb die Flamme von der Brücke aufs Eis. Wie verbindest du die beiden Reihen, sobald der Ring frei ist?"
     ],
     [
       "Außenring",
       "Hol die Goldbrücke ans Ufer und fahr zu den Ringen.",
       "Schieb die beiden Flammen zuerst gemeinsam vor.",
-      "Fahr zwei Stationen und schieb die Reihe ein Feld vor. Nimm die Ringe, um die nahe Flamme von der Seite zu schieben. Kehr durch die Ringe zurück und schieb die andere daneben."
+      "Schieb das Paar und schick eine weitere Flamme durch den Ring. Von welcher Seite kannst du wieder zwei zugleich schieben?"
     ],
     [
       "Handweiche",
@@ -394,7 +394,7 @@
       "Durch den Ring",
       "Wer kann die Seite wechseln?",
       "Über und unter der Stufe brennt es. Wo erreicht die Bombe beide Flammen?",
-      "Geh durch den linken Ring. Schiebe die Bombe ein Feld nach links und von unten in den linken Ring. Stell dich auf den Ring und schiebe nach rechts, bis sie auf dem rechten Ring explodiert. Geh erneut hindurch, schiebe den Kristall ein Feld nach rechts und drehe das Brett nach links."
+      "Lass die Bombe auf dem anderen Ring explodieren. Wo kann der Kristall Feuerschatten aus drei Richtungen auffangen?"
     ],
     [
       "Eisige Zündschnur",
@@ -406,7 +406,7 @@
       "Letzte Sprengladung",
       "Heb die Bombe für die Mauer auf.",
       "Welche Flamme kann hinabfallen und welche braucht die Explosion?",
-      "Lass den Schatten der tieferen Flamme neben den Kristall fallen. Schieb die höhere Flamme auf dieses Feld. Heb die Bombe für die Flamme an der Mauer auf."
+      "Heb die Bombe für die Flammen an der Wand auf. Von welcher Seite trifft der Feuerschatten den Kristall am Ende der Eisbahn?"
     ],
     [
       "Spiegeladresse",

@@ -70,7 +70,7 @@
       "Ripetitore mobile",
       "Spingi un muro dall’interno per spostare tutto il cortile.",
       "Da quale porta puoi spingere la fiamma al centro?",
-      "Entra dall’alto e spingi la fiamma al centro. Spingi due volte la parete destra."
+      "Spingi una fiamma al centro. Dopo aver spostato una volta la parete destra, come puoi affiancarle l’altra fiamma?"
     ],
     [
       "Staffetta ad angolo",
@@ -100,13 +100,13 @@
       "Vicolo di servizio",
       "Apri un varco con il cristallo sulla soglia, poi portalo al centro per raccogliere un’ombra.",
       "Se esci dal cortile, riesci a passare dietro al cristallo?",
-      "Entra. Dall’angolo in basso a destra spingi i muri di tre caselle a destra e tre in basso. Esci dal basso e raggiungi la porta destra. Spingi il cristallo di due caselle a sinistra e ruota il tabellone in senso orario."
+      "Spingi il cristallo fino alla porta destra. In fondo al vicolo, da quale porta puoi uscire per passargli dietro?"
     ],
     [
       "A pieno carico",
       "Spingi il cortile verso la fiamma per farla entrare. Poi raccogli l’ombra dell’acqua.",
       "Quando l’ombra d’acqua arriva al centro, da quale porta può raggiungere le fiamme esterne?",
-      "Fai un passo a destra e spingi il cortile in alto per caricare la fiamma. Entra da destra e spingi una fiamma al centro. Dall’angolo in basso a destra spingi il muro fino in fondo e poi una volta a destra. Spingi il fuoco in basso di una casella a sinistra e ruota in senso orario."
+      "Quando il cortile raccoglie una fiamma, guarda la fila in alto. Come puoi collegarla al fuoco al centro?"
     ],
     [
       "Ponte di luce",
@@ -172,7 +172,7 @@
       "Biglietto di ritorno",
       "Chi farà il viaggio di ritorno?",
       "Il cristallo aspetta al portale. Cosa potrebbe tornare dall'altra riva?",
-      "La fiamma è allineata al portale lontano. Da che lato puoi rimandarla indietro?"
+      "Spingi la prima fiamma nell’anello dall’alto. Da quale lato deve entrare la seconda?"
     ],
     [
       "Ripristino del link",
@@ -196,7 +196,7 @@
       "Libera l’uscita",
       "L’ombra d’acqua può fare da ponte sul vuoto. Usate il portale a turno.",
       "L’ombra può uscire se il gatto resta sul cerchio?",
-      "Spingi il cristallo a sinistra di una casella. Attraversa il portale e spostati a sinistra. Passa sul ponte, spingi la fiamma isolata in alto di una casella e ruota il tabellone."
+      "Dopo il passaggio, libera l’uscita dell’anello. Fin dove scivolerà la fiamma solitaria oltre il ponte?"
     ],
     [
       "Passaggio a turni",
@@ -316,7 +316,7 @@
       "Proxy dei bassifondi",
       "La goccia non sale i gradini. La fiamma può scivolare giù sul ghiaccio.",
       "Puoi portare alla goccia la fiamma che non riesce a raggiungere?",
-      "Spegni le fiamme in basso con l’ombra del cristallo. Fai scivolare quella in alto sul ghiaccio fino all’altra riva. Guida la goccia dalla riva sud alla fine della pista ghiacciata, poi verso nord."
+      "Quando la goccia passa sulla riva sud, puoi far scivolare la fiamma fino alla prossima casella della goccia?"
     ],
     [
       "Due thread",
@@ -334,43 +334,43 @@
       "Molo posteriore",
       "Dove va il cristallo per collegare i due moli?",
       "I due moli formano un angolo retto con il cristallo al vertice.",
-      "Spingi il cristallo di una casella a sinistra. Scendi al molo, sali sul ponte e ruota una volta in senso antiorario. Sull’altra riva, vai dietro il cristallo e spingilo giù dal ripiano, nell’ombra di fuoco."
+      "Spingi la fiamma in alto accanto al cristallo. Dove spostare il cristallo per far arrivare il ponte al molo?"
     ],
     [
       "Staffetta tra isole",
       "Puoi spingere dal ponte. Chi passa per primo nell’anello?",
       "Se una fiamma blocca l’uscita, il gatto non può passare.",
-      "Attraversa e spingi la fiamma sul ghiaccio. Passa nell’anello e unisci la fiamma centrale a quella nell’angolo. Torna indietro, spingi la prima fiamma nell’anello e gira la tavola."
+      "Prima di salire sul ponte, spingi la fiamma della riva nell’ombra dell’acqua. Chi passa per primo nell’anello sull’altra riva?"
     ],
     [
       "Raccordo circolare",
       "Il gatto e l’ombra d’acqua possono usare gli stessi anelli.",
       "L’ombra cade una casella oltre l’uscita.",
-      "Attraversa e passa nell’anello. Dal sentiero esterno spingi le due fiamme, una alla volta, di una casella verso l’uscita. Gira per far cadere l’ombra d’acqua accanto all’uscita."
+      "Fai girare l’angolo alla fiamma in alto e allineala con quella centrale. Come puoi spingerle insieme verso l’anello?"
     ],
     [
       "Andata e ritorno",
       "La fiamma usa l’anello. Il gatto ha un’altra strada.",
       "Dopo aver fatto passare la fiamma, torna al molo.",
-      "Raggiungi la fiamma isolata e spingila nell’anello. Torna sul ponte e gira due volte. Spingi le due fiamme insieme e gira ancora."
+      "Manda una fiamma nell’anello e raggiungi l’altra riva sul ponte. Dove sbuca il gatto quando spingi le due fiamme insieme?"
     ],
     [
       "Banchina sospesa",
       "Resta sul ponte alla prima fermata.",
       "Ricordi l’ombra di fuoco vicino alla prima fermata?",
-      "Ruota due volte sul ponte. Aggira la fiamma isolata e spingila accanto al cristallo. Nella stessa direzione, spingi il cristallo oltre il bordo. Fai mezzo giro per intercettare l’ombra di fuoco."
+      "Spingi le fiamme una alla volta sulla stessa casella accanto al cristallo. Una volta libera la strada, dove deve cadere il cristallo?"
     ],
     [
       "Porta occupata",
       "Se la fiamma blocca l’uscita, puoi camminare sull’anello.",
       "Sposta la fiamma per riaprire il passaggio.",
-      "Dal ponte fai scivolare la fiamma nell’anello. Cammina sull’anello bloccato e raggiungi l’uscita. Liberala, ripassa per l’anello e spingi la fila nell’ombra."
+      "Dal ponte, spingi la fiamma sul ghiaccio. Una volta liberato l’anello, come puoi unire le due file di fiamme?"
     ],
     [
       "Anello esterno",
       "Porta il ponte dorato alla tua riva e raggiungi gli anelli.",
       "Con la prima spinta muovi le due fiamme insieme.",
-      "Fai due traversate e spingi la fila di una casella. Usa gli anelli per spingere di lato la fiamma più vicina. Ripassa dagli anelli e accostale l’altra."
+      "Spingi la coppia e manda un’altra fiamma nell’anello. Da quale lato puoi spingerne di nuovo due insieme?"
     ],
     [
       "Scambio manuale",
@@ -394,7 +394,7 @@
       "Consegna via anello",
       "Chi può cambiare lato grazie all'anello?",
       "C’è una fiamma sopra e una sotto il gradino. Da dove puoi colpirle entrambe?",
-      "Passa nell’anello sinistro. Spingi la bomba di una casella a sinistra, poi dal basso dentro l’anello sinistro. Sali sull’anello e spingi a destra per farla esplodere sull’altro anello. Attraversa di nuovo, spingi il cristallo a destra di una casella e ruota in senso antiorario."
+      "Fai esplodere la bomba sull’altro anello. Su quale casella il cristallo può ricevere le ombre del fuoco da tre direzioni?"
     ],
     [
       "Miccia gelata",
@@ -406,7 +406,7 @@
       "Ultima carica",
       "Tieni la bomba per la fiamma accanto al muro",
       "Quale fiamma può cadere a terra e per quale serve lo scoppio?",
-      "Proietta l’ombra della fiamma più bassa accanto al cristallo. Spingi la fiamma più alta su quella casella. Tieni la bomba per la fiamma vicino al muro."
+      "Conserva la bomba per le fiamme accanto al muro. Alla fine della pista di ghiaccio, da che lato arriva l’ombra del fuoco sul cristallo?"
     ],
     [
       "Indirizzo speculare",
