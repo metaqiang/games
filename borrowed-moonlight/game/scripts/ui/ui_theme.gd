@@ -1,13 +1,14 @@
 class_name UITheme
 extends RefCounted
 
-## 100% Pixel-Art UI Theme for Borrowed Moonlight 3D Pixel-Art PC Edition:
-## - True Chinese+English Ark Pixel 12px Font (FONT_ANTIALIASING_NONE, zero blurry system fonts!)
-## - Stepped-corner 9-slice Pixel-Art StyleBoxTexture sprites (TEXTURE_FILTER_NEAREST, zero vector mixels!)
+## A pair of original Latin and Cyrillic faces on the same grid as Ark
+## Pixel. Every language uses the same shipped faces on both platforms.
 
 const MINT := Color("#8df6db")
 
 const FONT_PATH: String = "res://assets/fonts/ark_pixel_12px_zh_cn.ttf"
+const TEXT := "res://assets/fonts/moonquay_text.ttf"
+const DISPLAY := "res://assets/fonts/moonquay_display.ttf"
 
 const TEX_PANEL_DARK: Texture2D = preload("res://assets/ui/panel_dark.png")
 const TEX_PANEL_MODAL: Texture2D = preload("res://assets/ui/panel_modal.png")
@@ -26,20 +27,28 @@ const TEX_SLIDER_GRAB: Texture2D = preload("res://assets/ui/slider_grab.png")
 const TEX_SLIDER_GRAB_HI: Texture2D = preload("res://assets/ui/slider_grab_hi.png")
 
 
-static func get_font(_bold: bool = false) -> Font:
-	var f: FontFile = load(FONT_PATH) as FontFile
-	if f != null:
-		f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-		f.hinting = TextServer.HINTING_NONE
-		f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
-		f.generate_mipmaps = false
-		if f.fallbacks.is_empty():
-			f.fallbacks = [
-				preload("res://scripts/ui/hangul.gd").build(),
-				preload("res://scripts/ui/pixel_fallback.gd").build()
-			]
-		return f
-	return ThemeDB.fallback_font
+static func _pixel_font(path: String) -> FontFile:
+	var font := load(path) as FontFile
+	font.allow_system_fallback = false
+	font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	font.hinting = TextServer.HINTING_NONE
+	font.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	font.generate_mipmaps = false
+	return font
+
+
+static func get_font(bold: bool = false) -> Font:
+	var face := _pixel_font(DISPLAY if bold else TEXT)
+	if face.fallbacks.is_empty():
+		if bold:
+			face.fallbacks = get_font().fallbacks
+		else:
+			var hangul := preload("res://scripts/ui/hangul.gd").build()
+			var symbols := preload("res://scripts/ui/pixel_fallback.gd").build()
+			hangul.allow_system_fallback = false
+			symbols.allow_system_fallback = false
+			face.fallbacks = [_pixel_font(FONT_PATH), hangul, symbols]
+	return face
 
 
 static func make_9slice(tex: Texture2D, margin: float = 6.0, pad_x: float = 12.0, pad_y: float = 8.0) -> StyleBoxTexture:
