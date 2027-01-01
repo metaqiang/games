@@ -5,5 +5,31 @@
     [175, 350, 600],
     [205, 405, 675]
   ],
-  "per_extra_candle": [5, 15, 30]
+  "per_extra_candle": [5, 15, 30],
+  "districts": {
+    "audit_targets": [[160, 310, 520], [175, 395, 645], [215, 440, 710]],
+    "per_extra_candle": [6, 20, 36],
+    "vault_cash": 8,
+    "insurance_buffer": 3,
+    "wire_bonus": 12,
+    "auction_price": 8,
+    "fee_discount": 6,
+    "open_pool": ["flip", "double", "echo", "follow", "pivot", "front", "pair", "fix"]
+  },
+  "piles": {
+    "opening_size": 7,
+    "reserve_seed": 4,
+    "upgrade_bonus": 5,
+    "fourfold": {"stake": 4, "stop": 2, "fee": 56, "streak_fee": 35}
+  },
+  "season": {
+    "card_only_interval": 4,
+    "collectible_windows": [[2, 3], [5, 6], [8, 9]],
+    "patterns": [
+      ["free", "free", "free"],
+      ["free", "runs", "pairs"],
+      ["free", "mirror", "alternating"]
+    ]
+  },
+  "bounty": {"cost": 2, "prize": 12}
 }

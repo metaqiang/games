@@ -3,25 +3,39 @@ extends RefCounted
 ## The midnight exchange. No scene tree, input, persistence or rendering.
 ## Day, act and monetary amounts are integers. Indices are zero-based.
 const Route = preload("res://route.gd")
-const VERSION := 4
+const VERSION := 7
+const PILE_VERSION := 7
+const ROUTE_VERSION := 6
+const HAND_SIZE := 5
+const ROUTE_MOVE := 24 # 24–26 encode a local choice, never an absolute lane
+const FOUR_MOVE := 27 # separate long and short codes outside the v1–6 ranges
+const SWAP_MOVE := 80 # 80–94 encode a slot in the hand and the new draft card
 const MIN_CANDLES := 3 # the first/last three contracts
 const MAX_CANDLES := 8 # 100 px per target on the chart
 const DEFAULT_CANDLES := 5
 const EASY := 0
 const STANDARD := 1
 const CHALLENGE := 2
-const QUOTE_RULES := ["实时显示本单收益", "每夜可试算一次", "敲钟后揭晓收益"]
 const PLAY_BASE := 40 # keep trade targets separate from all non-card commands
 const MAX_DEALS := 8
 # Verified at every width on the highest difficulty, and checked again if used.
-const RESERVE_SEED := 1
+const DISTRICT_RESERVE := 49
+const LEGACY_RESERVE := 1
 const OPENING_ATTEMPTS := 96
 static var _balance: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance_config.json"))
+static var DISTRICTS: Dictionary = _balance.districts
 static var DIFFICULTIES: Array = _balance.difficulties
+static var BOUNTY_COST := int(_balance.bounty.cost)
+static var BOUNTY_PRIZE := int(_balance.bounty.prize)
+static var RESERVE_SEED := int(_balance.piles.reserve_seed)
+static var OPENING_SIZE := int(_balance.piles.opening_size)
+static var UPGRADE_BONUS := int(_balance.piles.upgrade_bonus)
+static var FOUR := int(_balance.piles.fourfold.stake)
 const INITIAL := 100
 const CARD_CASH := 14
 const LEGACY_TARGETS: Array[int] = [200, 370, 600]
-const TARGETS: Array[int] = [175, 350, 600]
+const CLASSIC_TARGETS: Array[int] = [175, 350, 600]
+static var TARGETS: Array[int] = targets_for(STANDARD, DEFAULT_CANDLES)
 const STOP: Array[int] = [8, 3]
 const MARGIN_FEE := 8
 const STREAK_FEE := 10
@@ -30,6 +44,7 @@ const MAX_PLAYS := 2
 const LAST_DAY := 12
 const REROLL_COST := 2
 const REROLL_MOVE := 16
+const BOUNTY_MOVE := 17
 const MAX_MOVES := LAST_DAY * (MAX_PLAYS + 2) - 1
 const MAX_REROLLS := floori(float(LAST_DAY - 1) / REROLL_COST)
 const OPENING: Array[int] = [-4, 3, 2, -2, 4]
@@ -39,7 +54,8 @@ const BELL_PRIZE := 6
 const BOSS_NAMES := ["单边市", "熔断夜", "锯齿盘"]
 const BOSS_RULES := ["每押错一根扣 $5", "每根幅度超过 6 扣 $9", "相邻两根反向 +$8，同向 −$8"]
 
-# The classic opening hand is the first three entries. All first five form the starter deck.
+# V1–4 keep all five. V5 starts with three draws, V6 with five,
+# and V7 keeps the two unshown cards in the draw pile.
 const STARTER_COUNT := 5
 const CARDS := [
 	["flip", "翻面", "把涨变跌，把跌变涨"],
@@ -99,6 +115,14 @@ var candles := DEFAULT_CANDLES
 var opening_hint := Vector2i(-1, -1)
 var _deal_seed: int
 var _version := VERSION
+var _relic_nights: Array[int] = []
+var _patterns: Array[String] = []
+# The service order is generated before the first draw. Routes are replayed,
+# never read as a mutable balance, a paid flag or an inventory from the save.
+var districts: Array[Array] = []
+var route_log: Array[int] = []
+var route_cursor := -1 # transient UI focus, neither committed nor serialized
+var replace_slot := 0
 var legacy := false
 var bells := true
 var goals: Array[int] = TARGETS.duplicate()
@@ -108,6 +132,7 @@ var phase: String = ""
 var streak: int
 var win_chain := 0
 var rerolled := false
+var bounty_active := false
 var run_seed: int
 var day: int
 var act: int
@@ -119,6 +144,12 @@ var deltas: Array[int] = []
 var original: Array[int] = []
 var deck: Array[Dictionary] = []
 var hand: Array[Dictionary] = []
+# The deck is the complete collection. These three disjoint piles share
+# the card objects so an upgrade follows its card through every shuffle.
+var draw_pile: Array[Dictionary] = []
+var discard_pile: Array[Dictionary] = []
+var fresh_slot := -1
+var _upgraded: Dictionary = {}
 var relics: Array[Dictionary] = []
 var rewards: Array[Dictionary] = []
 var used: Array[int] = []
@@ -130,11 +161,12 @@ var _owned: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
-static func targets_for(level: int, count: int) -> Array[int]:
+static func targets_for(level: int, count: int, version := VERSION) -> Array[int]:
+	var rules := DISTRICTS if version >= ROUTE_VERSION else _balance
 	var targets: Array[int] = []
 	for i in 3:
-		var base := int(_balance.audit_targets[level][i])
-		targets.append(base + (count - DEFAULT_CANDLES) * int(_balance.per_extra_candle[i]))
+		var base := int(rules.audit_targets[level][i])
+		targets.append(base + (count - DEFAULT_CANDLES) * int(rules.per_extra_candle[i]))
 	return targets
 
 
@@ -148,6 +180,10 @@ static func valid_setup(level: Variant, count: Variant) -> bool:
 
 
 func start(seed_value: int, level := STANDARD, count := DEFAULT_CANDLES) -> bool:
+	return _start_version(seed_value, level, count, VERSION)
+
+
+func _start_version(seed_value: int, level: int, count: int, version: int) -> bool:
 	if not valid_setup(level, count): return false
 	var trial: RefCounted = get_script().new()
 	# A rejected deal must never advance the live RNG or mutate an existing save.
@@ -156,10 +192,11 @@ func start(seed_value: int, level := STANDARD, count := DEFAULT_CANDLES) -> bool
 	for attempt in MAX_DEALS + 1:
 		var deal := seed_value if attempt == 0 else seeds.randi()
 		if attempt == MAX_DEALS:
-			deal = RESERVE_SEED
-		trial._begin(seed_value, VERSION, level, count, deal)
+			deal = DISTRICT_RESERVE if version >= ROUTE_VERSION else LEGACY_RESERVE
+			if version >= PILE_VERSION: deal = RESERVE_SEED
+		trial._begin(seed_value, version, level, count, deal)
 		if trial.opening_hint.x >= 0 and Route.try_clear(trial):
-			_begin(seed_value, VERSION, level, count, deal)
+			_begin(seed_value, version, level, count, deal)
 			return true
 	return false
 
@@ -183,7 +220,7 @@ func _begin(seed_value: int, version: int, level: int, count: int, deal: int) ->
 	candles = count
 	legacy = version == 1
 	bells = version >= 3
-	goals = targets_for(level, count) if version >= 4 else (LEGACY_TARGETS if legacy else TARGETS).duplicate()
+	goals = targets_for(level, count, version) if version >= 4 else (LEGACY_TARGETS if legacy else CLASSIC_TARGETS).duplicate()
 	run_seed = seed_value
 	_deal_seed = deal
 	opening_hint = Vector2i(-1, -1)
@@ -191,19 +228,99 @@ func _begin(seed_value: int, version: int, level: int, count: int, deal: int) ->
 	capital = INITIAL
 	streak = 0
 	win_chain = 0
+	bounty_active = false
 	day = 1
 	_moves.clear()
 	_owned.clear()
 	deck.clear()
+	draw_pile.clear()
+	discard_pile.clear()
+	_upgraded.clear()
 	relics.clear()
 	last = {}
-	for i in STARTER_COUNT:
-		_acquire(_item(CARDS[i], "card"))
+	_schedule()
+	if has_routes():
+		for row: Array in CARDS:
+			if row[0] in DISTRICTS.open_pool: _acquire(_item(row, "card"))
+		if has_piles():
+			# Keep flip for the opening lesson, sample the rest without
+			# replacement. The reserve and the first hand use the same deck.
+			_rng.seed = _deal_seed
+			while deck.size() > OPENING_SIZE:
+				var excluded: Dictionary = deck.pop_at(_rng.randi_range(1, deck.size()-1))
+				_owned.erase(excluded.id)
+	else:
+		for i in STARTER_COUNT:
+			_acquire(_item(CARDS[i], "card"))
 	_open_day()
+	if _version >= 5 and not has_piles():
+		# The visible opening hand is the starting deck. Three fork nights in
+		# v6 are cash or exchange-only, so even a full card run leaves at
+		# least five unowned cards available at the final draft.
+		deck.clear()
+		_owned.clear()
+		for card in hand: _acquire(card)
+
+
+func _schedule() -> void:
+	_relic_nights.clear()
+	_patterns.clear()
+	route_log.clear()
+	districts.clear()
+	if _version < 5: return
+	# Isolate the table calendar from price, hand and reroll RNG streams.
+	var schedule := RandomNumberGenerator.new()
+	schedule.seed = _deal_seed ^ 0x2d872
+	var cfg: Dictionary = _balance.season
+	if schedule.randi_range(0, int(cfg.card_only_interval) - 1) != 0:
+		for window: Array in cfg.collectible_windows:
+			_relic_nights.append(schedule.randi_range(int(window[0]), int(window[1])))
+	for chapter: Array in cfg.patterns:
+		var pool := chapter.duplicate()
+		while not pool.is_empty():
+			_patterns.append(pool.pop_at(schedule.randi_range(0, pool.size() - 1)))
+		_patterns.append("free") # audit
+	if has_routes():
+		var has_auctions := not _relic_nights.is_empty()
+		_relic_nights.clear()
+		for chapter in 3:
+			var lanes: Array = ["insurance", "wire", "auction" if has_auctions else "clearing"]
+			if has_auctions: _relic_nights.append(chapter * 4 + 2)
+			# The first district teaches the fork. Later ones vary which
+			# branch has access to each service without changing price tapes.
+			if chapter > 0:
+				for i in [2, 1]:
+					var j := schedule.randi_range(0, i)
+					var tmp: String = lanes[i]
+					lanes[i] = lanes[j]
+					lanes[j] = tmp
+			districts.append(lanes)
+
+
+func _shape_tape(tape: Array[int]) -> void:
+	# These are visible geometric relationships, never hidden scoring rules.
+	# Set signs and symmetric values before the hand and contract are dealt.
+	var first := signi(tape.front())
+	match _patterns[day - 1]:
+		"runs":
+			for i in candles:
+				tape[i] = absi(tape[i]) * (first if i * 2 < candles else -first)
+		"pairs":
+			for i in range(1, candles, 2):
+				tape[i] = -tape[i - 1]
+		"mirror":
+			for i in (candles >> 1):
+				tape[-i - 1] = -tape[i]
+		"alternating":
+			for i in candles:
+				tape[i] = absi(tape[i]) * (first if i % 2 == 0 else -first)
 
 
 func _item(row: Array, kind: String) -> Dictionary:
-	return {"id": row[0], "name": row[1], "desc": row[2], "kind": kind}
+	var item := {"id": row[0], "name": row[1], "desc": row[2], "kind": kind}
+	if kind == "card" and _upgraded.has(row[0]): item.upgraded = true
+	if has_piles() and row[0] == "rebate": item.desc = "押双倍或四倍少交 $5 手续费"
+	return item
 
 
 func _acquire(item: Dictionary) -> void:
@@ -218,6 +335,31 @@ func _draw(pool: Array[Dictionary]) -> Dictionary:
 	return pool.pop_at(_rng.randi_range(0, pool.size() - 1))
 
 
+func _shuffle(cards: Array[Dictionary]) -> void:
+	# Use this run's RNG, not the process-wide random stream of Array.shuffle.
+	for i in range(cards.size()-1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var card := cards[i]
+		cards[i] = cards[j]
+		cards[j] = card
+
+
+func _deal_hand(next_card: Dictionary) -> void:
+	if not next_card.is_empty():
+		# An upgraded card can be in either pile. A new card is in neither.
+		draw_pile.erase(next_card)
+		discard_pile.erase(next_card)
+		hand.append(next_card)
+	while hand.size() < hand_size():
+		if draw_pile.is_empty():
+			draw_pile.assign(discard_pile)
+			discard_pile.clear()
+			_shuffle(draw_pile)
+		hand.append(draw_pile.pop_front())
+	_shuffle(hand)
+	fresh_slot = hand.find(next_card)
+
+
 func _roll_tape() -> Array[int]:
 	# Distribute both directions evenly, randomising the extra sign for odd
 	# widths. At five this consumes precisely the v1–v3 random sequence.
@@ -229,6 +371,7 @@ func _roll_tape() -> Array[int]:
 	while not signs.is_empty():
 		var direction: int = signs.pop_at(_rng.randi_range(0, signs.size() - 1))
 		tape.append(direction * _rng.randi_range(act, act + 5))
+	if _version >= 5: _shape_tape(tape)
 	return tape
 
 
@@ -237,6 +380,7 @@ func _roll_tape() -> Array[int]:
 func bell_follow_up(side: int, stake: int, selected := -1) -> Vector2i:
 	if day == 1 and bells and used.size() == 1:
 		var order := [1, 2, 0] if selected < 0 else [selected]
+		if has_routes() and selected < 0: order = range(hand.size())
 		for card: int in order:
 			if card in used: continue
 			for j in range(candles - 1, -1, -1):
@@ -264,13 +408,23 @@ func _opening() -> void:
 		deltas = _roll_tape()
 		var pool := deck.duplicate()
 		hand.clear()
-		while hand.size() < 3: hand.append(_draw(pool))
+		if has_routes():
+			# Always include the elementary reversal for the first lesson.
+			hand.append(pool.pop_front())
+		while hand.size() < hand_size(): hand.append(_draw(pool))
+		if has_piles(): _shuffle(hand)
 		opening_hint = _find_bells()
-		if opening_hint.x >= 0: return
+		if opening_hint.x >= 0:
+			if has_piles():
+				draw_pile.assign(pool)
+				_shuffle(draw_pile)
+			return
 
 
 func _open_day(next_card: Dictionary = {}) -> void:
 	phase = "trade"
+	route_cursor = -1
+	replace_slot = 0
 	rerolled = false
 	act = ceili(day / 4.0)
 	target = goals[act - 1]
@@ -278,6 +432,10 @@ func _open_day(next_card: Dictionary = {}) -> void:
 	rule = BOSS_RULES[act - 1] if not boss.is_empty() else ""
 	used.clear()
 	_snapshots.clear()
+	if has_piles() and day > 1:
+		for card in hand:
+			if _owned.has(card.id): discard_pile.append(card)
+	fresh_slot = -1
 	hand.clear()
 	rewards.clear()
 	# Re-seeding before rolling prices decouples the market from deck choices.
@@ -288,19 +446,107 @@ func _open_day(next_card: Dictionary = {}) -> void:
 	elif day == 1:
 		deltas = OPENING.duplicate()
 		hand.assign(deck.slice(0, 3))
+	elif has_piles():
+		deltas = _roll_tape()
+		_deal_hand(next_card)
 	else:
 		deltas = _roll_tape()
 		var pool := deck.duplicate()
 		if not next_card.is_empty():
 			hand.append(next_card)
+			fresh_slot = 0
 			pool.erase(next_card)
-		while hand.size() < 3:
+		while hand.size() < hand_size():
 			hand.append(_draw(pool))
 	original = deltas.duplicate()
 	var previous: String = contract.get("id", "")
 	contract = {}
 	if not legacy and day > 1:
 		contract = _make_contract(previous)
+		if not contract.is_empty() and service() == "wire":
+			contract.reward += int(DISTRICTS.wire_bonus)
+	if bounty_active and contract.is_empty():
+		win_chain += BOUNTY_COST
+		bounty_active = false
+
+
+func has_routes() -> bool:
+	return _version >= ROUTE_VERSION
+
+
+func has_piles() -> bool:
+	return _version >= PILE_VERSION
+
+
+func stakes() -> Array[int]:
+	var options: Array[int] = [1, 2]
+	if has_piles(): options.append(FOUR)
+	return options
+
+
+func hand_size() -> int:
+	return HAND_SIZE if has_routes() else 3
+
+
+func needs_route() -> bool:
+	return has_routes() and phase == "reward" and day % 4 in [1, 2] and route_log.size() == (act - 1) * 2 + day % 4 - 1
+
+
+func exchanging() -> bool:
+	return has_routes() and phase == "reward" and day % 4 == 1 and route_log.size() == act*2-1 and route_log[-1] == 1
+
+
+func upgrading() -> bool:
+	return has_piles() and phase == "reward" and day % 4 == 1 and route_log.size() == act*2-1 and route_log[-1] == 2
+
+
+func upgraded_last_night() -> bool:
+	return has_piles() and day % 4 == 2 and route_log.size() >= act * 2 - 1 and route_log[act * 2 - 2] == 2
+
+
+func exchanged_last_night() -> bool:
+	return has_routes() and day % 4 == 2 and route_log.size() >= act * 2 - 1 and route_log[act * 2 - 2] == 1
+
+
+func service() -> String:
+	# Apply the effect to the next trade only, never to another chapter.
+	if not has_routes() or day % 4 != 3 or route_log.size() < act * 2: return ""
+	return districts[act - 1][route_log[act * 2 - 1]]
+
+
+func bidding() -> bool:
+	return has_routes() and phase == "reward" and day % 4 == 2 and not needs_route() and districts[act - 1][route_log[-1]] == "auction"
+
+
+func service_columns(index: int) -> Array[int]:
+	if index == 0: return [0, 1]
+	if index == 1: return [1, 2]
+	if index == 2 and has_piles(): return [0, 2]
+	return []
+
+
+func route_lanes() -> Array[int]:
+	if not needs_route(): return []
+	if day % 4 == 2: return service_columns(route_log[-1])
+	if has_piles(): return [0, 1, 2]
+	return [0, 1]
+
+
+func choose_route(index: int) -> bool:
+	var choices := route_lanes()
+	if index < 0 or index >= choices.size(): return false
+	var first := day % 4 == 1
+	var lane := choices[index]
+	route_log.append(lane)
+	_moves.append(ROUTE_MOVE + index)
+	route_cursor = -1
+	if first and lane == 0:
+		capital += int(DISTRICTS.vault_cash)
+		day += 1
+		_open_day()
+	else:
+		_offer()
+	return true
 
 
 func play_limit() -> int:
@@ -405,14 +651,28 @@ func _draft(rows: Array, kind: String, count: int, previous: Array[Dictionary]) 
 			repeats.append(item)
 		else:
 			pool.append(item)
-	# Late in a card-only run the last two unowned cards may both be on display.
+	_fill_offer(pool, repeats, count)
+
+
+func _fill_offer(pool: Array[Dictionary], repeats: Array[Dictionary], count: int) -> void:
+	# Late drafts may have fewer unseen cards than slots. Exhaust unseen ones first.
 	for i in count:
 		rewards.append(_draw(repeats if pool.is_empty() else pool))
 
 
 func _offer(previous: Array[Dictionary] = []) -> void:
 	rewards = []
-	if relics.size() < MAX_RELICS:
+	if upgrading():
+		var options: Array[Dictionary] = []
+		var repeats: Array[Dictionary] = []
+		for card in deck:
+			if card.get("upgraded", false): continue
+			if card in previous: repeats.append(card)
+			else: options.append(card)
+		_fill_offer(options, repeats, 3)
+		return
+	var offered := bidding() and capital > int(DISTRICTS.auction_price) if has_routes() else (_version < 5 or day in _relic_nights)
+	if relics.size() < MAX_RELICS and offered:
 		_draft(CARDS, "card", 2, previous)
 		_draft(RELICS, "relic", 1, previous)
 	else:
@@ -420,7 +680,27 @@ func _offer(previous: Array[Dictionary] = []) -> void:
 
 
 func can_reroll() -> bool:
-	return bells and phase == "reward" and not rerolled and win_chain >= REROLL_COST
+	# On an all-card run the final three cards can be the entire remainder.
+	# Don't spend win points to present exactly the same options in a new order.
+	if has_piles() and not upgrading() and CARDS.size() - deck.size() <= rewards.size():
+		return false
+	return bells and phase == "reward" and not needs_route() and not rerolled and not bounty_active and win_chain >= REROLL_COST
+
+
+func supports_bounty() -> bool:
+	return _version >= 4
+
+
+func can_bounty() -> bool:
+	return supports_bounty() and phase == "reward" and not needs_route() and not rerolled and not bounty_active and win_chain >= BOUNTY_COST
+
+
+func bounty() -> bool:
+	if not can_bounty(): return false
+	win_chain -= BOUNTY_COST
+	bounty_active = true
+	_moves.append(BOUNTY_MOVE)
+	return true
 
 
 func reroll() -> bool:
@@ -441,8 +721,14 @@ func inspect_card(card: int, candle: int) -> Array[int]:
 		return []
 	if card in used or used.size() >= play_limit():
 		return []
-	var result := deltas.duplicate()
-	var value := deltas[candle]
+	return effect_on(deltas,card,candle)
+
+
+# Pure transformation shared by the legal move and the display's night envelope.
+# This never consumes a play, writes a snapshot, or advances the run RNG.
+func effect_on(source: Array[int], card: int, candle: int) -> Array[int]:
+	var result := source.duplicate()
+	var value := source[candle]
 	var direction := signi(value)
 	var left := posmod(candle - 1, candles)
 	var right := (candle + 1) % candles
@@ -454,25 +740,25 @@ func inspect_card(card: int, candle: int) -> Array[int]:
 		"echo":
 			result[right] = value
 		"follow":
-			result[left] = direction * absi(deltas[left])
-			result[right] = direction * absi(deltas[right])
+			result[left] = direction * absi(source[left])
+			result[right] = direction * absi(source[right])
 		"pivot":
 			for i in range(candle, candles):
-				result[i] = -deltas[i]
+				result[i] = -source[i]
 		"mirror":
 			for i in candles:
-				if absi(deltas[i]) < absi(value):
-					result[i] = -deltas[i]
+				if absi(source[i]) < absi(value):
+					result[i] = -source[i]
 		"limit":
 			result[candle] = direction * 9
-			result[right] = -deltas[right]
+			result[right] = -source[right]
 		"rally":
 			for i in candles:
-				if signi(deltas[i]) == direction:
-					result[i] = _grow(deltas[i], 2)
+				if signi(source[i]) == direction:
+					result[i] = _grow(source[i], 2)
 		"absorb":
-			result[candle] = _grow(value, absi(deltas[right]))
-			result[right] = signi(deltas[right])
+			result[candle] = _grow(value, absi(source[right]))
+			result[right] = signi(source[right])
 		"invert":
 			result[candle] = -value
 			result[right] = -value
@@ -484,17 +770,17 @@ func inspect_card(card: int, candle: int) -> Array[int]:
 			result[right] = value
 		"pair":
 			result[candle] = _grow(value, absi(value))
-			result[right] = _grow(deltas[right], absi(deltas[right]))
+			result[right] = _grow(source[right], absi(source[right]))
 		"damp":
 			for i in candles:
-				if signi(deltas[i]) != direction:
+				if signi(source[i]) != direction:
 					result[i] = -direction
 		"ends":
 			result[0] = value
 			result[-1] = value
 		"twins":
 			result[candle] = _grow(-value, 3)
-			result[left] = _grow(-deltas[left], 3)
+			result[left] = _grow(-source[left], 3)
 		"fix":
 			result[candle] = direction * 6
 			result[right] = direction * 6
@@ -523,21 +809,25 @@ func undo() -> bool:
 	return true
 
 
-func margin_fee(repeats: int) -> int:
-	return MARGIN_FEE + repeats * STREAK_FEE - (5 if _owned.has("rebate") else 0)
+func margin_fee(repeats: int, stake := 2) -> int:
+	var discount := int(DISTRICTS.fee_discount) if service() == "clearing" else 0
+	var base := MARGIN_FEE + repeats * STREAK_FEE
+	if has_piles() and stake == FOUR:
+		base = int(_balance.piles.fourfold.fee) + repeats * int(_balance.piles.fourfold.streak_fee)
+	return maxi(0, base - (5 if _owned.has("rebate") else 0) - discount)
 
 
 func preview(side: int, stake: int) -> Dictionary:
 	return preview_deltas(deltas, side, stake)
 
 
-func preview_deltas(values: Array, side: int, stake: int) -> Dictionary:
-	if values.size() != candles or absi(side) != 1 or (stake != 1 and stake != 2):
-		return {}
-	var stop := STOP[stake - 1] + (2 if _owned.has("buffer") else 0)
-	var fee := 0
-	if stake == 2:
-		fee = margin_fee(streak)
+func preview_deltas(values: Array, side: int, stake: int, preview_card := -1) -> Dictionary:
+	if values.size() != candles or absi(side) != 1: return {}
+	if stake != 1 and stake != 2 and not (has_piles() and stake == FOUR): return {}
+	var stop := int(_balance.piles.fourfold.stop) if stake == FOUR else STOP[stake - 1]
+	if _owned.has("buffer"): stop += 2
+	if service() == "insurance": stop += int(DISTRICTS.insurance_buffer)
+	var fee := margin_fee(streak, stake) if stake > 1 else 0
 	# Path is the unsized cumulative move, from the chosen side's perspective.
 	# The displayed chart continues past a forced exit, but the account does not.
 	var path: Array[int] = []
@@ -577,6 +867,18 @@ func preview_deltas(values: Array, side: int, stake: int) -> Dictionary:
 		details.append({"name": boss, "value": extra})
 
 	var plays := used.size() + (0 if is_same(values, deltas) else 1)
+	var upgrade_bonus := 0
+	if has_piles():
+		for index in used:
+			if hand[index].get("upgraded", false): upgrade_bonus += UPGRADE_BONUS
+		# Identical resulting prices can come from different cards. Carry
+		# the slot with the hypothetical tape instead of inferring its ID.
+		if plays > used.size() and preview_card >= 0 and preview_card < hand.size():
+			if not preview_card in used and hand[preview_card].get("upgraded", false):
+				upgrade_bonus += UPGRADE_BONUS
+		if upgrade_bonus > 0:
+			details.append({"name": "升级", "value": upgrade_bonus})
+			extra += upgrade_bonus
 	for relic in relics:
 		var bonus := 0
 		match relic.id:
@@ -599,6 +901,11 @@ func preview_deltas(values: Array, side: int, stake: int) -> Dictionary:
 		contract_bonus = contract.reward if met else -contract.penalty
 		details.append({"name": "密约" if met else "违约", "value": contract_bonus})
 		extra += contract_bonus
+	var bounty_bonus := 0
+	if bounty_active and phase == "trade" and signed_contract and met:
+		bounty_bonus = BOUNTY_PRIZE
+		details.append({"name": "追赏", "value": bounty_bonus})
+		extra += bounty_bonus
 
 	# First night only. Match the closing price, not the wager's net profit.
 	# Recover the first chime from the tape so undo, hovering and reloading
@@ -620,13 +927,15 @@ func preview_deltas(values: Array, side: int, stake: int) -> Dictionary:
 				details.append({"name": "金铃", "value": bell_bonus})
 				extra += bell_bonus
 	var pnl := path[exit] * stake + extra - fee
-	return {
+	var report := {
 		"side": side, "stake": stake, "path": path, "stop": stop, "exit": exit,
 		"liquidated": liquidated, "fee": fee, "extra": extra, "bonus": extra - fee,
-		"contract_met": met, "contract_bonus": contract_bonus,
+		"contract_met": met, "contract_bonus": contract_bonus, "bounty_bonus": bounty_bonus,
 		"bell_goal": bell_goal, "bell_step": bell_step, "bell_bonus": bell_bonus,
 		"details": details, "pnl": pnl, "capital": capital + pnl
 	}
+	if has_piles(): report.upgrade_bonus = upgrade_bonus
+	return report
 
 
 func settle(side: int, stake: int) -> Dictionary:
@@ -635,10 +944,14 @@ func settle(side: int, stake: int) -> Dictionary:
 	var result := preview(side, stake)
 	if result.is_empty():
 		return {}
-	_moves.append(20 + (2 if side < 0 else 0) + stake - 1)
+	if stake == FOUR:
+		_moves.append(FOUR_MOVE + int(side < 0))
+	else:
+		_moves.append(20 + (2 if side < 0 else 0) + stake - 1)
+	bounty_active = false
 	last = result
 	capital = result.capital
-	streak = streak + 1 if stake == 2 else 0
+	streak = streak + 1 if stake > 1 else 0
 	win_chain = win_chain + 1 if bells and result.pnl > 0 else 0
 	if capital <= 0 or (day % 4 == 0 and capital < target):
 		phase = "lost"
@@ -646,7 +959,7 @@ func settle(side: int, stake: int) -> Dictionary:
 		phase = "won"
 	else:
 		phase = "reward"
-		_offer()
+		if not needs_route(): _offer()
 	return result
 
 
@@ -654,10 +967,25 @@ func pick(index: int) -> bool:
 	if phase != "reward" or index < 0 or index >= rewards.size():
 		return false
 	var chosen := rewards[index]
-	_acquire(chosen)
-	if chosen.kind == "card":
-		capital += CARD_CASH
-	_moves.append(30 + index)
+	if upgrading():
+		if chosen.get("upgraded", false): return false
+		chosen.upgraded = true
+		_upgraded[chosen.id] = true
+		_moves.append(30 + index)
+	elif exchanging():
+		if replace_slot < 0 or replace_slot >= hand.size(): return false
+		var old := hand[replace_slot]
+		deck.erase(old)
+		_owned.erase(old.id)
+		_moves.append(SWAP_MOVE + 3 * replace_slot + index)
+	else:
+		if chosen.kind == "card":
+			capital += CARD_CASH
+		elif bidding():
+			if capital <= int(DISTRICTS.auction_price): return false
+			capital -= int(DISTRICTS.auction_price)
+		_moves.append(30 + index)
+	if not upgrading(): _acquire(chosen)
 	day += 1
 	_open_day(chosen if chosen.kind == "card" else {})
 	return true
@@ -682,6 +1010,10 @@ func restore(data: Dictionary) -> bool:
 	var seed_text: String = data.seed
 	var moves: Array = data.moves
 	var limit := MAX_MOVES + (MAX_REROLLS if version >= 3 else 0)
+	# A refunded bounty leaves a command in the log. At most one spend per
+	# reward screen, even when the points become available again immediately.
+	if version >= 4: limit = MAX_MOVES + LAST_DAY - mini(REROLL_COST, BOUNTY_COST)
+	if version >= ROUTE_VERSION: limit += 2 * TARGETS.size()
 	if seed_text.length() > 20 or not seed_text.is_valid_int() or moves.size() > limit:
 		return false
 	var saved_seed := seed_text.to_int()
@@ -689,9 +1021,9 @@ func restore(data: Dictionary) -> bool:
 		return false
 	# Invalid or truncated commands must never partially overwrite a live run.
 	var candidate: RefCounted = get_script().new()
-	if version == VERSION:
+	if version >= 4:
 		if not valid_setup(data.get("difficulty"), data.get("candles")): return false
-		if not candidate.start(saved_seed, int(data.difficulty), int(data.candles)): return false
+		if not candidate._start_version(saved_seed, int(data.difficulty), int(data.candles), int(version)): return false
 	else:
 		candidate.start_classic(saved_seed, version == 1, version >= 3)
 	if not candidate._replay(moves): return false
@@ -702,20 +1034,30 @@ func restore(data: Dictionary) -> bool:
 func _replay(moves: Array) -> bool:
 	var base := PLAY_BASE if _version >= 4 else 0
 	for raw: Variant in moves:
-		if not _in_range(raw, 0, PLAY_BASE + 3 * MAX_CANDLES - 1):
+		if not _in_range(raw, 0, SWAP_MOVE + HAND_SIZE * 3 - 1):
 			return false
 		var code := int(raw)
-		if code >= base and code < base + 3 * candles:
+		if code >= base and code < base + hand_size() * candles:
 			var action := code - base
 			if not play(floori(float(action) / candles), action % candles): return false
 		elif code == 15:
 			if signed_contract or not toggle_contract(): return false
 		elif code == REROLL_MOVE:
 			if not reroll(): return false
+		elif code == BOUNTY_MOVE:
+			if not bounty(): return false
 		elif code >= 20 and code <= 23:
 			if settle(1 if code < 22 else -1, 1 + code % 2).is_empty(): return false
+		elif code >= ROUTE_MOVE and code < ROUTE_MOVE + 3:
+			if not choose_route(code - ROUTE_MOVE): return false
+		elif has_piles() and (code == FOUR_MOVE or code == FOUR_MOVE + 1):
+			if settle(1 if code == FOUR_MOVE else -1, FOUR).is_empty(): return false
+		elif code >= SWAP_MOVE:
+			if not exchanging(): return false
+			replace_slot = floori(float(code - SWAP_MOVE) / 3)
+			if not pick((code - SWAP_MOVE) % 3): return false
 		elif code >= 30 and code <= 32:
-			if not pick(code - 30): return false
+			if exchanging() or not pick(code - 30): return false
 		else:
 			return false
 	return true

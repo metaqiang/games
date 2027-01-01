@@ -4,8 +4,8 @@ extends RefCounted
 ## to the account. Only play, sign, settle and pick can advance this run.
 static func _consider(g: RefCounted, tape: Array, move: Vector2i, best: Dictionary) -> void:
 	for side: int in [1, -1]:
-		for stake: int in [1, 2]:
-			var q: Dictionary = g.preview_deltas(tape, side, stake)
+		for stake: int in g.stakes():
+			var q: Dictionary = g.preview_deltas(tape, side, stake, move.x)
 			if best.is_empty() or q.pnl > best.pnl:
 				best.pnl = q.pnl
 				best.side = side
@@ -66,6 +66,13 @@ static func try_clear(g: RefCounted) -> bool:
 	while g.phase == "trade":
 		if not _trade(g): return false
 		if g.phase != "reward": break
+		if g.needs_route():
+			# Bank the guaranteed $8 and prefer a stronger deal when reachable.
+			var choice := 0
+			if g.day % 4 == 2 and g.districts[g.act - 1][1] == "wire":
+				choice = 1
+			if not g.choose_route(choice): return false
+			if g.phase == "trade": continue
 		var slot := 0
 		if g.day <= g.MAX_RELICS and g.rewards[2].kind == "relic":
 			slot = 2

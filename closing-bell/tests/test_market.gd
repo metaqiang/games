@@ -38,7 +38,7 @@ func opening() -> bool:
 	m.start_classic(1)
 	var clean := m.serialize()
 	check(m.deck.size() == 5 and m.relics.is_empty(), "starter inventory")
-	check(m.capital == 100 and m.phase == "trade" and m.day == 1 and m.target == Market.TARGETS[0], "start")
+	check(m.capital == 100 and m.phase == "trade" and m.day == 1 and m.target == Market.CLASSIC_TARGETS[0], "start")
 	check(m.original == Market.OPENING and m.deltas == m.original, "fixed tutorial")
 	check(not m.play(-1, 0) and not m.play(0, 5) and not m.pick(0), "out-of-turn inputs")
 	check(m.settle(0, 1).is_empty() and m.settle(1, 3).is_empty(), "invalid wagers")

@@ -27,7 +27,7 @@ func _exercise(level: int, width: int, count: int) -> bool:
 		var hand := game.hand.duplicate()
 		tapes[str(tape)] = true
 		hands[str(hand)] = true
-		if start.version != 4 or not start.moves.is_empty() or game.used.size() != 0: return false
+		if start.version != Market.VERSION or not start.moves.is_empty() or game.used.size() != 0: return false
 		if game.phase != "trade" or game.capital != Market.INITIAL or tape.size() != width: return false
 		if game.goals != Market.targets_for(level, width) or game.opening_hint.x < 0: return false
 		# Replay the pilot's entire action log through the ordinary save loader.
@@ -58,7 +58,7 @@ func _round_trip() -> bool:
 		for value: Variant in [null, true, "1", -1, 1.5, 99, NAN]:
 			bad[field] = value
 			if game.restore(bad): return false
-	for commands: Array in [[0], [39], [64], [40, 40], [15], [16], [20, 30, 15, 63, 55]]:
+	for commands: Array in [[0], [39], [80], [40, 40], [15], [16], [20, 30, 15, 63, 55]]:
 		var bad := save.duplicate(true)
 		bad.moves = commands
 		if game.restore(bad): return false
@@ -69,12 +69,14 @@ func _round_trip() -> bool:
 	game.restart()
 	for night in 2:
 		if not Market.Route._trade(game): return false
+		if not game.choose_route(1): return false
 		if night == 0 and not game.pick(2): return false
 	if not game.reroll() or not copy.restore(game.serialize()): return false
 	if copy.rewards != game.rewards or not copy.rerolled or copy.win_chain != game.win_chain: return false
 	game.restart()
 	while game.phase == "trade":
 		game.settle(1 if game.preview(1, 1).pnl <= game.preview(-1, 1).pnl else -1, 1)
+		if game.needs_route() and not game.choose_route(0): return false
 		if game.phase == "reward" and not game.pick(0): return false
 	return game.phase == "lost" and copy.restore(game.serialize()) and copy.phase == "lost"
 

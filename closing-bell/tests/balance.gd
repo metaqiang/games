@@ -29,6 +29,7 @@ func _initialize() -> void:
 func simulate(policy: int, count: int) -> bool:
 	var wins := 0
 	var singles := 0
+	var fours := 0
 	var longs := 0
 	var trades := 0
 	var deals := 0
@@ -39,7 +40,7 @@ func simulate(policy: int, count: int) -> bool:
 		draft_rng.seed = 7123 + i * 11907
 		sample_rng.seed = 2026 + i * 231
 		for day in range(1, Market.LAST_DAY + 1):
-			if m.day != day or m.phase != "trade" or m.hand.size() != 3:
+			if m.day != day or m.phase != "trade" or m.hand.size() != Market.HAND_SIZE:
 				return false
 			var unsigned_moves: Array = []
 			if policy == EXHAUSTIVE:
@@ -66,6 +67,7 @@ func simulate(policy: int, count: int) -> bool:
 			trades += 1
 			if best.side == 1: longs += 1
 			if best.stake == 1: singles += 1
+			if best.stake == 4: fours += 1
 			if m.phase == "lost":
 				break
 			if day % 4 == 0:
@@ -73,19 +75,26 @@ func simulate(policy: int, count: int) -> bool:
 			if m.phase == "won":
 				wins += 1
 				break
+			if m.needs_route():
+				if not m.choose_route(draft_rng.randi_range(0, m.route_lanes().size()-1)): return false
+				if m.phase == "trade": continue
+				if m.exchanging(): m.replace_slot = draft_rng.randi_range(0, m.hand.size() - 1)
 			if m.rewards.size() != 3 or not m.pick(draft_rng.randi_range(0, 2)):
 				return false
 
 	var rate := float(wins) / count
 	var single_rate := float(singles) / trades
+	var four_rate := float(fours) / trades
+	var double_rate := 1.0 - single_rate - four_rate
 	var long_rate := float(longs) / trades
-	print("%s: %d/%d cleared, audit passes %s, single %.1f%%, long %.1f%%" % [
-		POLICIES[policy], wins, count, audits, 100 * single_rate, 100 * long_rate])
+	print("%s: %d/%d cleared, audit passes %s, single %.1f%%, double %.1f%%, fourfold %.1f%%, long %.1f%%" % [
+		POLICIES[policy], wins, count, audits, 100 * single_rate, 100 * double_rate, 100 * four_rate, 100 * long_rate])
 	if policy == BROKER:
 		print("Signed %d/%d offers (%.1f%%)" % [deals, offers, 100.0 * deals / maxi(offers, 1)])
 		if deals < offers * 0.2 or deals > offers * 0.8: return false
 	var bound: Array = BOUNDS[policy]
 	if not (rate >= bound[0] and rate <= bound[1] and single_rate > 0.20 and single_rate < 0.65
+			and double_rate > 0.15 and four_rate > 0.05
 			and long_rate > 0.35 and long_rate < 0.65):
 		printerr("Check thresholds or dominant strategies for ", POLICIES[policy])
 		return false
@@ -95,7 +104,7 @@ func simulate(policy: int, count: int) -> bool:
 func best_order() -> Dictionary:
 	var best: Dictionary = {}
 	for side: int in [1, -1]:
-		for stake in range(1, 3):
+		for stake in m.stakes():
 			var result := m.preview(side, stake)
 			if best.is_empty() or result.pnl > best.pnl:
 				best = result
@@ -107,7 +116,7 @@ func edit(two_steps: bool, sampled: bool) -> Array:
 	# on average. Greedy compares each edit; exhaustive also tests every pair.
 	var high := best_order()
 	var inputs: Array = []
-	for card in 3:
+	for card in m.hand.size():
 		for candle in m.candles:
 			if sampled and sample_rng.randf() < 0.45:
 				continue
@@ -118,7 +127,7 @@ func edit(two_steps: bool, sampled: bool) -> Array:
 				high = now
 				inputs = [[card, candle]]
 			if two_steps:
-				for second in 3:
+				for second in m.hand.size():
 					for target in m.candles:
 						if not m.play(second, target):
 							continue
