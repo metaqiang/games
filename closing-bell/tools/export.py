@@ -55,6 +55,7 @@ func _initialize():
         "application/config/version": "{RELEASE}",
         "application/run/main_scene": "res://boot.tscn",
         "display/window/size/mode": Window.MODE_FULLSCREEN,
+        "display/window/vsync/vsync_mode": 1,
         "display/window/stretch/mode": "canvas_items",
         "display/window/stretch/aspect": "expand",
         "display/window/dpi/allow_hidpi": true,
@@ -73,16 +74,42 @@ func _initialize():
     if FileAccess.get_file_as_string("res://Notices.txt").length() < 10000:
         quit(3)
         return
-    for name in ["boot.tscn", "finbone.gd", "preferences.gd", "run_setup.gd", "route.gd", "fieldguide.gd", "lessons.gd", "table_cues.gd", "desk.tscn", "desk.gd", "broker.gd", "foley.gd", "market.gd", "handbook.gd",
+    for name in ["boot.tscn", "finbone.gd", "preferences.gd", "run_setup.gd", "route.gd", "fieldguide.gd", "lessons.gd", "table_cues.gd", "desk.tscn", "desk.gd", "foley.gd", "market.gd", "handbook.gd",
             "engraving.gd", "score.gd", "exchange.gd", "marquee.gd", "hand.gd", "order_ticket.gd", "skill_icons.gd", "reward.gd",
-            "masthead.png", "midnight.png", "night_desk.png",
-            "bell_press_1.png", "bell_press_2.png", "bell_press_3.png", "bell_press_4.png",
-            "icon.svg", "hall.png", "skyline.png", "dawn.png", "cabinet.png", "relics.png", "fallback.ttf"]:
+            "studies.gd", "advice.gd", "pixel_ui.gd", "epiphany.gd",
+            "archive.gd", "office_mesh.gd", "rain_office.gd", "rain_city.gd", "rain_glass.gdshader",
+            "rain_skyline.gdshader", "prop_finish.gdshader", "prop_outline.gdshader", "prop_steam.gdshader",
+            "contact.gdshader", "phosphor_glass.gdshader", "trader_props.gd", "quote_surface.gd", "desk_focus.gdshader", "tape_motion.gd",
+            "order_glaze.gdshader", "security_paper.gdshader",
+            "financial_district.png", "treasury.gd", "gilt.png", "banknotes.png", "itinerary.gd", "folio_tabs.gd", "desk_input.gd", "fonts/moonquay_text.ttf", "fonts/press_latin.ttf", "fonts/terminal.ttf", "fonts/press_serif.ttf", "fonts/press_serifkr.ttf", "desk_veneer.gdshader", "desk_finish.gdshader", "night_felt.gdshader", "night_metal.gdshader",
+            "localization.gd", "felt.gdshader", "undertow.gdshader", "phosphor.gdshader", "banknote.gd",
+            "dealer.png", "daybreak.png", "wordmark.png", "exchange_hall.png", "icon.svg", "cabinet.png", "relics.png", "fonts/ark_pixel_12px_zh_cn.ttf", "fonts/hangul.gd", "fonts/pixel_fallback.gd", "prop_halation.gdshader"]:
         var path: String = "res://" + name
         if not ResourceLoader.exists(path) or load(path) == null:
             printerr("Missing packaged resource ", path)
             quit(4)
             return
+    var language = load("res://localization.gd").new()
+    for table in language.FILES:
+        var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/" + table + ".json"))
+        if not data is Dictionary or data.is_empty():
+            printerr("Invalid language file ", table)
+            quit(10)
+            return
+    language.set_language("en")
+    if language.text("开始游戏") != "Start" or language.text("收盘明细") != "Breakdown" or language.text("翻面") == "翻面":
+        printerr("Failed to render packed UI strings")
+        quit(11)
+        return
+    var studies = load("res://studies.gd").new()
+    if studies.book.size() != 8:
+        printerr("Missing study data")
+        quit(8)
+        return
+    studies.go(7)
+    if studies.market.hand.size() != 2 or studies.market.candles != 4:
+        quit(9)
+        return
     var market = load("res://market.gd").new()
     for count in [3, 5, 8]:
         if not market.start(2026, 2, count) or market.deltas.size() != count or not market.Route.try_clear(market):
@@ -180,6 +207,30 @@ def make_runner(cwd, home):
     return run
 
 
+def verify_gameplay(runner, pack):
+    # Run through the freshly extracted data. These scripts live outside the
+    # archive so shipping builds need neither developer controls nor test data.
+    for script, marker in (("desk_test.gd", "DESK_OK"),
+                           ("intro_test.gd", "0 failures"),
+                           ("test_preferences.gd", "0 failures"),
+                           ("test_languages.gd", "0 failures"),
+                           ("test_districts.gd", "District UI failures: 0"),
+                           ("test_profile_recovery.gd", "0 failures"),
+                           ("test_seed.gd", "0 failures"),
+                           ("test_archive.gd", "0 failures"),
+                           ("test_rain_desk.gd", "0 failures"),
+                           ("test_tape_motion.gd", "0 failures"),
+                           ("test_pad.gd", "0 failures"),
+                           ("test_run_inputs.gd", "0 failures"),
+                           ("test_quotes.gd", "0 failures")):
+        report = runner(GODOT, "--headless", "--audio-driver", "Dummy",
+                        "--main-pack", pack, "--fixed-fps", "60", "--quit-after", "6000",
+                        "--script", PROJECT / "tests" / script)
+        if marker not in report or "FAIL" in report:
+            raise SystemExit(f"Gameplay check failed for {pack} / {script}\n{report[-900:]}")
+        print(f"  {script}  {report.strip().splitlines()[-1]}", flush=True)
+
+
 def build(tmp, platform="steam", target="all"):
     if target not in TARGETS:
         raise ValueError(f"Unknown target: {target}")
@@ -202,7 +253,11 @@ def build(tmp, platform="steam", target="all"):
     if not run(GODOT, "--version").startswith(VERSION + "."):
         raise SystemExit(f"Expected Godot {VERSION}")
     shutil.copytree(GAME, work, ignore=shutil.ignore_patterns(
-        ".godot", "addons", "models", "screenshots", "tests", ".DS_Store", "export_credentials.cfg", "override.cfg"))
+        ".godot", "addons", "fallback.ttf*", "kr.ttf*", "sans.ttf*", "serif.ttf*", "models", "shaders", "broker.gd*", "pixel_stage.gd*",
+        "PressStart2P-Regular.ttf*", "moonquay_display.ttf*", "fusion.ttf*", "silk.ttf*", "ark.ttf*", "counter.ttf*",
+        "masthead.png*", "midnight.png*", "night_desk.png*", "bell_press_*.png*",
+        "hall.png*", "skyline.png*", "dawn.png*", "signal.png*",
+        "screenshots", "tests", ".DS_Store", "export_credentials.cfg", "override.cfg"))
     headless = ("--headless", "--audio-driver", "Dummy")
     engine = (GODOT, *headless, "--path", work)
     run(*engine, "--import")
@@ -222,13 +277,17 @@ def build(tmp, platform="steam", target="all"):
     wz = None
 
     if want_mac:
-        mac = tmp / "mac"
-        mac.mkdir()
         mz = tmp / archive_name("macos")
         print("Exporting macOS universal...", flush=True)
-        run(*engine, "--export-release", "macOS", mac / app)
-        run("ditto", "-c", "-k", "--norsrc", mac, mz)
+        with tempfile.TemporaryDirectory(prefix="staging-mac-", dir=tmp) as staging:
+            mac = Path(staging)
+            run(*engine, "--export-release", "macOS", mac / app)
+            run("ditto", "-c", "-k", "--norsrc", mac, mz)
         with zipfile.ZipFile(mz) as z:
+            if any(p.endswith((".gd", ".tscn", ".godot", ".pdb", ".bak", ".new", "night.json", ".DS_Store"))
+                   or set(p.split("/")) & {".git", "tests", ".godot", "screenshots"}
+                   for p in z.namelist()):
+                raise SystemExit(f"Development files or saves in {mz.name}")
             if {p.split("/")[0] for p in z.namelist()} != {app} or z.testzip():
                 raise SystemExit(f"Unexpected contents or CRC in {mz.name}")
         checked_mac = tmp / "verified-mac"
@@ -249,18 +308,19 @@ def build(tmp, platform="steam", target="all"):
         if "PACK_OK" not in mac_verify(GODOT, *headless, "--main-pack", contents / "Resources" / pck,
                                        "--script", check, "--quit-after", "30"):
             raise SystemExit("macOS pack or notices check failed")
+        verify_gameplay(mac_verify, contents / "Resources" / pck)
         mac_boot = make_runner(tmp, tmp / "home-mac-boot")
         mac_boot(binary, *headless, "--fixed-fps", "60", "--quit-after", "220")
 
     if want_win:
-        win = tmp / "win"
-        win.mkdir()
         wz = tmp / archive_name("windows")
         print("Exporting Windows x64...", flush=True)
-        run(*engine, "--export-release", "Windows Desktop", win / exe)
-        with zipfile.ZipFile(wz, "w", zipfile.ZIP_DEFLATED) as z:
-            for name in (exe, pck):
-                z.write(win / name, name)
+        with tempfile.TemporaryDirectory(prefix="staging-windows-", dir=tmp) as staging:
+            win = Path(staging)
+            run(*engine, "--export-release", "Windows Desktop", win / exe)
+            with zipfile.ZipFile(wz, "w", zipfile.ZIP_DEFLATED) as z:
+                for name in (exe, pck):
+                    z.write(win / name, name)
         with zipfile.ZipFile(wz) as z:
             if {p.split("/")[0] for p in z.namelist()} != {exe, pck} or z.testzip():
                 raise SystemExit(f"Unexpected contents or CRC in {wz.name}")
@@ -271,6 +331,7 @@ def build(tmp, platform="steam", target="all"):
         if "PACK_OK" not in win_verify(GODOT, *headless, "--main-pack", checked_win / pck,
                                        "--script", check, "--quit-after", "30"):
             raise SystemExit("Windows pack or notices check failed")
+        verify_gameplay(win_verify, checked_win / pck)
         win_boot = make_runner(tmp, tmp / "home-win-boot")
         win_boot(GODOT, "--main-pack", checked_win / pck, *headless, "--fixed-fps", "60", "--quit-after", "220")
 
