@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Borrowed Moonlight"
-config/version="1.6.14"
+config/version="1.6.22"
 config/icon="res://assets/ui/rain_icon.png"
 config/windows_native_icon="res://assets/ui/rain_icon.ico"
 config/macos_native_icon="res://assets/ui/rain_icon.icns"
@@ -15,7 +15,7 @@ boot_splash/bg_color=Color(0, 0, 0, 1)
 ; Keep the original macOS user:// directory independent of the window title.
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/影子会流 · When Shadows Flow"
-config/description="A puzzle adventure by Finbone. The upper city bought the whole night. Borrow a little moonlight from the sea across nine islands and 81 puzzles."
+config/description="A puzzle adventure by Finbone. The upper city bought the whole night. Borrow a little moonlight from the sea across twelve islands with 108 lanterns."
 run/main_scene="res://scenes/launch.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 

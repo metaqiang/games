@@ -1,13 +1,12 @@
-"""Import a title WAV and update the score of the two-chapter Demo film.
+"""Import a title WAV and update the score of the two-chapter story film.
 
 Run from the project with python3 tools/import_opening.py /path/to/opening.wav.
-Add --demo to export and verify both desktop packages. The WAV is read-only.
+The WAV is read-only.
 """
 import argparse
 import json
 from pathlib import Path
 import subprocess
-import sys
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,7 +79,6 @@ def prepare(source: Path, score: Path, film: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wav", type=Path)
-    parser.add_argument("--demo", action="store_true")
     args = parser.parse_args()
     if not args.wav.is_file() or args.wav.suffix.lower() != ".wav":
         parser.error("Specify the local opening WAV file.")
@@ -90,10 +88,6 @@ def main() -> None:
         prepare(args.wav.resolve(), score, film)
         score.replace(BGM / score.name)
         film.replace(FILM)
-    if args.demo:
-        for platform in ("macos", "windows"):
-            subprocess.run([sys.executable, str(ROOT / f"tools/export_{platform}.py"), "--demo"],
-                           cwd=ROOT.parent, check=True)
 
 
 if __name__ == "__main__":

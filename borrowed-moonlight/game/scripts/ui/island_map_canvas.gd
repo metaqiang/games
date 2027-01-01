@@ -12,7 +12,6 @@ signal sail_requested(delta: int)
 const Grid := preload("res://scripts/world/district_lights.gd")
 const HarbourView := preload("res://scripts/ui/archipelago_view.gd")
 const Trail := preload("res://scripts/ui/lantern_trail.gd")
-const DemoPreview := preload("res://scripts/ui/demo_preview.gd")
 
 const RESIDENTS: Array = [
 	["..a.....a..","a..a...a..a",".abbbbbba..","aabbbbbbb.a",".bwbbbbwbb.","aa.bbdbb.aa","..ccccccc..","..bcbbbcb..",".aa.ccc.aa."],
@@ -67,52 +66,28 @@ var _lights := 0
 var _font_bold: Font
 var _focus: Array[float] = []
 var _cutout := Vector4.ZERO
-var _preview: DemoPreview
-var _preview_enabled := false
 
 
 func _ready() -> void:
 	_font_bold = UITheme.get_font(true)
 	_view = HarbourView.new()
 	add_child(_view)
-	for i in GameData.islands.size():
+	for i in GameData.CHART_ORDER.size():
 		_charts.append(_chart_data(i))
 		_focus.append(0.0)
-	_view.build(GameData.islands, _charts)
+	var shores: Array[Dictionary] = []
+	for i in GameData.CHART_ORDER.size():
+		shores.append(GameData.get_island(i))
+	_view.build(shores, _charts)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_exited.connect(_clear_hover)
 	resized.connect(_fit_edges)
-	GameData.settings_changed.connect(_refresh_preview)
 	_fit_edges()
 	set_state(island_id, selected_level)
 
 
 func _fit_edges() -> void:
 	_cutout = InputGlyphs.safe_insets(size)
-	_refresh_preview()
-
-
-func enable_preview(enabled: bool) -> void:
-	_preview_enabled = enabled
-	_refresh_preview()
-
-
-func _refresh_preview() -> void:
-	if not _preview_enabled or not GameData.is_public_demo() or zoomed or zoom_progress > 0.0 \
-			or first_flight or not voyage.is_empty() or not DemoPreview.EXAMPLES.has(island_id) \
-			or _open.is_empty() or _open[island_id] or size.x < 100.0 or size.y < 100.0:
-		if _preview != null:
-			_preview.stop()
-		return
-	if _preview == null:
-		_preview = DemoPreview.new()
-		_preview.name = "DemoPreview"
-		add_child(_preview)
-	# Keep the projection in the open water between the two channels.
-	# Even at 16:9 it clears every harbour's full interaction rectangle.
-	var middle := Vector2((_port(2).x + _port(8).x) * 0.5, (_port(6).y + _port(7).y) * 0.5 + 4.5 * _ui())
-	var span := Vector2(174, 96) * _ui()
-	_preview.show_island(island_id, Rect2((middle - span * 0.5).round(), span))
 
 
 func _clear_hover() -> void:
@@ -128,14 +103,14 @@ func set_state(isl_id: int, sel_level: int, sail_dir: int = 0) -> void:
 	_locked_pulse = 0.0
 	_pressed = false
 	_dragging = false
-	island_id = clampi(isl_id, 0, GameData.islands.size() - 1)
-	selected_level = clampi(sel_level, 0, GameData.levels.size() - 1)
-	_lights = GameData.cleared_count()
+	island_id = clampi(isl_id, 0, GameData.CHART_ORDER.size() - 1)
+	selected_level = clampi(sel_level, 0, GameData.trail_stops.size() - 1)
+	_lights = GameData.cleared_count() + GameData.moon_total()
 	_complete.clear()
 	_beacons.clear()
 	_open.clear()
 	_availability.clear()
-	for i in GameData.islands.size():
+	for i in GameData.CHART_ORDER.size():
 		var lit: int = 0
 		for j: int in GameData.PER_ISLAND:
 			if GameData.is_cleared(i * GameData.PER_ISLAND + j):
@@ -146,7 +121,6 @@ func set_state(isl_id: int, sel_level: int, sail_dir: int = 0) -> void:
 		if sail_dir == 0 or GameData.prefs["reduced"]:
 			_focus[i] = float(i == island_id)
 	_refresh_glass()
-	_refresh_preview()
 	queue_redraw()
 
 
@@ -171,6 +145,11 @@ func station_level() -> int:
 	return _charts[_zoom_target].station(cell) if zoomed else -1
 
 
+func station_title() -> String:
+	var number := GameData.level_number(selected_level)
+	return "%02d  %s" % [number, GameData.level_name(selected_level)]
+
+
 func lamp_cell(level: int) -> Vector2i:
 	return _charts[GameData.island_for(level)].path[level % GameData.PER_ISLAND]
 
@@ -181,6 +160,10 @@ func pier_destination() -> int:
 
 func safe_cell() -> Vector2i:
 	return _charts[_zoom_target].safe_cell(cell)
+
+
+func restore_plank(idx: int, at: Vector2i) -> Vector2i:
+	return _charts[GameData.island_for(idx)].old_piers.get(at, at)
 
 
 # An unplayed island has one starting point regardless of the route in.
@@ -211,7 +194,7 @@ func stand(at: Vector2i) -> void:
 # Logical movement is immediate, as in the puzzle. Animation never
 # delays the next step or determines the position saved on exit.
 func step(direction: Vector2i) -> bool:
-	if not zoomed or direction.length_squared() != 1 or not _charts[_zoom_target].cells.has(cell + direction):
+	if not zoomed or not _charts[_zoom_target].connected(cell, cell + direction):
 		return false
 	if _charts[_zoom_target].is_tip(cell + direction):
 		var id := _charts[_zoom_target].destination(cell + direction)
@@ -264,7 +247,7 @@ func _neighbours(id: int) -> Array[int]:
 # Only sail along open straits. The next chapter may lie across two
 # channels, or be isolated in a migrated save with special passage.
 func course_to(origin: int, target: int) -> Array[int]:
-	if not GameData.is_in_edition(origin * GameData.PER_ISLAND) or not GameData.is_in_edition(target * GameData.PER_ISLAND):
+	if origin < 0 or origin >= GameData.CHART_ORDER.size() or target < 0 or target >= GameData.CHART_ORDER.size():
 		return []
 	var queue: Array[int] = [origin]
 	var via := {origin: -1}
@@ -286,7 +269,7 @@ func course_to(origin: int, target: int) -> Array[int]:
 # Keep the same harbour under the camera until the reverse journey is over.
 # UI, unlike the water and land, never uses the camera's scale.
 func set_zoomed(enabled: bool, immediate: bool = false) -> void:
-	if enabled and not GameData.is_in_edition(selected_level):
+	if enabled and not GameData.is_valid_stop(selected_level):
 		indicate_lock()
 		return
 	first_flight = false
@@ -303,7 +286,6 @@ func set_zoomed(enabled: bool, immediate: bool = false) -> void:
 	_pressed = false
 	_dragging = false
 	_clear_hover()
-	_refresh_preview()
 
 
 func _process(delta: float) -> void:
@@ -311,8 +293,6 @@ func _process(delta: float) -> void:
 		var step := 1.0 if GameData.prefs["reduced"] else delta / ZOOM_TIME
 		_zoom_phase = move_toward(_zoom_phase, float(zoomed), step)
 		zoom_progress = smoothstep(0.0, 1.0, _zoom_phase)
-		if zoom_progress == 0.0:
-			_refresh_preview()
 		queue_redraw()
 	if GameData.prefs.reduced:
 		_walk_fraction = 1.0
@@ -474,7 +454,7 @@ func _arrow_hit(dir: int) -> Rect2:
 
 
 func _island_hit(id: int) -> Rect2:
-	return Rect2(_port(id) - Vector2(70, 37) * _ui(), Vector2(140, 83) * _ui())
+	return Rect2(_port(id) - Vector2(60, 35) * _ui(), Vector2(120, 77) * _ui())
 
 
 func _project(id: int, p: Vector3, unit: float) -> Vector2:
@@ -499,6 +479,7 @@ func _sync_view() -> void:
 	if _spark_stop >= 0:
 		_lamp_states[_spark_stop % GameData.PER_ISLAND] = HarbourView.Lamp.OPEN if _spark_time < 0.34 else HarbourView.Lamp.LIT
 	_view.light_trail(_zoom_target, trail, _lamp_states, local, station_level(), _locked_pulse)
+
 	if local:
 		var direction := Vector3.ZERO
 		if _walk_fraction < 1.0:
@@ -598,8 +579,7 @@ func _draw_sea() -> void:
 		draw_rect(Rect2(at - Vector2(wide * 0.5, 0), Vector2(wide, 1)), Color(reflection, alpha))
 		if i % 5 == 0:
 			draw_rect(Rect2(at + Vector2(-1, 2), Vector2(4.0 * ui, 1)), Color("#fbefc5", alpha))
-	if _preview == null or not _preview.visible:
-		_draw_moonpath(tide, ui)
+	_draw_moonpath(tide, ui)
 	_draw_horizon(tide, ui)
 	for i in 62:
 		var star := Vector2(fposmod(i * 137.28 + 71, size.x), fposmod(i * 67.41 + 26, size.y)).round()
@@ -687,8 +667,7 @@ func _draw_horizon(tide: float, ui: float) -> void:
 
 func _boat_position() -> Vector2:
 	# The family boat comes in from the southwest as the cat relights the sea.
-	var goal := mini(GameData.FINALE_LANTERNS, GameData.edition_level_count())
-	var home := clampf(float(_lights) / goal, 0.0, 1.0)
+	var home := clampf(float(_lights) / GameData.FINALE_LANTERNS, 0.0, 1.0)
 	var west := size * 0.5 + _world_port(0) * HarbourView.OVERVIEW * _ui() / _unit()
 	var bay := west + Vector2(-38.0 + 26.0 * home, 112.0 - home * 41.0) * _ui()
 	var cove := size * 0.5 + Vector2(-273, 115) * _ui()
@@ -885,7 +864,9 @@ func _draw_name(id: int) -> void:
 
 
 func _draw_progress(ui: float) -> void:
-	var label := "%02d / %d" % [_lights, GameData.edition_level_count()]
+	var label := "%02d / %d" % [_lights, GameData.trail_stops.size()]
+	if zoomed:
+		label = "%d / %d" % [GameData.island_cleared_count(island_id), GameData.PER_ISLAND]
 	var w := _font_bold.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	var at := Vector2(size.x - _cutout.z - 22.0 * ui - w, _cutout.y + 22.0 * ui).round()
 	_draw_badge(at - Vector2(12, 0), 1, false)
@@ -896,14 +877,13 @@ func _draw_progress(ui: float) -> void:
 
 
 func _arrival_layout(local: bool) -> Dictionary:
-	var caption := "%02d  %s" % [GameData.level_number(selected_level), GameData.level_name(selected_level)] if local else GameData.island_name(island_id)
+	var caption := station_title() if local else ""
 	if not local:
 		var first := GameData.level_number(island_id * GameData.PER_ISLAND)
-		caption = "%02d — %02d" % [first, first + GameData.PER_ISLAND - 1]
+		caption = "%02d — %02d   ·   %d/%d" % [first, first + GameData.PER_ISLAND - 1,
+				GameData.island_cleared_count(island_id), GameData.PER_ISLAND]
 	var verb := GameData.loc("进入", "Start") if local else GameData.loc("放大", "Zoom in")
-	if local and (GameData.prefs.session.get("level", -1) == selected_level or GameData.has_parked_game(selected_level)):
-		verb = GameData.loc("继续", "Resume")
-	elif local and GameData.is_cleared(selected_level):
+	if local and GameData.is_cleared(selected_level):
 		verb = GameData.loc("重玩", "Restart")
 	var key := InputGlyphs.glyph("confirm")
 	var left := _font_bold.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
@@ -966,7 +946,9 @@ func _draw_caption(y: float) -> void:
 		var guide := _next_lamp_guide()
 		if not guide.is_empty():
 			var row := y if station_level() < 0 else y - 19.0
-			draw_string(_font_bold, Vector2(0, row).round(), guide, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, UITheme.MINT)
+			var pen := Vector2(0, row).round()
+			draw_string_outline(_font_bold, pen, guide, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, 3, Color("#071930"))
+			draw_string(_font_bold, pen, guide, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, UITheme.MINT)
 	var pier := pier_destination()
 	if zoom_progress >= 0.5 and station_level() < 0 and (pier < 0 or _open[pier]):
 		return
@@ -985,7 +967,11 @@ func _draw_caption(y: float) -> void:
 		_draw_arrival(false, y)
 		return
 	elif zoom_progress < 0.5:
-		caption = GameData.island_name(id) + "  ·  " + GameData.island_motif(id)
+		caption = GameData.island_name(id)
+		if id < GameData.islands.size():
+			caption += "  ·  " + GameData.island_motif(id)
+		else:
+			caption += "  ·  %d/%d" % [GameData.island_cleared_count(id), GameData.PER_ISLAND]
 	elif not _available(idx):
 		caption = GameData.level_lock_reason(idx)
 		col = Color("#ffdf92").lerp(Color.WHITE, _locked_pulse)
@@ -1150,7 +1136,7 @@ func _number_position(idx: int, unit: float) -> Vector2:
 
 
 func _draw_lamp_number(idx: int, unit: float, state: int, opacity: float) -> void:
-	var pen := _number_position(idx, unit) + Vector2(-10, 4)
+	var pen := _number_position(idx, unit) + Vector2(-14, 4)
 	var digits := "%02d" % GameData.level_number(idx)
 	var ink := Color("#b0c2dc")
 	if state == HarbourView.Lamp.LIT:
@@ -1158,8 +1144,8 @@ func _draw_lamp_number(idx: int, unit: float, state: int, opacity: float) -> voi
 	elif state == HarbourView.Lamp.OPEN:
 		ink = Color("#a6fff9")
 	for offset: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
-		draw_string(_font_bold, pen + offset, digits, HORIZONTAL_ALIGNMENT_CENTER, 20, 12, Color("#081428", opacity))
-	draw_string(_font_bold, pen, digits, HORIZONTAL_ALIGNMENT_CENTER, 20, 12, Color(ink, opacity))
+		draw_string(_font_bold, pen + offset, digits, HORIZONTAL_ALIGNMENT_CENTER, 28, 12, Color("#081428", opacity))
+	draw_string(_font_bold, pen, digits, HORIZONTAL_ALIGNMENT_CENTER, 28, 12, Color(ink, opacity))
 
 
 func _marker_level() -> int:

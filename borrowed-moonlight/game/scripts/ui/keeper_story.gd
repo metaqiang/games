@@ -7,10 +7,14 @@ signal quay_covered
 
 const LANDING_SECONDS := 1.52
 const HANDOFF := 0.46
-const MIST_CLEAR := 0.94
+const LIFT_END := 2.68
 var arrival := 1.0
 var _bow_uv := Vector2.ZERO
+var _moon_uv := Vector2.ZERO
+var _landfall := 1.0
 var _ink_alpha := 1.0
+var _brush: Control
+var _departing: Control
 var _boat_zoom: float = 0.0
 var _boat_origin: Vector2 = Vector2.ZERO
 var _revealing: bool = false
@@ -27,9 +31,8 @@ const STONE := Color("#305285")
 const TEAL: Color = Grid.BUS[0]
 const PEARL := Color("#fff7df")
 const HONEY: Color = Grid.RELAY[0]
-# The Demo and retail editions share the first five captions. The final
-# line in DIALOGUE belongs to the separate homecoming sequence. Retail
-# borrows its last opening page from Tideport's localized illustrations.
+# Five opening captions lead into Tideport's localized illustration.
+# The last line in DIALOGUE belongs to the separate homecoming sequence.
 const PROLOGUE_PAGES: int = 5
 const TIDEPORT_PAGE := PROLOGUE_PAGES
 const DIALOGUE := [
@@ -58,12 +61,14 @@ var island_id := -1
 var _font: Font
 var _narration := Label.new()
 var _still := false
+var _weather_frozen := false
 var _tick := -1
 var _finger := -1
 var _tap_start := Vector2.ZERO
 
 
 func _ready() -> void:
+	_brush = self
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
 	texture_filter = TEXTURE_FILTER_NEAREST
@@ -93,6 +98,8 @@ func begin(is_ending: bool) -> void:
 	island_id = -1
 	ending = is_ending
 	_set_page(PROLOGUE_PAGES if ending else 0)
+	if ending:
+		_enter_harbour()
 	show()
 
 
@@ -102,12 +109,21 @@ func begin_island(id: int) -> void:
 	island_id = id
 	ending = false
 	_set_page(0)
+	_enter_harbour()
 	show()
 
 
-func begin_from_quay(bow_uv: Vector2) -> void:
+func _enter_harbour() -> void:
+	if not _still:
+		_landfall = 0.0
+		_narration.modulate.a = 0.0
+
+
+func begin_from_quay(bow_uv: Vector2, time := 0.0, moon_uv := Vector2(0.72, 0.22)) -> void:
 	begin(false)
 	_bow_uv = bow_uv
+	_moon_uv = moon_uv
+	clock = 0.0 if _still else time
 	arrival = 0.0
 	_narration.modulate.a = 0.0
 
@@ -119,10 +135,15 @@ func story_key() -> String:
 
 
 func _set_page(i: int) -> void:
+	if is_instance_valid(_departing):
+		_departing.hide()
+		_departing.queue_free()
+		_departing = null
 	_shot = float(i)
 	_duration = 0.0
 	_outgoing.hide()
 	arrival = 1.0
+	_landfall = 1.0
 	_narration.modulate.a = 1.0
 	clock = 0.0
 	_entered.resize(DIALOGUE.size())
@@ -130,6 +151,7 @@ func _set_page(i: int) -> void:
 	_tick = -1
 	_finger = -1
 	_still = GameData.prefs.reduced
+	_weather_frozen = _still or not GameData.prefs.ambient
 	_show_line(i)
 
 
@@ -171,8 +193,36 @@ func _layout_narration() -> void:
 	label.position = (middle - label.size * 0.5).round()
 
 
-func _pixel_scale() -> float:
-	return maxf(2.0, floorf(minf(size.x / 384.0, size.y / 216.0)))
+func _pixel_scale(extent := size) -> float:
+	return maxf(2.0, floorf(minf(extent.x / 384.0, extent.y / 216.0)))
+
+
+# Reuse the final island plate behind the stage name. The caller owns the
+# target's draw pass. The active book keeps its own camera and weather.
+func paint_shore(target: Control, shore: int, tide: float) -> void:
+	if shore < 0 or shore >= IslandDialogue.LINES.zh.size():
+		return
+	var brush := _brush
+	var homecoming := ending
+	var alpha := _ink_alpha
+	var clipped := _revealing
+	var zoom := _boat_zoom
+	_brush = target
+	ending = false
+	_ink_alpha = 1.0
+	_revealing = false
+	_boat_zoom = 0.0
+	var centre := (target.size * 0.5).round()
+	var px := _pixel_scale(target.size)
+	target.draw_rect(Rect2(Vector2.ZERO, target.size), NIGHT)
+	target.draw_set_transform(centre, 0.0, Vector2.ONE * px)
+	IslandArt.paint(self, shore, 1.0, ceili(centre.x / px) + 2, tide)
+	target.draw_set_transform(Vector2.ZERO)
+	_brush = brush
+	ending = homecoming
+	_ink_alpha = alpha
+	_revealing = clipped
+	_boat_zoom = zoom
 
 
 func skip() -> void:
@@ -194,7 +244,7 @@ func _page_count() -> int:
 		return IslandDialogue.LINES.zh[island_id].size()
 	if ending:
 		return DIALOGUE.size() - PROLOGUE_PAGES
-	return PROLOGUE_PAGES if GameData.is_public_demo() else PROLOGUE_PAGES + 1
+	return TIDEPORT_PAGE + 1
 
 
 func is_last_page() -> bool:
@@ -247,18 +297,46 @@ func next_page() -> void:
 	if not visible or arrival < 1.0:
 		return
 	if is_last_page():
+		if not _still and _duration == 0.0 and _landfall >= 1.0:
+			_leave_harbour()
 		skip()
 	else:
 		_turn_to(page + 1)
 
 
+# Release input and save immediately. Only the illustration lingers over
+# the chart during the first few frames of its own arrival animation.
+func _leave_harbour() -> void:
+	_departing = Control.new()
+	_departing.mouse_filter = MOUSE_FILTER_IGNORE
+	_departing.texture_filter = TEXTURE_FILTER_NEAREST
+	get_parent().add_child(_departing)
+	get_parent().move_child(_departing, get_index())
+	_departing.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_departing.draw.connect(_paint_departure)
+	var fade := _departing.create_tween()
+	fade.tween_property(_departing, "modulate:a", 0.0, 0.34).set_trans(Tween.TRANS_SINE)
+	fade.tween_callback(_departing.queue_free)
+
+
+func _paint_departure() -> void:
+	_brush = _departing
+	_illustration((size * 0.5).round(), _pixel_scale())
+	_brush = self
+
+
 func advance(delta: float) -> void:
 	if arrival < 1.0:
 		var before := arrival
-		arrival = minf(1.0, arrival + minf(delta, 0.1) / (0.32 if _still else LANDING_SECONDS))
+		var step := minf(delta, 0.1)
+		if not _still:
+			clock += step
+		arrival = minf(1.0, arrival + step / (0.32 if _still else LANDING_SECONDS))
 		if before < HANDOFF and arrival >= HANDOFF:
 			quay_covered.emit()
-		_narration.modulate.a = smoothstep(0.71, 1.0, arrival)
+		_narration.modulate.a = smoothstep(0.68, 0.94, arrival)
+		if arrival == 1.0:
+			_finger = -1 # A press made on the bridge cannot release onto the first line.
 		queue_redraw()
 		return
 	# The clock animates the sea and characters only. Every illustration
@@ -267,10 +345,21 @@ func advance(delta: float) -> void:
 		return
 	var dt: float = minf(delta, 0.12)
 	clock += dt
+	if _landfall < 1.0:
+		_landfall = minf(1.0, _landfall + dt / (0.48 if ending else 0.20))
+		if _duration <= 0.0:
+			_narration.modulate.a = smoothstep(0.25, 1.0, _landfall)
+		queue_redraw()
 	if _duration > 0.0:
 		_move_camera(dt)
 		queue_redraw()
-	var tick := floori(clock * 24.0)
+	# With ambient effects disabled the illustrations can rest once the
+	# scripted pickup, crystal lift or kitten entrance has finished.
+	var paint_time := clock
+	if _weather_frozen:
+		var has_action := island_id < 0 and page >= 3
+		paint_time = minf(_cue_age(page), LIFT_END + 1.0 / 24.0) if has_action else 0.0
+	var tick := floori(paint_time * 24.0)
 	if tick != _tick:
 		_tick = tick
 		queue_redraw()
@@ -354,7 +443,7 @@ func _bar(x: float, y: float, w: float, h: float, c: Color) -> void:
 	if _revealing:
 		rect = rect.intersection(_reveal)
 	if rect.has_area():
-		draw_rect(rect, c)
+		_brush.draw_rect(rect, c)
 
 
 func _halo(x: float, y: float, r: int, c: Color) -> void:
@@ -381,9 +470,25 @@ func _star(x: float, y: float, r: int, c: Color) -> void:
 
 const BEACON: Color = Color("#ff8968")
 const GLASS: Color = Color("#83dfff")
+const TOWER_TINT: Array[Color] = [TEAL, GLASS, Color("#ff86bc"), GLASS]
+# Left edge, height, width. Both banks and their reflections share this plan.
+const SKYLINE: Array[Vector3i] = [
+	Vector3i(-280, 68, 33), Vector3i(-229, 78, 29), Vector3i(-185, 44, 22),
+	Vector3i(48, 38, 24), Vector3i(81, 72, 21), Vector3i(114, 88, 29),
+	Vector3i(149, 56, 27), Vector3i(190, 77, 35),
+]
 
 
-func _skiff(x: float, y: float) -> void:
+func _skiff(x: float, y: float, t: float) -> void:
+	# The keel and the cabin windows share the boat's origin even in the
+	# close-up. Break their reflections into shorter strips towards shore.
+	for j: int in 11:
+		var drift := sin(t * 1.8 + j * 2.3) * (0.45 + j * 0.27)
+		var fade := 1.0 - j / 11.0
+		_bar(x - 17 + drift + j, y + 6 + j, 34 - 2 * j, 1, Color(NIGHT, 0.72 * fade))
+		if j % 3 != 1:
+			_bar(x - 9 + drift, y + 7 + j, 5 + j % 4, 1, Color(HONEY, 0.58 * fade))
+			_bar(x + 13 + drift, y + 7 + j, 7 - j % 4, 1, Color(PEARL, 0.72 * fade))
 	for i in 6:
 		_bar(x - 19 + i, y + i, 39 - 2 * i, 1, NEAR)
 	_bar(x - 19, y, 39, 1, HONEY)
@@ -391,23 +496,82 @@ func _skiff(x: float, y: float) -> void:
 	_bar(x - 16, y - 12, 27, 2, STONE)
 	_bar(x - 12, y - 9, 20, 4, NIGHT)
 	_bar(x + 6, y - 9, 4, 4, GLASS)
+	_bar(x - 12, y - 10, 21, 1, NIGHT)
+	_bar(x - 13, y - 10, 1, 10, STONE)
+	_bar(x - 10, y - 13, 4, 1, STONE)
+	_bar(x - 15, y + 1, 14, 1, STONE)
+	_bar(x - 10, y + 5, 22, 1, NIGHT)
+	for i: int in 3:
+		_bar(x + 1 + 4 * i, y + 1, 2, 1, GLASS)
 	_bar(x - 6, y - 21, 1, 9, STONE)
 	_bar(x - 6, y - 21, 2, 2, BEACON)
+	_bar(x - 5, y - 16, 5, 1, STONE)
+	_bar(x - 1, y - 16, 1, 4, STONE)
 	_bar(x - 13, y + 3, 24, 1, TEAL)
 	# Ferry cabin. Two lit windows echo the windows along the quay.
 	for i: int in 2:
 		var win: float = x - 10 + i * 6
 		_bar(win, y - 9, 4, 5, Color("#eb975f"))
 		_bar(win, y - 9, 4, 2, PEARL)
+		_bar(win, y - 7, 4, 1, HONEY)
+		_bar(win + 2, y - 9, 1, 5, Color("#77435a", 0.65))
+		_bar(win, y - 3, 4, 1, Color(HONEY, 0.32))
+	_bar(x + 3, y - 10, 2, 10, STONE)
+	_bar(x + 5, y - 5, 4, 5, Color("#45608c"))
+	_bar(x + 6, y - 9, 2, 1, PEARL)
+	_bar(x + 6, y - 3, 1, 1, HONEY)
 	_bar(x - 16, y - 12, 25, 1, GLASS)
+	_bar(x + 15, y - 4, 2, 4, STONE)
 	_bar(x + 16, y - 7, 1, 7, NEAR)
 	_halo(x + 16, y - 7, 12, HONEY)
 	_star(x + 16, y - 7, 2, PEARL)
-	_bar(x + 12, y + 7, 6, 1, HONEY)
 
 
 func _scene_time() -> float:
-	return 2.65 if _still else clock
+	return 2.65 if _weather_frozen else clock
+
+
+func _cue_age(index: int) -> float:
+	# The ambient clock must never be compared with an entry timestamp.
+	# A late page turn with frozen waves still has to finish its action.
+	return 3.0 if _still else clock - _entered[index]
+
+
+# Paint billows in silhouette, then light only the edge facing the moon.
+# Three banks move at different speeds; the gap keeps the meter legible.
+func _clouds(x: int, y: int, r: int, t: float, sky: Color) -> void:
+	var rim := sky.lerp(PEARL if ending else GLASS, 0.67)
+	var shade := sky.lerp(NIGHT, 0.61)
+	for cloud: int in 6:
+		var side: int = 1 if cloud % 2 else -1
+		var bank: int = cloud / 2
+		var drift := roundi(sin(t * (0.044 + 0.019 * bank) + cloud) * 11)
+		var edge := x + side * (r + 26 + 43 * bank) + drift
+		var floor_y: int = y + [19, 5, -23, -10, 24, 34][cloud]
+		if ending and side > 0:
+			floor_y += 23 # Keep the end credit in open sky.
+		for i: int in 6:
+			var span := 11 + posmod(cloud * 13 + i * 11, 18)
+			var high := 4 + posmod(cloud * 13 + i * 7, 12)
+			var u := edge + side * (i * 16 + 4)
+			for j: int in range(0, high, 2):
+				var q := float(j) / high
+				var reach := roundi(span * sqrt(1.0 - q * q))
+				var near := u - side * reach
+				var top := floor_y - j - 1
+				_bar(u - reach, top, 2 * reach, 2, Color(shade, 0.42))
+				var lip := mini(2 * reach, 3 + roundi(q * q * 10))
+				var light := 0.35 * (1.0 - i * 0.12) * (0.23 + q)
+				_bar(near if side > 0 else near - lip, top, lip, 2, Color(rim, light))
+		_bar(edge - 14 if side > 0 else edge - 93, floor_y + 1, 107, 1, Color(rim, 0.22))
+		_bar(edge - 1 if side > 0 else edge - 31, floor_y + 4, 32, 1, Color(rim, 0.26))
+	# Keep the shafts behind the skyline and off the water.
+	for k: int in 3:
+		var slope: float = [-1.34, 0.86, 1.25][k]
+		for j: int in range(0, 49):
+			var w := (2.0 + j * 0.22) * (0.36 if k == 1 else 1.0)
+			var alpha := 0.094 * (1.0 - smoothstep(18.0, 48.0, j))
+			_bar(x + slope * j - w, y + j, 2 * w, 1, Color(rim, alpha))
 
 
 func _moon(x: int, y: int, r: int, t: float, power: float) -> void:
@@ -419,6 +583,13 @@ func _moon(x: int, y: int, r: int, t: float, power: float) -> void:
 		var f: float = 0.5 + 0.5 * j / r
 		var pearl: Color = amber.lerp(Color("#ffb774") if ending else Color("#90daff"), f * f)
 		_bar(x - w, y + j, w * 2 + 1, 1, dark.lerp(pearl, power))
+		# A bank of lit glass panels curves round the shaded limb. The
+		# smooth, unmetered reflection in the pool has no fittings.
+		var lip: int = roundi(w * (0.08 + 0.33 * f))
+		_bar(x + w - lip, y + j, lip, 1, Color(HONEY if ending else GLASS, 0.37))
+		if j % 4 == 0:
+			_bar(x - w + 1, y + j, w * 0.62, 1, Color(PEARL, 0.54))
+			_bar(x + w - lip, y + j, lip, 1, Color(STONE, 0.14))
 		if j > 0 and j % 4 == 0:
 			_bar(x - w, y + j, w * 2 + 1, 1, Color(NIGHT, 0.075))
 	# A metered tick advances around the track in whole seconds. The same
@@ -427,10 +598,13 @@ func _moon(x: int, y: int, r: int, t: float, power: float) -> void:
 		for i: int in 60:
 			var angle: float = TAU * (i / 60.0 - 0.25)
 			var hot: bool = posmod(floori(t) - i, 60) < 3
-			if hot or i % 5 == 0:
+			if hot or i % 5 == 0 or r > 23:
 				var u: float = x + cos(angle) * (r + 9)
 				var v: float = y + sin(angle) * (r + 9)
-				_bar(u, v, 2, 2, HONEY if hot else Color(GLASS, 0.56))
+				if i % 5 == 0 or hot:
+					_bar(u, v, 2, 2, HONEY if hot else Color(GLASS, 0.76))
+				else:
+					_bar(u, v, 1, 1, Color(GLASS, 0.39))
 	# A narrow orbital band and two service lights give away the mechanism.
 	for i: int in range(-r - 5, r + 6):
 		var h: int = roundi(sqrt((r + 5) * (r + 5) - i * i))
@@ -446,7 +620,7 @@ func _moon(x: int, y: int, r: int, t: float, power: float) -> void:
 		_bar(u, v, 1, 2, GLASS)
 
 
-func _night_sky(width: int, h: int, x: int, t: float, dawn: float) -> void:
+func _night_sky(width: int, h: int, x: int, t: float, dawn: float, y_moon: int, radius: int) -> void:
 	var high: Color = Color("#071533").lerp(Color("#464987"), dawn)
 	var low: Color = Color("#5bb6ed").lerp(Color("#ffbc8c"), dawn)
 	_bar(-width, h - 220, width * 2, 64, high)
@@ -460,7 +634,8 @@ func _night_sky(width: int, h: int, x: int, t: float, dawn: float) -> void:
 			_star(u, y, 1, sparkle)
 		else:
 			_bar(u, y, 1, 1, sparkle)
-	_moon(x, h - 67, 29, t, 1.0)
+	_clouds(x, y_moon, radius, t, low)
+	_moon(x, y_moon, radius, t, 1.0)
 	for i: int in 14:
 		var u: float = fposmod(139 * i + t * 1.2, width * 2 + 94.0) - width - 94
 		_bar(u, h - 98 + i * 6, 33 + (i * 49) % 54, 1 + i % 2, Color(low, 0.12))
@@ -470,7 +645,7 @@ func _tower(x: int, base: int, height: int, w: int, seed: int, t: float) -> void
 	var y: int = base - height
 	var face: Color = Color("#193862")
 	var edge: Color = Color("#537fb1")
-	var accent: Color = [TEAL, GLASS, Color("#ff86bc"), GLASS][seed % 4]
+	var accent := TOWER_TINT[seed % TOWER_TINT.size()]
 	var tier: int = w / 5
 	if seed % 4 == 0:
 		_bar(x + w - 3, y + 21, 9, height - 21, face)
@@ -493,6 +668,7 @@ func _tower(x: int, base: int, height: int, w: int, seed: int, t: float) -> void
 	_bar(x, y, w, height, face)
 	_bar(shaft, y, tier, height, NEAR)
 	_bar(lip, y, 1, height, edge)
+	_bar(lip, y, 1, height * 0.36, Color(GLASS, 0.64))
 	_bar(shaft + 1, y + 2, 1, height - 2, Color(accent, 0.32))
 	_bar(x + 1, y + 1, w - 2, 1, Color(accent, 0.86))
 	var on: float = smoothstep(0.06, 0.95, _shot)
@@ -529,8 +705,12 @@ func _sea_fog(width: int, h: int, t: float, dawn: float) -> void:
 			_bar(x - reach - d, y + layer * 2, 2 * reach + 4 * d, 2, Color(tint, 0.054 - 0.011 * layer))
 
 
+func _car_x(i: int, width: int, pan: int, t: float) -> int:
+	return roundi(fposmod(t * 17.0 + width - 12 - 19 * i + pan, width * 2 + 120)) - width - 60
+
+
 func _high_city(width: int, h: int, pan: int, t: float, dawn: float) -> void:
-	var n: int = ceili((width + 85) / 12.0)
+	var n: int = ceili((width + maxi(85, absi(pan))) / 12.0)
 	for i: int in range(-n, n + 1):
 		var seed: int = posmod(i * i * 47 + i * 119, 173)
 		var x: int = i * 12 + seed % 4 + roundi(0.36 * pan)
@@ -541,11 +721,9 @@ func _high_city(width: int, h: int, pan: int, t: float, dawn: float) -> void:
 		_bar(x + 2, h - height + 1, 7, 1, Color(GLASS, 0.22))
 		_bar(x + 1 + seed % 6, h - 4, 2, 1, Color(PEARL, 0.5))
 	# Keep the channel between the two banks open in both views of the bay.
-	for i: int in 8:
-		var x: int = [-280, -229, -185, 48, 81, 114, 149, 190][i]
-		var height: int = [68, 78, 44, 38, 72, 88, 56, 77][i]
-		var w: int = [33, 29, 22, 24, 21, 29, 27, 35][i]
-		_tower(x + pan, h, height, w, i, t)
+	for i: int in SKYLINE.size():
+		var tower := SKYLINE[i]
+		_tower(tower.x + pan, h, tower.y, tower.z, i, t)
 	_sea_fog(width, h, t, dawn)
 	for i: int in range(-n, n + 1):
 		var x: int = i * 14 + roundi(pan * 0.78)
@@ -572,7 +750,7 @@ func _high_city(width: int, h: int, pan: int, t: float, dawn: float) -> void:
 			_bar(x - 8 + j, rail + 3 + j, 3, 1, NEAR)
 			_bar(x + 8 - j, rail + 3 + j, 3, 1, NEAR)
 	for i: int in 4:
-		var x: float = fposmod(t * 17.0 + width - 12 - 19 * i + pan, width * 2 + 120) - width - 60
+		var x := _car_x(i, width, pan, t)
 		_bar(x, rail - 5, 18, 5, Color("#638eb7"))
 		_bar(x, rail - 4, 17, 2, Color("#0d244e"))
 		_bar(x, rail - 2, 18, 1, BEACON)
@@ -584,7 +762,7 @@ func _high_city(width: int, h: int, pan: int, t: float, dawn: float) -> void:
 
 # A second, free moon. Leave dark seams between narrow slices of light;
 # the real disc and its reflection remain vertically aligned throughout.
-func _tide(width: int, h: int, x: int, t: float, dawn: float) -> void:
+func _tide(width: int, h: int, x: int, pan: int, t: float, dawn: float) -> void:
 	var sea: Color = Color("#205589").lerp(Color("#7189c0"), dawn)
 	var light: Color = Color("#7bdffa").lerp(Color("#ffd298"), dawn)
 	for i: int in range(0, 189, 3):
@@ -597,18 +775,33 @@ func _tide(width: int, h: int, x: int, t: float, dawn: float) -> void:
 		var u: float = x + sin(i * 8.0 + t) * (4 + i * 0.36)
 		var w: int = 2 + i * 17 % 13
 		_bar(u - w, h + 2 + i, w * 2, 1, Color(light, 0.2 + 0.16 * sin(0.94 * t + i)))
-	# Long window lights scatter in the ferry wake.
-	for i: int in 11:
-		var u: int = [-196, -178, -172, -161, -132, 51, 60, 86, 105, 122, 181][i]
-		var glow: Color = HONEY if i % 3 == 1 else GLASS
-		var count: int = 18 + (i * 19) % 31
+	# Foreshorten each building separately. The bright window band and
+	# the dark shaft stay under the same tower in the shifted dawn shot.
+	for i: int in SKYLINE.size():
+		var tower := SKYLINE[i]
+		var u := tower.x + pan
+		if u + tower.z < -width - 12 or u > width + 12:
+			continue
+		var glow := TOWER_TINT[i % TOWER_TINT.size()]
+		var count := roundi(0.42 * tower.y)
 		for j: int in count:
 			var wave: float = sin(t * 1.32 + i + j * 0.48) + 0.7 * sin(i * 1.41 + j * 2.17 - t)
-			var shimmer: float = (0.17 + wave * 0.09) * (1.0 - float(j) / count)
-			_bar(u + wave * (1.5 + j * 0.14), h + 2 * j, 3 + (j * 11) % 12, 1, Color(glow, shimmer))
+			var fade := 1.0 - float(j) / count
+			var left := u + wave * (1.5 + j * 0.14)
+			_bar(left, h + 2 * j, tower.z, 2, Color(NIGHT, fade * 0.46))
+			var bank := left + (3.0 if u > 0 else tower.z * 0.26)
+			var shine := (0.27 + wave * 0.13) * fade
+			_bar(bank, h + 2 * j, 4 + (j * 11) % 12, 1, Color(glow, shine))
+			_bar(bank + 7 + wave, h + 2 * j + 1, 3 + (j * 7) % 9, 1, Color(PEARL, 0.57 * shine))
+	for i: int in 4:
+		var car := _car_x(i, width, pan, t)
+		for j: int in 7:
+			var drift := sin(t * 1.6 + 3.2 * j + i)
+			_bar(car + drift * 3, h + 8 + 2 * j, 14 + drift * 4, 1,
+					Color(PEARL if j % 2 else BEACON, 0.22 + drift * 0.11))
 	# A shallow reflected shadow holds the viaduct against the water.
 	for i: int in range(-ceili(width / 32.0), ceili(width / 32.0)):
-		var x0: float = 32 * i + 2 * sin(t + i) - (40 if ending else 0)
+		var x0: float = 32 * i + 2 * sin(t + i) + pan
 		for j: int in 7:
 			var d: float = 1.7 * sin(1.3 * j + t + i)
 			_bar(x0 + d, h + j * 2, 16 + 2 * d, 2, Color(NIGHT, 0.31 - j * 0.043))
@@ -652,7 +845,7 @@ func _low_city(h: int, pan: int, t: float) -> void:
 		_bar(x + 13, roof - 10, 2, 4, STONE)
 		_bar(x - 2, roof - 1, 30, 2, Color("#847da4"))
 		_bar(x - 1, roof + 1, 29, 2, NIGHT)
-		var lit: float = 1.0 if _still else smoothstep(i * 0.085, 0.43 + i * 0.085, t)
+		var lit: float = smoothstep(0.20 + i * 0.085, 0.63 + i * 0.085, _cue_age(page))
 		for j: int in range(0, height - 7, 9):
 			var lights: float = smoothstep(0.0, 0.36, lit * 1.34 - j / float(height))
 			var row: int = y - j - 7
@@ -685,12 +878,15 @@ func _low_city(h: int, pan: int, t: float) -> void:
 
 
 func _ferryman(t: float, lift: float) -> void:
-	_skiff(0, 0)
+	_skiff(0, 0, t)
 	var shine: float = smoothstep(0.0, 0.42, lift)
 	var v: float = lerpf(5.0, -9.0, lift)
 	_bar(11, -8, 3, 8, NIGHT)
 	_bar(10, -11, 5, 4, NIGHT)
 	_bar(13, -10, 2, 2, Color("#ffdfaa"))
+	_bar(14, -10, 1, 1, NIGHT)
+	_bar(10, -8, 4, 1, BEACON)
+	_bar(11, -7, 1, 5, STONE)
 	_bar(9, -11, 7, 1, HONEY)
 	_bar(11, -12, 4, 1, Color("#e99a6a"))
 	_bar(12, -6, 5, 1, HONEY)
@@ -717,9 +913,6 @@ func _ferryman(t: float, lift: float) -> void:
 				var glint: float = maxf(0.0, sin(a * 3 + age * 4) + 0.4 * sin(a * 7 - age))
 				var fade: float = glint * (1.0 - age) * shine
 				_bar(27 + r * cos(a), 7 + 0.23 * r * sin(a), 1 + age, 1, Color(TEAL, fade * 0.62))
-	for j: int in 10:
-		_bar(15 + sin(t * 1.7 + j) * 3, 7 + 2 * j, 5 - j * 0.4, 1, Color(HONEY, 0.64 - j * 0.06))
-		_bar(-19 + j - 4 * sin(j + t), 7 + 2 * j, 25 - j * 2, 1, Color(STONE, 0.6 - j * 0.06))
 
 
 func _terrace(width: int, t: float) -> void:
@@ -734,6 +927,7 @@ func _terrace(width: int, t: float) -> void:
 		var x: int = (i * 139) % 336 - 168
 		var y: int = (i * 47) % 78 - 100
 		_star(x, y, 1 if i % 9 == 0 else 0, Color(PEARL, 0.54 + 0.35 * sin(t + i)))
+	_clouds(-39, -57, 30, t, dusk)
 	_moon(-39, -57, 30, t, 1.0)
 	for i: int in 31:
 		var x: int = i * 12 - 179
@@ -769,8 +963,9 @@ func _terrace(width: int, t: float) -> void:
 	# reflection on the rail even after the last cabin has left the glass.
 	_bar(-175, -5, 350, 3, Color("#152a56"))
 	_bar(-175, -5, 350, 1, Color(GLASS, 0.66))
+	var age := t if _weather_frozen else _cue_age(1)
 	for i: int in range(-1, 2):
-		var nose: int = roundi(fposmod(40.0 * (t - _entered[1]) - 43.0, 404.0)) + 404 * i
+		var nose: int = roundi(fposmod(40.0 * age - 43.0, 404.0)) + 404 * i
 		if nose < -170 or nose > 294:
 			continue
 		_bar(nose - 134, -10, 91, 1, Color(BEACON, 0.6))
@@ -959,9 +1154,10 @@ func _mirror_pool(width: int, t: float) -> void:
 	for j: int in 21:
 		var w: float = 12 + 7 * sin(t * 1.8 + j * 2.1)
 		_bar(10 + 7 * sin(t + j * 71) - w, 25 + j * 2, 2 * w, 1, Color(TEAL, 0.64 - j * 0.03))
+	var swim_time := t if _weather_frozen else _cue_age(2)
 	for i: int in 8:
 		var direction: int = 1 if i < 5 else -1
-		var x: float = direction * (fposmod((t - _entered[2]) * 9.0 + 245.0 - (i * 22) % 117, 470.0) - 235)
+		var x: float = direction * (fposmod(swim_time * 9.0 + 245.0 - (i * 22) % 117, 470.0) - 235)
 		var y: float = (-23 if i < 5 else -62) + (i * 17) % 28 + 4 * sin(0.83 * t + i)
 		var fin: float = sin(4.0 * t + i)
 		var shade: Color = Color("#0e2954", 0.92)
@@ -999,6 +1195,12 @@ func _mirror_pool(width: int, t: float) -> void:
 		_bar(x + 1, y + 3, 13, 214, NEAR)
 		_bar(x + 4, y + 6, 2, 2, STONE)
 		_bar(x + 5, y, 10, 1, Color(TEAL, 0.72))
+		for k: int in 8:
+			var v := y + 8 + posmod(j * 31 + k * 17, 105)
+			var u := x + 1 + posmod(j * 11 + k * k, 12)
+			_bar(u, v, 1 + k % 2, 3 + k % 6, Color(NIGHT if k % 3 else STONE, 0.54))
+		_bar(x + 13, y + 3, 1, 12 + posmod(j, 4) * 5, Color(GLASS, 0.34))
+		_bar(x + 1, y + 1, 10, 1, Color(PEARL, 0.24))
 	_bar(-144, -4, 18, 43, NIGHT)
 	_bar(-131, -4, 4, 43, STONE)
 	_bar(-146, -6, 22, 5, STONE)
@@ -1007,6 +1209,10 @@ func _mirror_pool(width: int, t: float) -> void:
 	_bar(-142, -12, 14, 6, HONEY)
 	_bar(-140, -13, 10, 5, PEARL)
 	_halo(-135, -9, 26, HONEY)
+	for j: int in 24:
+		var dye := 1.0 - j / 24.0
+		_bar(-124 + 4 * sin(1.7 * t + j), -2 + j, 5 + j % 7, 1, Color(HONEY, dye * 0.41))
+		_bar(-127, 2 + j, 1, 1, Color(HONEY, dye * 0.74))
 	for j: int in 24:
 		_bar(-100 + 2 * sin(2.1 * t + j), 52 + 4 * j, 3 + j % 5, 1, Color(GLASS, 0.27 - 0.01 * j))
 	for i: int in 64:
@@ -1273,35 +1479,23 @@ func _quartz(t: float, bloom: float) -> void:
 # and a little sea moving *inside* its shadow.
 # The stowaway hears the tide before the ferryman notices the prints.
 # Mask the kitten with the logbooks so the ears break the silhouette first.
-func _cabin_kitten(age: float) -> void:
+func _cabin_kitten(age: float, bloom: float) -> void:
 	var rise := 1.0 if _still else smoothstep(1.08, 1.88, age)
 	if rise <= 0.0:
 		return
 	var x := 139 - roundi(4.0 * rise)
 	var y := 11 - roundi(31.0 * rise)
-	var fur := Color("#cbe5fb")
-	var rim := Color("#f2fbff")
-	var shade := Color("#7099c3")
-	var pink := Color("#ed9290")
-	for side: int in [-1, 1]:
-		var ear := x + 11 * side
-		for j in 11:
-			var a := ear - (j if side > 0 else 0)
-			_bar(a, y - 18 + j, j + 2, 1, rim)
-			if j > 2:
-				_bar(a + 1, y - 18 + j, j - 1, 1, pink if j < 9 else fur)
-	for j: int in range(-10, 12):
-		var span := mini(15, 20 - absi(j))
-		_bar(x - span, y + j, span * 2, 1, rim)
-		_bar(x - span + 2, y + j, span * 2 - 2, 1, fur if j < 7 else shade)
-	var blink := not _still and fposmod(age - 2.8, 4.7) < 0.13
-	for eye: int in [x - 10, x + 2]:
-		_bar(eye, y + (3 if blink else -1), 4, 1 if blink else 6, NIGHT)
-		if not blink:
-			_bar(eye + 1, y, 1, 1, PEARL)
-			_bar(eye, y + 4, 3, 1, Color("#218f9a"))
-		_bar(eye, y + 6, 3, 1, pink)
-	_bar(x - 5, y + 5, 2, 1, Color("#9b4e66"))
+	var blink := not _weather_frozen and fposmod(age - 2.8, 4.7) < 0.13
+	IslandArt.Plate.hood(self, x, y, true, blink)
+	# Only the upper folds of the scarf clear the logbook. Cold light from
+	# the crystal picks out the near seam, leaving the hood lining dark.
+	_bar(x - 12, y + 8, 24, 5, Color("#8a3430"))
+	_bar(x - 10, y + 7, 17, 2, Color("#dd6438"))
+	_bar(x + 5, y + 6, 7, 2, Color("#c54b2e"))
+	_bar(x - 4, y + 9, 6, 1, HONEY)
+	_bar(x - 5, y + 10, 2, 3, HONEY)
+	_bar(x - 15, y - 4, 2, 10, Color(TEAL, bloom * 0.55))
+	_bar(x - 13, y + 6, 6, 2, Color(TEAL, bloom * 0.45))
 
 
 func _cabin(width: int, t: float) -> void:
@@ -1371,7 +1565,9 @@ func _cabin(width: int, t: float) -> void:
 	_bar(-146, -69, 1, 29, STONE)
 	_bar(-147, -70, 3, 2, HONEY)
 	_halo(-125, -26, 33, HONEY)
-	_cabin_kitten(t - _entered[4])
+	var age := _cue_age(4)
+	var bloom := smoothstep(0.66, 2.08, age)
+	_cabin_kitten(age, bloom)
 	# The ferry log with a loose ticket between the covers.
 	for i: int in 3:
 		var x: int = 115 + [0, 9, -6][i]
@@ -1380,15 +1576,21 @@ func _cabin(width: int, t: float) -> void:
 		_bar(x, y, 68, 2, copper if i != 1 else STONE)
 		_bar(x + 5, y + 3, 63, 5, Color("#b57559"))
 		_bar(x + 6, y + 6, 62, 1, Color("#86524d"))
+		_bar(x + 3, y + 1, 11, 1, Color(TEAL, 0.74 * bloom))
+		_bar(x + 4, y + 3, 34, 1, Color(PEARL, 0.42))
+		_bar(x + 47, y + 5, 13, 1, Color(NIGHT, 0.43))
 	_bar(140, -4, 12, 15, Color("#e89957"))
 	_bar(140, -4, 12, 2, HONEY)
-	if _still or t - _entered[4] > 1.83:
+	_bar(140, 8, 12, 1, Color("#a95a51"))
+	for j: int in 4:
+		_bar(141 + j * 3, 4, 1, 2, Color("#a95a51"))
+	_bar(142, 0, 5, 2, PEARL)
+	if age > 1.83:
 		for paw: int in [123, 143]:
 			_bar(paw, -9, 8, 4, Color("#82aacf"))
 			_bar(paw + 1, -11, 6, 6, Color("#e5f5ff"))
 			_bar(paw + 3, -7, 1, 2, Color("#97c5e1"))
 	# The moon outside the port lights the quartz first and then the desk.
-	var bloom: float = 1.0 if _still else smoothstep(0.66, 2.08, t - _entered[4])
 	var swing: float = sin(0.92 * t) * 2
 	for j: int in range(-72, 23):
 		var mid: float = -108 + (j + 72) * 1.04 + swing
@@ -1482,21 +1684,90 @@ func _old_berth(width: int, h: int, t: float) -> void:
 			_bar(i + 1.5 * sin(t * 2 + j * 3.6), bottom + j * 2, 5 + j, 1, Color(NIGHT, 0.51 - j * 0.09))
 
 
+# The same bollard frames departure and homecoming. Its empty glass
+# finally catches in the chain of lamps that runs down the lower quay.
+func _quay_lamp(width: int, t: float) -> void:
+	var x := 46 - width
+	var foot := 68
+	var power := smoothstep(1.04, 1.68, _cue_age(page)) if ending else 0.0
+	var copper := Color("#b26b5a")
+	for j: int in 13:
+		var u := x + 15 + j * 4
+		var y := foot + 8 + j * 2
+		_bar(-width, y, u + width, 2, NEAR)
+		_bar(-width, y + 1, u + width, 1, Color(STONE, 0.52))
+		_bar(u - 6, y, 7, 1, Color(GLASS, 0.56))
+	_bar(-width, foot + 34, x + 68 + width, 160, NIGHT)
+	# The rope hangs against open water and meets the top of the post.
+	for j: int in 47:
+		var y := foot - 8 - 0.61 * j + 8.0 * sin(PI * j / 46.0)
+		_bar(x - j, y, 1, 3, NIGHT)
+		_bar(x - j, y, 1, 1, STONE)
+	_bar(x - 10, foot - 19, 21, 36, NIGHT)
+	_bar(x + 5, foot - 16, 6, 32, NEAR)
+	_bar(x + 10, foot - 16, 1, 32, STONE)
+	for j: int in 3:
+		_bar(x - 12, foot - 9 + j * 3, 25, 2, Color("#5f4c62"))
+		_bar(x + 4, foot - 9 + j * 3, 9, 1, copper)
+	_bar(x - 13, foot - 20, 27, 4, NIGHT)
+	_bar(x - 13, foot - 20, 27, 1, STONE.lerp(HONEY, power))
+	_bar(x - 8, foot - 39, 17, 19, NIGHT)
+	_bar(x - 6, foot - 37, 13, 15, NEAR.lerp(HONEY, power))
+	_bar(x + 3, foot - 37, 3, 15, STONE.lerp(PEARL, power))
+	_bar(x - 4, foot - 24, 9, 2, NIGHT)
+	_bar(x - 10, foot - 40, 21, 4, NIGHT)
+	_bar(x - 10, foot - 40, 21, 1, STONE)
+	_bar(x - 5, foot - 43, 11, 3, NEAR)
+	_bar(x - 1, foot - 45, 3, 2, STONE)
+	if power > 0.0:
+		_bar(x - 2, foot - 31, 5, 8, Color(PEARL, power))
+		_halo(x, foot - 29, 24, Color(HONEY, power))
+		for j: int in 12:
+			_bar(x - 8 - j, foot + 18 + j, 23 + j, 1, Color(HONEY, power * (0.47 - 0.038 * j)))
+
+
+# The lens leaves the arch, follows the bow and settles on the bay.
+# Use the live anchors, including the narrow-screen crop and tidal bob.
+func _quay_point(uv: Vector2) -> Vector2:
+	return (size * uv - (size * 0.5).round()) / _pixel_scale()
+
+
+func _moon_position() -> Vector2:
+	if ending:
+		return Vector2(-83, -81)
+	var berth := Vector2(-53, -61)
+	if _still or arrival >= 1.0:
+		return berth
+	return _quay_point(_moon_uv).lerp(berth, smoothstep(0.20, 0.92, arrival))
+
+
+func _bow_position(t: float) -> Vector2:
+	var berth := Vector2(-55, 18 + sin(t * 1.46))
+	if _still or arrival >= 1.0:
+		return berth
+	return _quay_point(_bow_uv).lerp(berth, smoothstep(0.10, 0.84, arrival))
+
+
 func _bay(width: int, t: float) -> void:
 	var h: int = -14 if ending else 6
-	var moon_x: int = -83 if ending else -53
-	var pan: int = -40 if ending else 0
-	var dawn: float = 1.0 if ending else 0.0
-	_night_sky(width, h, moon_x, t, dawn)
+	var moon := _moon_position().round()
+	var radius := 29
+	var pan := -40 if ending else int(moon.x) + 53
+	if arrival < 1.0 and not _still:
+		var opening_radius := size.y * 0.176 / _pixel_scale()
+		radius = roundi(lerpf(opening_radius, 29.0, smoothstep(0.13, 0.87, arrival)))
+	var dawn := lerpf(0.34, 1.0, smoothstep(0.0, 1.64, _cue_age(page))) if ending else 0.0
+	_night_sky(width, h, int(moon.x), t, dawn, int(moon.y), radius)
 	_high_city(width, h, pan, t, dawn)
-	_tide(width, h, moon_x, t, dawn)
+	_tide(width, h, int(moon.x), pan, t, dawn)
 	if ending:
 		_low_city(h, 42, t)
 		_boat(-35, 7, 1.44, t, 1.0)
 	else:
 		_old_berth(width, h, t)
-		if arrival >= MIST_CLEAR:
-			_skiff(-71, 25 + sin(t * 1.46))
+		if _still or arrival >= 1.0:
+			_skiff(-71, 25 + sin(t * 1.46), t)
+	_quay_lamp(width, t)
 
 
 func _boat(x: int, y: int, zoom: float, t: float, lift: float) -> void:
@@ -1505,17 +1776,21 @@ func _boat(x: int, y: int, zoom: float, t: float, lift: float) -> void:
 	_ferryman(t, lift)
 	if ending:
 		# Home, asleep next to the mast. Bob with the same hull as the boat.
-		var fur := Color("#f0faff")
-		_bar(-4, -15, 12, 3, Color("#96c8e8"))
-		_bar(-3, -17, 9, 4, fur)
-		_bar(3, -18, 6, 5, fur)
-		_bar(3, -20, 1, 3, fur)
-		_bar(8, -20, 1, 3, fur)
-		_bar(4, -16, 1, 1, NIGHT)
-		_bar(7, -16, 1, 1, NIGHT)
-		_bar(2, -14, 2, 1, BEACON)
-		_bar(-5, -14, 2, 3, fur)
-		_bar(-5 + roundi(sin(t * 1.8)), -11, 2, 2, fur)
+		var sail := Color("#dce9e6")
+		_bar(-4, -16, 12, 4, Color("#142f43"))
+		_bar(-3, -17, 8, 3, Color("#326c79"))
+		_bar(-5, -17, 10, 1, Color("#d95a33"))
+		_bar(2, -18, 7, 5, sail)
+		_bar(2, -20, 1, 3, sail)
+		_bar(8, -20, 1, 3, sail)
+		_bar(4, -19, 3, 1, PEARL)
+		_bar(3, -17, 5, 3, NIGHT)
+		_bar(4, -16, 1, 1, HONEY)
+		_bar(6, -16, 1, 1, HONEY)
+		_bar(1, -14, 7, 1, Color("#d95a33"))
+		_bar(2, -13, 1, 1, BEACON)
+		_bar(-5, -14, 2, 3, sail)
+		_bar(-5 + roundi(sin(t * 1.8)), -11, 2, 2, sail)
 	_boat_zoom = 0.0
 
 
@@ -1523,7 +1798,7 @@ func _scene(index: int, width: int, t: float) -> void:
 	if not ending and index == TIDEPORT_PAGE:
 		# The paw prints, pickup and first steps now share a single page.
 		# Reveal the pier first, then let the kitten move once the mist clears.
-		var walk := 1.0 if _still else smoothstep(0.72, 1.92, t - _entered[TIDEPORT_PAGE])
+		var walk := smoothstep(0.72, 1.92, _cue_age(TIDEPORT_PAGE))
 		IslandArt.paint(self, 0, walk, width, t)
 		return
 	match index:
@@ -1535,7 +1810,7 @@ func _scene(index: int, width: int, t: float) -> void:
 			_mirror_pool(width, t)
 		3:
 			_underpass(width, t)
-			var lift: float = 1.0 if _still else smoothstep(0.87, 2.68, t - _entered[3])
+			var lift: float = smoothstep(0.87, LIFT_END, _cue_age(3))
 			_boat(-50, 0, 3.0, t, lift)
 		4:
 			_cabin(width, t)
@@ -1575,45 +1850,23 @@ func _turn_scene(index: int, part: float, width: int, height: int, t: float) -> 
 			_bar(pos, edge + delta, 1 + i % 9, 1, glint)
 
 
-# Mist closes over the last pose, then parts on the first illustration.
-# Keep one bow light throughout. It leads the eye to the same little boat
-# in the new composition. Both images are opaque at the handoff.
-func _harbour_mist(centre: Vector2, px: float) -> void:
-	var cover := smoothstep(0.0, HANDOFF, arrival) * (1.0 - smoothstep(HANDOFF, MIST_CLEAR, arrival))
-	if cover <= 0.0:
-		return
-	if _still:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, cover))
-		return
-	var horizon := centre.y + 14.0 * px
-	var height := 3.0 * px
-	for row in range(-ceili(horizon / height), ceili((size.y - horizon) / height)):
-		var k := smoothstep(0.0, 1.0, 1.0 - absf(row) / (39.0 if row < 0 else 18.0))
-		var tone := NIGHT.lerp(Color("#5586c1") if row < 0 else Color("#214e89"), k)
-		# More distant bands disappear first. The light stays clear longest.
-		var opacity := smoothstep(0.0, 0.74 + 0.26 * k, cover)
-		_bar(0, horizon + row * height, size.x, height, Color(tone, opacity))
-	draw_set_transform(centre, 0.0, Vector2.ONE * px)
-	var origin := (_bow_uv * size - centre) / px
-	var lamp := origin.lerp(Vector2(-55, 18), smoothstep(0.18, 0.71, arrival))
-	for i in 47:
-		var x := (fposmod(i * 0.618, 1.0) - 0.5) * size.x / px
-		var y := -96 + (i * 31) % 87
-		_bar(x, y, 1, 1, Color(PEARL, 0.52 * cover))
-		_bar(x, 16 + i * 7 % 38, 3 + i % 11, 1, Color(TEAL, 0.14 * cover))
-	# Grow the sail around the lamp, then hand off at exactly the size
-	# and position used in the first frame of the story.
-	var boat_scale := lerpf(0.54, 1.0, smoothstep(0.14, 0.72, arrival))
-	draw_set_transform((centre + lamp * px).round(), 0.0, Vector2.ONE * px * boat_scale)
-	_ink_alpha = smoothstep(0.065, 0.43, arrival)
-	_skiff(-16, 7)
-	_ink_alpha = 1.0
-	draw_set_transform(centre, 0.0, Vector2.ONE * px)
+# The cabin has one owner at a time. Move its origin with the bow lamp,
+# keeping the mast, windows and all their reflections in the same frame.
+func _crossing(centre: Vector2, px: float) -> void:
+	var t := _scene_time()
+	var lamp := _bow_position(t)
+	var zoom := lerpf(0.54, 1.0, smoothstep(0.09, 0.82, arrival))
+	var light := 1.0 - smoothstep(0.06, 0.81, arrival)
+	draw_set_transform((centre + lamp * px).round(), 0.0, Vector2.ONE * (zoom * px))
+	if light > 0.0:
+		_halo(0, 0, 42, Color(HONEY, light))
+		_halo(0, 0, 22, Color(HONEY, light))
+	_skiff(-16, 7, t)
 	for i in 14:
-		var glint := sin(i * 7.28 + 4.0 * arrival)
-		var width := 3.0 + i % 7
-		_bar(lamp.x + glint * (1 + i * 0.48) - 0.5 * width, lamp.y + 14 * boat_scale + i * 2,
-				width, 1, Color(HONEY, cover * (0.57 - i * 0.04)))
+		var glint := sin(i * 7.28 + 1.3 * t)
+		var breadth := 3.0 + i % 7
+		_bar(glint * (1 + i * 0.48) - 0.5 * breadth, 14 + i * 2,
+				breadth, 1, Color(HONEY, light * (0.57 - i * 0.04)))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -1621,18 +1874,35 @@ func _draw() -> void:
 	if not visible:
 		return
 	var centre := (size * 0.5).round()
-	var scale_px := _pixel_scale()
-	if arrival >= HANDOFF:
-		_illustration(centre, scale_px)
-	if arrival < 1.0:
-		_harbour_mist(centre, scale_px)
+	var px := _pixel_scale()
+	if _still and arrival < 1.0:
+		# Short stationary dissolve. No tracking, zoom or moving light.
+		if arrival >= HANDOFF:
+			_illustration(centre, px)
+		var veil := smoothstep(0.0, HANDOFF, arrival) * (1.0 - smoothstep(HANDOFF, 0.96, arrival))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, veil))
+	else:
+		if ending and _landfall < 1.0:
+			# Carry the last level's blue veil into the first light of dawn.
+			draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, 0.26 * (1.0 - _landfall)))
+		_ink_alpha = smoothstep(0.0, HANDOFF, arrival) * smoothstep(0.0, 1.0, _landfall)
+		if _ink_alpha > 0.0:
+			_illustration(centre, px)
+		_ink_alpha = 1.0
+		if arrival < 1.0:
+			_crossing(centre, px)
+	# A page control should only be offered as the line becomes readable.
+	_ink_alpha = smoothstep(0.82, 1.0, arrival) * smoothstep(0.32, 1.0, _landfall)
+	if _ink_alpha > 0.0:
+		_footer(centre, px)
+	_ink_alpha = 1.0
 
 
 func _illustration(centre: Vector2, scale_px: float) -> void:
 	var t := _scene_time()
 	var width := ceili(centre.x / scale_px) + 2
-	draw_rect(Rect2(Vector2.ZERO, size), NIGHT)
-	draw_set_transform(centre, 0.0, Vector2.ONE * scale_px)
+	_brush.draw_rect(Rect2(Vector2.ZERO, size), Color(NIGHT, _ink_alpha * _ink_alpha))
+	_brush.draw_set_transform(centre, 0.0, Vector2.ONE * scale_px)
 	if island_id >= 0:
 		IslandArt.paint(self, island_id, _shot, width, t)
 	else:
@@ -1640,7 +1910,7 @@ func _illustration(centre: Vector2, scale_px: float) -> void:
 		_scene(index, width, t)
 		if not ending and _shot > index:
 			_turn_scene(index, _shot - index, width, ceili(centre.y / scale_px) + 2, t)
-	_footer(centre, scale_px)
+	_brush.draw_set_transform(Vector2.ZERO)
 
 
 func _footer(centre: Vector2, scale_px: float) -> void:
@@ -1684,5 +1954,5 @@ func _footer(centre: Vector2, scale_px: float) -> void:
 
 func _caption(line: String, x: float, y: float, px: int, ink: Color) -> void:
 	var base: Vector2 = Vector2(x - 0.5 * size.x, y + px * 0.34).round()
-	draw_string(_font, base + Vector2(0, 2), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, NIGHT)
-	draw_string(_font, base, line, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, ink)
+	draw_string(_font, base + Vector2(0, 2), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color(NIGHT, _ink_alpha))
+	draw_string(_font, base, line, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, Color(ink, _ink_alpha))

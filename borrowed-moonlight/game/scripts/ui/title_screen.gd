@@ -7,7 +7,8 @@ signal action_requested(action: String)
 
 const STEP_SECONDS := 0.14
 const PERIOD := 8.8
-const LETTERING_SCALE := 0.78
+const HAN_SCALE := 0.78
+const LATIN_SCALE := 0.93
 const CREAM := Color("#fff5d5")
 const MINT := Color("#97ffe4")
 const GOLD := Color("#ffdc87")
@@ -229,7 +230,43 @@ static func _moonlight() -> void:
 	_corona = ImageTexture.create_from_image(sheet)
 
 
-# The crescent sits in the open foot of 月 or above the Latin wordmark.
+# A brass and enamel skiff above the English masthead. Its hull leaves
+# a gap between the two wakes for the falling drop.
+func _title_skiff(centre: Vector2, age: float, opacity: float) -> void:
+	var brass := Color(GOLD, opacity)
+	var lamp := Color(CREAM, opacity)
+	var glass := Color(MINT, opacity)
+	var blue := Color("#79c8e0", opacity)
+	var hull := Color("#103352", opacity)
+	_glow(centre, 52, 38, Color("#63baff", 0.16 * opacity))
+	var boat := centre + Vector2(0, roundf(1.5 * sin(age * TAU / PERIOD)))
+	var keel := [brass, hull, hull, blue]
+	for j in 4:
+		draw_rect(Rect2(boat + Vector2(-27 + 2 * j, 3 + 2 * j), Vector2(58 - 4 * j, 2)),
+				keel[j])
+	draw_rect(Rect2(boat + Vector2(-19, -9), Vector2(29, 12)), brass)
+	draw_rect(Rect2(boat + Vector2(-17, -7), Vector2(25, 10)), hull)
+	draw_rect(Rect2(boat + Vector2(-23, -11), Vector2(36, 2)), lamp)
+	draw_rect(Rect2(boat + Vector2(-11, -23), Vector2(2, 12)), brass)
+	draw_rect(Rect2(boat + Vector2(-18, -23), Vector2(7, 4)), Color("#ff9c6a", opacity))
+	draw_rect(Rect2(boat + Vector2(-14, -19), Vector2(3, 2)), Color("#ff9c6a", opacity))
+	for i in 3:
+		var pane := boat + Vector2(-15 + i * 8, -5)
+		draw_rect(Rect2(pane, Vector2(5, 6)), glass if i == 2 else brass)
+		draw_rect(Rect2(pane, Vector2(5, 3)), lamp)
+	draw_rect(Rect2(boat + Vector2(24, -6), Vector2(2, 9)), brass)
+	var point := boat + Vector2(25, -8)
+	_glow(point, 18, 18, Color(GOLD, opacity * (0.36 + 0.09 * sin(age * 2.4))))
+	_spark(point, 5.0, lamp)
+	for side: int in [-1, 1]:
+		for i in 3:
+			var reach := roundf(65.0 - 18.0 * i + 3.0 * sin(age * 1.8 + side + i))
+			var wake := centre + Vector2(side * (reach * 0.5 + 8.0), 12 + 4 * i)
+			draw_rect(Rect2(wake - Vector2(reach * 0.5, 0.0), Vector2(reach, 1)),
+					Color(blue, opacity * (0.76 - i * 0.19)))
+
+
+# The crescent sits in the open foot of 月.
 func _title_moon(centre: Vector2, time: float, opacity: float) -> void:
 	var light := 0.89 + 0.10 * sin(time * TAU / PERIOD)
 	_glow(centre, 51, 44, Color("#79deeb", 0.15 * light * opacity))
@@ -302,7 +339,7 @@ func _logo(opacity: float) -> void:
 		draw_texture_rect(_penumbra, halo, false, Color("#85e1ff", 0.53 * radiance * opacity))
 		_title_moon(box.position + Vector2(294, 125), age, opacity)
 	else:
-		_title_moon(ornament, age, opacity)
+		_title_skiff(ornament, age, opacity)
 		_title_bead(ornament + Vector2(0, 15), t, 24, opacity)
 
 	# The two glyphs brighten in sequence without shifting against the glow.
@@ -316,7 +353,11 @@ func _logo(opacity: float) -> void:
 		var rect := Rect2(box.position + Vector2(edges[i], lift), Vector2(edges[i + 1] - edges[i], box.size.y))
 		var uv := Rect2(Vector2(2 * edges[i], 0), rect.size * 2.0)
 		var value := opacity * (0.62 + 0.38 * settle)
-		var tone := Color(0.975, 0.99, 1.0, value) if chinese else Color(0.90, 0.94, 1.0, value)
+		var tone := Color(0.975, 0.99, 1.0, value) if chinese else Color(Color.WHITE, value)
+		if not chinese:
+			# Keep the crossbars clear where the arch meets the skyline.
+			draw_texture_rect(mark, Rect2(rect.position + Vector2(1, 4), rect.size), false,
+					Color("#031434", value * 0.88))
 		draw_texture_rect_region(mark, rect, uv, tone)
 	# Light is painted through the letter masks, never onto the background.
 	if strength > 0.0:
@@ -334,12 +375,10 @@ func _logo(opacity: float) -> void:
 		var extent := CAPTION.get_size() * 0.25
 		var colour := Color(Color("#b5d5de"), opacity * (0.6 + 0.4 * smoothstep(0.3, 1.0, age)))
 		draw_texture_rect(CAPTION, Rect2((ornament - extent * 0.5).round(), extent), false, colour)
-	for side in [-1, 1]:
-		var start := 135.0 if chinese else 32.0
-		var rail := 36.0 if chinese else 68.0
-		var p := ornament + Vector2(side * start, 0)
-		draw_rect(Rect2(p.x - (rail if side < 0 else 0.0), p.y, rail, 1.0), Color("#80b3bf", opacity * 0.53))
-		draw_rect(Rect2(p.x - 1, p.y - 1, 3, 3), Color("#f9ce91", opacity))
+		for side in [-1, 1]:
+			var p := ornament + Vector2(side * 135.0, 0)
+			draw_rect(Rect2(p.x - (36 if side < 0 else 0), p.y, 36, 1), Color("#80b3bf", opacity * 0.53))
+			draw_rect(Rect2(p.x - 1, p.y - 1, 3, 3), Color("#f9ce91", opacity))
 
 
 static func _night_mask() -> Image:
@@ -423,8 +462,6 @@ func _rain(t: float) -> void:
 
 func _lights(t: float) -> void:
 	# Lights stay attached to their actual windows and their reflections.
-	var bow: float = 0.24 + 0.04 * sin(t * 2.4 + BOAT.x * 15.0) + 0.013 * sin(t * 5.2)
-	_glow(_bow(t), 46, 41, Color(GOLD, bow))
 	_glow(_point(MOON), 214, 203, Color("#f7fffa", 0.07 + 0.036 * sin(t * 0.74)))
 	# Sparse reflected glints along the moon path, with no camera displacement.
 	for i in 34:
@@ -451,14 +488,22 @@ func _sea_strip(x: float, y: float, w: float, h: float) -> void:
 
 
 # The same cabin, running lights and narrow keel are seen in the first shot.
-# Lock both the perspective change and the prologue fog to the moving bow.
+# The next shot inherits the moving bow, moon and illuminated second marks.
 func _bow(t: float) -> Vector2:
 	return _point(BOAT) + Vector2.DOWN * roundf(sin(t * 1.46) * _vista.size.y / City.HEIGHT)
 
 
+func harbour_time() -> float:
+	# Match the keeper's stationary sea when ambient motion is disabled.
+	return _clock if GameData.prefs.ambient and not GameData.prefs.reduced else 2.65
+
+
+func moon_uv() -> Vector2:
+	return _point(MOON) / size
+
+
 func bow_light_uv() -> Vector2:
-	var t := _clock if GameData.prefs.ambient and not GameData.prefs.reduced else 0.0
-	return _bow(t) / size
+	return _bow(harbour_time()) / size
 
 
 func _ferry(t: float) -> void:
@@ -488,6 +533,8 @@ func _ferry(t: float) -> void:
 
 
 func _boat_light(t: float) -> void:
+	var pulse: float = 0.24 + 0.04 * sin(t * 2.4 + BOAT.x * 15.0) + 0.013 * sin(t * 5.2)
+	_glow(_bow(t), 46, 41, Color(GOLD, pulse))
 	var answer := smoothstep(9.0, 11.8, _walked)
 	if answer <= 0.0:
 		return
@@ -561,11 +608,14 @@ func _draw() -> void:
 	var narrow: float = 1.0 - smoothstep(1.25, 1.74, size.aspect())
 	if narrow > 0.0:
 		draw_texture_rect(_wash, Rect2(size.x * 0.24, 0, size.x * 0.36, size.y), false, Color(Color.WHITE, narrow * 0.75))
-	var time := _clock if GameData.prefs.ambient and not GameData.prefs.reduced else 0.0
+	var time := harbour_time()
 	_city_lights(time)
-	_ferry(time)
 	_lights(time)
-	_boat_light(time)
+	# The story paints the ferry from this same frame onward. Keeping a
+	# second hull in the background would leave a ghost in its wake.
+	if not _arrived or GameData.prefs.reduced:
+		_ferry(time)
+		_boat_light(time)
 	draw_texture_rect(_stage.get_texture(), Rect2(Vector2.ZERO, size), false)
 	_quay_lights(time)
 	_rain(time)
@@ -575,8 +625,11 @@ func _draw() -> void:
 	var opacity := 1.0 - smoothstep(7.0, 11.0, _walked)
 	if opacity <= 0.0:
 		return
-	var scale_factor := LETTERING_SCALE * minf(size.x / 1080.0, size.y / 600.0)
-	var centre := Vector2(size.x * 0.31 - _walked * size.x * 0.010, size.y * 0.30)
+	var chinese: bool = GameData.prefs.lang in ["zh", "zh_TW"]
+	var scale_factor := (HAN_SCALE if chinese else LATIN_SCALE) * minf(size.x / 1080.0, size.y / 600.0)
+	# Leave the left lantern bracket clear of the long foot of the M.
+	var anchor := Vector2(0.31, 0.30) if chinese else Vector2(0.292, 0.258)
+	var centre := size * (anchor - Vector2(_walked * 0.010, 0))
 	draw_set_transform(centre.round(), 0.0, Vector2.ONE * scale_factor)
 	_logo(opacity)
 	draw_set_transform(Vector2.ZERO)

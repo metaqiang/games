@@ -8,21 +8,21 @@
     ],
     [
       "Aqueduto elevado",
-      "Empurre as chamas em fila até a sombra turquesa do cristal.",
-      "À esquerda das chamas há espaço certinho para uma gata.",
+      "A casa turquesa é a sombra da água. Empurre a fila de chamas até ela.",
+      "Fique à esquerda das chamas. Consegue empurrar as duas de uma só vez?",
       "Suba duas casas, vá duas para a esquerda e suba mais uma. Empurre duas vezes para a direita até a primeira chama tocar a sombra da água."
     ],
     [
       "Desvio orbital",
-      "Quando o tabuleiro gira, a luz da lua não muda de direção.",
+      "A luz da lua fica fixa. Gire o tabuleiro para levar o fogo até a sombra da água.",
       "Empurre o cristal até a borda direita da plataforma. Em quais duas direções há fogo a duas casas dele?",
       "Suba uma casa e empurre o cristal uma casa para a direita. Gire duas vezes no sentido horário. A cada giro, a sombra cai sobre um foco de fogo diferente."
     ],
     [
       "Queda de pressão",
-      "A cada nível de altura entre o cristal e o alvo, a sombra alcança uma casa a mais.",
-      "Antes de baixar o cristal, use a sombra para apagar o fogo a duas casas de distância.",
-      "Comece pelas chamas distantes. Leve o cristal pela crista e desça um andar para trazer a sombra uma casa mais perto."
+      "Do alto de dois níveis, a sombra alcança até 2 casas. Um nível abaixo, só 1.",
+      "A luz desce um nível por casa e para ao tocar uma superfície.",
+      "Empurre o cristal ao longo da crista. Gire o tabuleiro para a sombra cair no fogo a duas casas. Desça o cristal um nível e gire para alcançar o fogo a uma casa. Se o cristal caiu cedo demais, desfaça o empurrão."
     ],
     [
       "Convergência",
@@ -230,9 +230,9 @@
     ],
     [
       "Via de carga",
-      "Mova o pátio para carregar a chama e leve-a para baixo da sombra de água.",
-      "Onde colocar as duas chamas de fora para juntar as do pátio?",
-      "Empurre o pátio duas casas à direita, passando pela sombra. Vá para baixo das duas chamas e empurre três vezes para cima. Por dentro, empurre a parede esquerda para voltar à sombra."
+      "Como você vai descer depois de mover o cristal?",
+      "O pátio esconde o caminho de volta.",
+      "Mova o pátio uma casa à direita. Cruze a ponte e empurre o cristal até a ponta direita. Desça e mova o pátio mais uma casa à direita. Empurre as duas chamas para dentro por baixo, entre e empurre a parede esquerda."
     ],
     [
       "Abastecimento triplo",
@@ -242,9 +242,9 @@
     ],
     [
       "Saída frigorífica",
-      "Deslize a chama pelo gelo até ela sair pelo portão lateral.",
-      "Com a chama no portão, dá para levar o portão até o anel?",
-      "Atravesse o anel e entre pela direita. Dê a volta por cima e deslize a chama à direita até o portão. Pise no gelo, empurre a parede de baixo, volte para cima e empurre a chama para dentro do anel."
+      "Onde fica a ponte quando você pisa no anel?",
+      "Saia do anel. Quantas casas faltam para alinhar a pista de gelo?",
+      "Saia do anel pela direita e atravesse a ponte até o pátio. Empurre a parede de cima duas vezes para alinhar o portão direito com o anel. Vá para a esquerda da chama, deslize-a no gelo e empurre-a para fora."
     ],
     [
       "Abastecimento duplo",
@@ -272,8 +272,8 @@
     ],
     [
       "Cache óptico",
+      "Em que casa ainda há água depois de girar?",
       "Ao girar, só a primeira sombra de água numa casa livre permanece até o cristal se mover.",
-      "Faça a sombra do fogo tocar o rastro.",
       "Escolha a casa onde deixar o rastro."
     ],
     [
@@ -398,9 +398,9 @@
     ],
     [
       "Pavio congelado",
-      "Cada pista de gelo leva a uma parte diferente do degrau.",
-      "Quais casas precisam ficar no mesmo nível para empurrar o cristal até o aro violeta?",
-      "Empurre a bomba uma casa à direita e depois para baixo pela pista da direita para baixar o aro e o acesso. Empurre o cristal uma casa para cima e gire para captar a sombra de fogo. Suba mais uma casa e empurre o cristal pelo lado esquerdo até o aro."
+      "Três pistas de gelo, três destinos.",
+      "Além do cristal, qual degrau ao lado do vão precisa baixar?",
+      "Mande a bomba pela pista da direita. Fique acima do vão e gire o tabuleiro para que a sombra do fogo toque o cristal enquanto a ponte se forma. Atravesse, empurre o cristal de volta ao gelo e depois para o aro."
     ],
     [
       "Última carga",
@@ -434,15 +434,15 @@
     ],
     [
       "Freio lunar",
+      "Ao girar, observe as luas no gelo.",
       "Girar muda o gelo lunar. Na luz, os blocos deslizam. No escuro, param.",
-      "O cristal precisa mudar de direção na bifurcação. Qual lua pode detê-lo ali?",
       "Empurre o cristal para cima até a pista de gelo. Escureça o gelo e deslize o cristal até a bifurcação. Gire o tabuleiro de volta para receber a sombra do fogo. Empurre para baixo sobre a lua iluminada e gire uma vez no sentido anti-horário."
     ],
     [
       "Uma única troca",
-      "Gire o tabuleiro para mudar o gelo lunar",
-      "Duas pistas se encontram em uma curva. Qual pede passos curtos e qual pede um único deslize longo?",
-      "Atravesse pelo aro roxo. Escureça a curva e empurre o cristal além da primeira chama. Ilumine a reta para a volta."
+      "Quem deve atravessar o aro?",
+      "Se o cristal parar logo antes do aro, quais dois pontos a sombra alcança?",
+      "Escureça o gelo lunar e empurre o cristal até a borda do aro. Use a sombra para apagar uma chama e depois criar uma ponte. Leve o gato pela ponte e pelo aro. Empurre o cristal de volta ao início e faça-o deslizar pela pista iluminada."
     ],
     [
       "Relógio parado",
@@ -684,9 +684,12 @@
     "从此，水晶的影子里有了潮声。": "Desde então, dá para ouvir o som das ondas na sombra do cristal.",
     "天亮了。下城的月光账单上，写着零元。": "Ao amanhecer, a conta de luar da cidade baixa veio zerada.",
     "本关线索": "Dica",
+    "这条路走不通了。可以退回到走错的那一步之前。": "Este caminho não tem saída. Volte à bifurcação para tentar de novo.",
+    "回到分岔处（撤销 %d 步）": "Voltar à bifurcação  ·  -%d",
     "以开局时的方向为准": "As direções seguem a visão inicial.",
     "按住 %s 前进": "Segure %s para andar",
     "下一关": "Próximo desafio",
-    "撤销重玩": "Desfazer reinício"
+    "撤销重玩": "Desfazer reinício",
+    "再想一步": "Outra dica"
   }
 }

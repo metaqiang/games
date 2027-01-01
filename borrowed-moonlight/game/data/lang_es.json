@@ -8,21 +8,21 @@
     ],
     [
       "Acueducto elevado",
-      "Empuja las llamas en fila hasta la sombra turquesa del cristal.",
-      "A la izquierda de las llamas hay sitio justo para una gata.",
+      "La casilla turquesa es la sombra de agua. Empuja la fila de llamas hasta ella.",
+      "Colócate a la izquierda de las llamas. ¿Puedes empujar las dos a la vez?",
       "Sube dos casillas, ve dos a la izquierda y sube una más. Empuja dos veces a la derecha hasta que la primera llama toque la sombra de agua."
     ],
     [
       "Cambio de órbita",
-      "Al girar el tablero, la luz lunar mantiene su dirección.",
+      "La luz lunar es fija. Gira el tablero para llevar el fuego a la sombra de agua.",
       "Lleva el cristal al extremo derecho de la plataforma. ¿En qué dos direcciones hay fuego a dos casillas?",
       "Sube una casilla y empuja el cristal una a la derecha. Gira el tablero dos veces en sentido horario. En cada giro, la sombra caerá sobre un fuego distinto."
     ],
     [
       "Baja presión",
-      "Por cada nivel de altura entre el cristal y su destino, la sombra llega una casilla más lejos.",
-      "Antes de bajar el cristal, usa su sombra para apagar el fuego que está a dos casillas.",
-      "Apaga primero las llamas lejanas. Lleva el cristal por la cresta y bájalo un piso para acercar la sombra una casilla."
+      "A dos niveles de altura, la sombra alcanza hasta 2 casillas. Un nivel más abajo, solo 1.",
+      "La luz baja un nivel por casilla y se detiene al tocar una superficie.",
+      "Mueve el cristal por la cresta. Gira el tablero para que su sombra caiga sobre el fuego a dos casillas. Baja el cristal un nivel y gira para alcanzar el fuego a una casilla. Si cayó demasiado pronto, deshaz ese empujón."
     ],
     [
       "Confluencia",
@@ -230,9 +230,9 @@
     ],
     [
       "Vía de carga",
-      "Mueve el patio para cargar la llama y llévala bajo la sombra de agua.",
-      "¿Dónde pondrías las dos llamas de fuera para unir las del patio?",
-      "Empuja el patio dos casillas a la derecha, más allá de la sombra. Ponte debajo de las dos llamas y empuja tres veces hacia arriba. Desde dentro, empuja la pared izquierda para volver a la sombra."
+      "¿Cómo bajarás cuando muevas el cristal?",
+      "El patio oculta el camino de vuelta.",
+      "Mueve el patio una casilla a la derecha. Cruza el puente y empuja el cristal hasta el extremo derecho. Baja y mueve el patio otra casilla a la derecha. Empuja las dos llamas al patio desde abajo, entra y empuja la pared izquierda."
     ],
     [
       "Triple suministro",
@@ -242,9 +242,9 @@
     ],
     [
       "Salida frigorífica",
-      "Desliza la llama por el hielo para que salga por la puerta lateral.",
-      "Con la llama en la puerta, ¿puedes mover la puerta junto al anillo?",
-      "Cruza el anillo y entra por la derecha. Rodea la llama por arriba y deslízala a la derecha hasta la puerta. Pisa el hielo, empuja la pared inferior hacia abajo, vuelve a subir y empuja la llama al anillo."
+      "¿Dónde está el puente cuando pisas el anillo?",
+      "Sal del anillo. ¿Cuántas casillas hay que desplazar la pista de hielo?",
+      "Sal del anillo por la derecha y cruza el puente hasta el patio. Empuja dos veces la pared superior para alinear la puerta derecha con el anillo. Ponte a la izquierda de la llama, deslízala por el hielo y empújala fuera."
     ],
     [
       "Doble suministro",
@@ -272,8 +272,8 @@
     ],
     [
       "Caché óptica",
+      "¿En qué casilla queda agua tras girar el tablero?",
       "Al girar solo queda la primera sombra de agua en el suelo. Mueve el cristal y se borra.",
-      "Haz que la sombra del fuego toque el rastro.",
       "Elige dónde dejar la huella de agua."
     ],
     [
@@ -398,9 +398,9 @@
     ],
     [
       "Mecha helada",
-      "Cada pista de hielo llega a una parte distinta del escalón.",
-      "¿Qué casillas deben estar al mismo nivel para empujar el cristal al aro violeta?",
-      "Mueve la bomba una casilla a la derecha y empújala hacia abajo por la pista derecha para bajar el aro y el acceso. Empuja el cristal una casilla arriba y gira para captar la sombra de fuego. Sube otra casilla y mételo en el aro desde la izquierda."
+      "Tres pistas de hielo, tres destinos.",
+      "Además del cristal, ¿qué escalón junto al hueco debe bajar?",
+      "Lanza la bomba por la pista derecha. Colócate encima del hueco y gira el tablero para que la sombra del fuego toque el cristal al formarse el puente. Cruza, empuja el cristal de vuelta al hielo y luego al aro."
     ],
     [
       "Última carga",
@@ -434,15 +434,15 @@
     ],
     [
       "Freno lunar",
+      "Al girar, fíjate en las lunas del hielo.",
       "Girar cambia el hielo lunar. Con luz resbala, a oscuras frena.",
-      "El cristal debe girar en el cruce. ¿Qué luna puede detenerlo justo ahí?",
       "Empuja el cristal hacia arriba hasta el carril de hielo. Oscurece el hielo y desliza el cristal hasta el cruce. Vuelve a la orientación inicial para recoger la sombra de fuego. Empuja hacia abajo sobre la luna iluminada y gira el tablero a la izquierda."
     ],
     [
       "Un solo cambio",
-      "Gira el tablero para cambiar el hielo lunar",
-      "Dos pistas se juntan en una curva. ¿Cuál exige pasos cortos y cuál un solo impulso largo?",
-      "Cruza por el aro violeta. Oscurece la curva y empuja el cristal más allá de la primera llama. Ilumina la recta para volver."
+      "¿Quién debe cruzar el aro?",
+      "Si el cristal se detiene justo antes del aro, ¿a qué dos lugares llega su sombra?",
+      "Oscurece el hielo lunar y empuja el cristal hasta el borde del aro. Usa su sombra para apagar una llama y luego crear un puente. Haz que el gato cruce el puente y el aro. Devuelve el cristal al inicio y deslízalo por la pista iluminada."
     ],
     [
       "Reloj parado",
@@ -684,9 +684,12 @@
     "从此，水晶的影子里有了潮声。": "Desde entonces, en la sombra del cristal se oye el rumor de las olas.",
     "天亮了。下城的月光账单上，写着零元。": "Al amanecer, la factura de luz de luna de la ciudad baja marcaba cero.",
     "本关线索": "Pista",
+    "这条路走不通了。可以退回到走错的那一步之前。": "Este camino no tiene salida. Puedes volver al desvío.",
+    "回到分岔处（撤销 %d 步）": "Volver al desvío  ·  -%d",
     "以开局时的方向为准": "Las direcciones se refieren a la vista inicial.",
     "按住 %s 前进": "Mantén %s para avanzar",
     "下一关": "Siguiente puzle",
-    "撤销重玩": "Deshacer reinicio"
+    "撤销重玩": "Deshacer reinicio",
+    "再想一步": "Otra pista"
   }
 }

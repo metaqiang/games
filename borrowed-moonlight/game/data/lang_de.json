@@ -8,21 +8,21 @@
     ],
     [
       "Hochleitung",
-      "Schieb die Flammen zusammen in den türkisfarbenen Wasserschatten.",
-      "Links neben den Flammen ist genau Platz für eine Katze.",
+      "Das türkise Feld ist der Wasserschatten. Schieb die ganze Flammenreihe darauf.",
+      "Stell dich links neben die Flammen. Kannst du beide auf einmal schieben?",
       "Geh zweimal hoch, zweimal nach links und einmal hoch. Schieb zweimal nach rechts, bis die erste Flamme den Wasserschatten berührt."
     ],
     [
       "Bahnwechsel",
-      "Beim Drehen bleibt die Richtung des Mondlichts gleich.",
+      "Das Mondlicht bleibt fest. Dreh das Brett, bis das Feuer im Wasserschatten steht.",
       "Schieb den Kristall ganz nach rechts auf den Vorsprung. In welchen zwei Richtungen ist das Feuer zwei Felder entfernt?",
       "Geh ein Feld nach oben und schieb den Kristall ein Feld nach rechts. Dreh das Brett zweimal im Uhrzeigersinn. Bei jeder Drehung trifft der Schatten ein anderes Feuer."
     ],
     [
       "Druckventil",
-      "Pro Höhenstufe zwischen Kristall und Ziel reicht der Schatten ein Feld weiter.",
-      "Lösch mit dem zwei Felder langen Schatten erst die fernen Flammen, bevor du den Kristall nach unten schiebst.",
-      "Lösch erst die fernen Flammen. Schieb den Kristall am Grat entlang und eine Stufe hinab. Sein Schatten rückt ein Feld näher."
+      "In zwei Stufen Höhe reicht der Schatten bis zu 2 Felder weit. Eine Stufe tiefer nur 1.",
+      "Das Licht sinkt pro Feld eine Stufe und endet auf dem ersten Absatz, den es trifft.",
+      "Schieb den Kristall am Grat entlang. Dreh das Brett, bis sein Schatten das Feuer zwei Felder weiter trifft. Schieb ihn eine Stufe hinab und dreh zum Feuer im Nachbarfeld. Fiel er zu früh, mach den Schub rückgängig."
     ],
     [
       "Netzknoten",
@@ -230,9 +230,9 @@
     ],
     [
       "Ladegleis",
-      "Verschieb den Hof, lade die Flamme ein und bring sie unter den Wasserschatten.",
-      "Wo verbinden die beiden äußeren Flammen die Feuer im Hof?",
-      "Schieb den Hof zwei Felder nach rechts über den Schatten hinaus. Stell dich unter die beiden Flammen und schieb dreimal nach oben. Drück von innen die linke Wand, um in den Schatten zurückzukehren."
+      "Wie kommst du wieder herunter, wenn du den Kristall bewegst?",
+      "Der Hof verdeckt den Rückweg.",
+      "Schieb den Hof ein Feld nach rechts. Geh über die Brücke und schieb den Kristall ganz nach rechts. Steig hinab und schieb den Hof noch ein Feld nach rechts. Schieb beide Flammen von unten hinein, geh hinein und drück gegen die linke Wand."
     ],
     [
       "Dreifache Zuleitung",
@@ -242,9 +242,9 @@
     ],
     [
       "Kühlausgang",
-      "Lass die Flamme übers Eis durch das Seitentor gleiten.",
-      "Kannst du das Tor zum Ring bewegen, während die Flamme dort wartet?",
-      "Geh durch den Ring und durchs rechte Tor. Geh oben herum und lass die Flamme nach rechts bis ans Tor gleiten. Tritt aufs Eis, drück die untere Wand nach unten, geh wieder hoch und schieb die Flamme in den Ring."
+      "Wo ist die Brücke, wenn du auf dem Ring stehst?",
+      "Tritt vom Ring. Um wie viele Felder ist die Eisbahn versetzt?",
+      "Geh vom Ring nach rechts und über die Brücke in den Hof. Schieb die obere Wand zweimal nach oben, bis das rechte Tor zum Ring passt. Geh links neben die Flamme, lass sie übers Eis gleiten und schieb sie hinaus."
     ],
     [
       "Zwei Leitungen",
@@ -272,8 +272,8 @@
     ],
     [
       "Lichtpuffer",
+      "Auf welchem Feld bleibt nach dem Drehen Wasser?",
       "Drehen hält nur den ersten Wasserschatten am Boden fest. Beweg den Kristall zum Löschen.",
-      "Lass den Feuerschatten die Wasserspur berühren.",
       "Wähle zuerst das Feld für die Wasserspur."
     ],
     [
@@ -398,9 +398,9 @@
     ],
     [
       "Eisige Zündschnur",
-      "Jede Eisbahn führt zu einem anderen Teil der Stufe.",
-      "Welche Felder müssen für den letzten Schub in den violetten Ring gleich hoch sein?",
-      "Schieb die Bombe ein Feld nach rechts und die rechte Eisbahn hinunter, um den Ring samt Zugang abzusenken. Schieb den Kristall einmal hoch und dreh das Brett zum Feuerschatten. Schieb ihn erneut hoch und von links in den Ring."
+      "Drei Eisbahnen, drei Ziele.",
+      "Welche Stufe an der Lücke muss zusammen mit dem Kristall sinken?",
+      "Schieb die Bombe die rechte Eisbahn hinunter. Stell dich oberhalb der Lücke hin. Dreh das Feld, bis der Feuerschatten den Kristall trifft und die Brücke erscheint. Geh hinüber und schieb den Kristall zurück aufs Eis und dann in den Ring."
     ],
     [
       "Letzte Sprengladung",
@@ -434,15 +434,15 @@
     ],
     [
       "Mondbremse",
+      "Achte beim Drehen auf die Mondsicheln im Eis.",
       "Drehen wechselt das Mondeis. Hell rutscht der Block, dunkel hält er an.",
-      "Der Kristall muss an der Abzweigung abbiegen. Welche Mondsichel kann ihn dort stoppen?",
       "Schiebe den Kristall nach oben zur Eisbahn. Verdunkle das Eis und lass ihn bis zur Abzweigung gleiten. Dreh das Feld zurück, um den Feuerschatten aufzufangen. Schiebe den Kristall über die helle Sichel nach unten und drehe das Feld einmal nach links."
     ],
     [
       "Einmal umstellen",
-      "Dreh das Feld, um das Mondeis umzuschalten.",
-      "Zwei Eisbahnen treffen sich an einer Kurve. Wo brauchst du kleine Schritte und wo eine lange Rutschpartie?",
-      "Nimm den violetten Ring ans andere Ufer. Verdunkle die Kurve und schieb den Kristall am ersten Feuer vorbei. Beleuchte die Gerade für den Rückweg."
+      "Wer soll durch den Ring?",
+      "Welche zwei Stellen erreicht der Schatten, wenn der Kristall direkt vor dem Ring hält?",
+      "Verdunkle das Mondeis und schieb den Kristall bis vor den Ring. Lösch mit seinem Schatten eine Flamme und bau dann eine Brücke. Geh mit der Katze hinüber und durch den Ring. Schieb den Kristall zum Start zurück und lass ihn die helle Bahn hinabgleiten."
     ],
     [
       "Stillstand der Uhr",
@@ -684,9 +684,12 @@
     "从此，水晶的影子里有了潮声。": "Seither rauscht im Schatten des Kristalls das Meer.",
     "天亮了。下城的月光账单上，写着零元。": "Bei Tagesanbruch stand auf der Mondlichtrechnung der Unterstadt eine Null.",
     "本关线索": "Hinweis",
+    "这条路走不通了。可以退回到走错的那一步之前。": "Hier geht es nicht weiter. Du kannst zur letzten Abzweigung zurück.",
+    "回到分岔处（撤销 %d 步）": "Zurück zur Abzweigung  ·  -%d",
     "以开局时的方向为准": "Richtungen beziehen sich auf die Startansicht.",
     "按住 %s 前进": "%s gedrückt halten zum Gehen",
     "下一关": "Nächstes Rätsel",
-    "撤销重玩": "Neustart rückgängig machen"
+    "撤销重玩": "Neustart rückgängig machen",
+    "再想一步": "Noch ein Tipp"
   }
 }

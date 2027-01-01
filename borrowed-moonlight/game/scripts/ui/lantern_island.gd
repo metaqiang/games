@@ -187,9 +187,16 @@ func _cascade() -> void:
 # terraces, steps and small pools of lamplight at the scale of the keeper.
 func _high_place() -> void:
 	var p := SUMMIT
-	_monument(_id, p)
-	if _id in [0, 8]:
-		return
+	# The three outer ports share earlier districts' lighting, but their
+	# silhouettes belong to the trail. Keep the north jetties clear.
+	var outer := _road.first in [81, 90, 99]
+	if outer:
+		_shade_at(p, 7.7)
+		_course(p, 7.8, 6.8, 1.4, _cliff, 0.89, 8, PILLAR)
+	else:
+		_monument(_id, p)
+		if _id in [0, 8]:
+			return
 	var stone := _cliff.lerp(_bright, 0.28)
 	var trim := _bright.lerp(IVORY, 0.30)
 	_course(p + Vector3.UP * 1.39, 7.22, 6.34, 0.22, stone, 0.98, 8, stone)
@@ -202,6 +209,12 @@ func _high_place() -> void:
 		_box(foot, 1.15, 1.1, 1.6, _cliff)
 		_box(foot + Vector3.UP * 1.6, 0.74, 0.74, 0.92, BLOOM)
 		_box(foot + Vector3.UP * 2.52, 1.25, 1.1, 0.36, COPPER)
+	if outer:
+		match _road.first:
+			81: _tide_ship(p)
+			90: _tolling_bell(p)
+			99: _morning_star(p)
+		return
 	match _id:
 		1:
 			for i in 3:
@@ -259,6 +272,100 @@ func _high_place() -> void:
 					var slit := base + Vector3(0, 2.16 + 3.22 * j, 2.16)
 					_box(slit, 1.28, 0.3, 2.26, BLUE)
 					_box(slit + Vector3(0, 0.4, 0.22), 0.59, 0.1, 1.32, BLOOM)
+
+
+# A two-sail tide ship in dry dock. The cloth bows out from the mast,
+# with a dark seam under each batten and a coral pennant at the masthead.
+func _tide_ship(p: Vector3) -> void:
+	var keel := p + Vector3.UP * 1.7
+	_course(keel, 5.4, 1.92, 0.84, BLUE, 1.18)
+	_course(keel + Vector3.UP * 0.84, 6.37, 2.27, 1.50, Color("#a5463d"), 1.29)
+	_course(keel + Vector3.UP * 2.34, 8.26, 2.96, 0.48, SUN, 1.0, 8, DUSK)
+	for x in range(-4, 5, 2):
+		_box(p + Vector3(x, 3.23, 2.51), 0.86, 0.27, 0.57, BLOOM)
+	_box(p + Vector3(0.76, 4.48, 0), 0.66, 0.78, 13.4, COPPER)
+	_box(p + Vector3(0.76, 17.73, 0), 0.92, 1.0, 0.57, SUN)
+	_quad(p + Vector3(1, 17.64, 0), p + Vector3(6, 17.96, 0),
+			p + Vector3(4.5, 16.51, 0), p + Vector3(1, 16.05, 0), ROSE)
+	for side: int in [-1, 1]:
+		var canvas := IVORY if side < 0 else Color("#82e6f2")
+		var mast := p + Vector3(0.76 + side * 0.48, 5.24, 0.0)
+		var beam := 7.1 if side < 0 else 5.2
+		var tip := mast + Vector3(side * beam, 0.64, 0.38)
+		var rise := 10.59 if side < 0 else 8.33
+		for i in 5:
+			var t := (i + 1) / 5.0
+			var root := mast + Vector3.UP * (rise / 5.0)
+			var spread := beam * (1.0 - 0.85 * t) + 0.61 * sin(t * PI)
+			var end := root + Vector3(side * spread, 0.64, 0.38 + sin(t * PI) * 1.48)
+			_quad(mast, tip, end, root, canvas.lerp(_bright, 0.33 * (1.0 - t)))
+			var seam := Vector3(0, 0.19, 0.06)
+			_quad(mast + Vector3.BACK * 0.06, tip + Vector3.BACK * 0.06,
+					tip + seam, mast + seam, COPPER if side < 0 else BLUE)
+			mast = root
+			tip = end
+	_box(p + Vector3(7.23, 4.49, 0.51), 0.33, 0.35, 1.15, COPPER)
+	_jewel(p + Vector3(7.23, 6.20, 0.51), 0.66, BLOOM)
+
+
+# A flared bronze tide bell. Pull the clapper towards the quay so it
+# remains visible under the lip at both chart camera angles.
+func _tolling_bell(p: Vector3) -> void:
+	var patina := Color("#42b7a8")
+	var bronze := Color("#e69048")
+	for side: int in [-1, 1]:
+		var post := p + Vector3(side * 6.37, 1.7, 0)
+		_box(post, 2.34, 3.19, 1.25, BLUE)
+		_box(post + Vector3.UP * 1.25, 1.43, 1.52, 10.98, DUSK)
+		_box(post + Vector3(-0.37, 1.25, 0.79), 0.26, 0.08, 10.98, COPPER)
+		for y: float in [1.25, 10.96]:
+			_box(post + Vector3.UP * y, 1.88, 2.02, 0.61, patina)
+		_box(post + Vector3.UP * 13.45, 1.25, 1.44, 0.74, SUN)
+	_box(p + Vector3.UP * 13.64, 16.45, 2.48, 1.55, DUSK)
+	_box(p + Vector3.UP * 15.19, 16.82, 2.72, 0.34, patina)
+	_course(p + Vector3.UP * 12.20, 1.07, 1.02, 1.46, COPPER)
+	_course(p + Vector3.UP * 5.62, 5.21, 2.96, 0.64, SUN, 1.0, 12)
+	_course(p + Vector3.UP * 6.26, 5.21, 2.96, 1.56, bronze, 0.71, 12)
+	_course(p + Vector3.UP * 7.82, 3.70, 2.10, 3.60, bronze, 0.86, 12)
+	_course(p + Vector3.UP * 11.42, 3.18, 1.81, 1.05, SUN, 0.44, 12)
+	_course(p + Vector3.UP * 7.87, 3.86, 2.22, 0.53, patina, 1.0, 12)
+	_box(p + Vector3(0, 3.61, 1.47), 0.57, 0.57, 2.05, COPPER)
+	_jewel(p + Vector3(0, 3.56, 1.47), 1.12, BLOOM)
+	_jewel(p + Vector3(0, 9.76, 2.02), 0.82, IVORY)
+
+
+# A brass armillary with crossed meridians. Tilt the eight-point compass
+# towards the lens to keep the long rays distinct on the overview.
+func _morning_star(p: Vector3) -> void:
+	_course(p + Vector3.UP * 1.7, 5.55, 4.42, 0.67, COPPER, 0.83, 8, SUN)
+	_course(p + Vector3.UP * 2.37, 3.38, 2.62, 3.30, BLUE, 0.57)
+	_course(p + Vector3.UP * 5.67, 0.94, 0.94, 4.55, COPPER, 0.72)
+	var hub := p + Vector3.UP * 10.22
+	var north := Vector3(0, 0.81, -0.59)
+	var face := Vector3(0, 0.59, 0.81)
+	for side: int in [-1, 1]:
+		var axis := (Vector3.RIGHT + north * (0.57 * side)).normalized()
+		var minor := (north - Vector3.RIGHT * (0.57 * side)).normalized()
+		var span := minor * 4.42 + face * (2.32 * side)
+		var prev := hub + axis * 8.42
+		for i in range(1, 33):
+			var angle := i * TAU / 32.0
+			var next := hub + axis * (8.42 * cos(angle)) + span * sin(angle)
+			_quad(prev, next, next.lerp(hub, 0.105), prev.lerp(hub, 0.105),
+					SUN if side == 1 else _bright)
+			if i % 8 == 0:
+				_jewel(next, 0.59, IVORY)
+			prev = next
+	var peak := hub + face * 1.91
+	for i in 8:
+		var a := TAU * i / 8.0
+		var ray := Vector3.RIGHT * cos(a) + north * sin(a)
+		var edge := north * cos(a) - Vector3.RIGHT * sin(a)
+		var tip := hub + ray * (7.0 if i % 2 == 0 else 3.89)
+		var root := hub + ray * 1.97
+		_quad(peak, root - edge * 0.82, tip, peak, SUN)
+		_quad(peak, tip, root + edge * 0.82, peak, IVORY)
+	_jewel(peak, 1.31, Color("#76fff1"))
 
 
 # A compact silhouette for the coast. Emit just the lit front panes

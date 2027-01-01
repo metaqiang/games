@@ -229,23 +229,43 @@ const CHECKPOINT_UPGRADES := {
 }
 # 1.6.4 keeps the old slot and lamp for every redesigned puzzle. Only
 # these boards still share a playable route. Map an older orientation
-# first, then join the previous path if the cat's start moved one tile.
+# first, then join the previous path if the cat's start moved.
 const SURFACE_UPGRADES := {
 	15: { # Parallel Circuits inherited the Chasing Light board, not the old Ridge Lanterns route.
 		"from": CHECKPOINT_UPGRADES[11].current,
 		"current": "0493d00afa30cbf70376a4e7c6805d4df5430e8916e09e148c7c2fa9907d8e25"
 	},
-	17: { # Return Line. The crystal now reaches the lower fire directly.
+	17: { # Return Line. Both earlier sets of stairs lead onto the new west platform.
 		"from": "881d52e47da7c70ca85be4427e4162eb21058c0b627ef11dcbfeecf9a564c2d8",
-		"current": "8a0bdd4ac7c37f903d89563a0d9c3c1d07f051debae3e463c2141a3f1f2aa1ce"
+		"alternate": "8a0bdd4ac7c37f903d89563a0d9c3c1d07f051debae3e463c2141a3f1f2aa1ce",
+		"current": "62c24df6275129e4ddf273182cb44509f3a0a6f8efac8f1aa523615ec7ce533b"
+	},
+	18: { # Last Delivery. Keep the longer walk around the lower flame valid.
+		"from": "ff21951104ff1fd929be00244ca7e7e8156d7aa3ee489172a6a1c2269b165d8f",
+		"current": "3ac9bc9b143c8a62aaacee41d551a40df5d2f90546fc18a52abcdc61b2aac351"
+	},
+	50: { # Light Cache. Walk back to the east bank without moving the crystal.
+		"from": CHECKPOINT_UPGRADES[50].current,
+		"current": "5e9ff341fc329afe92f19a09997bcf8602845c26d08e6a2b10b248582094294c",
+		"approach": "RRD"
+	},
+	55: { # Read Only. Rejoin the previous start below the ice.
+		"from": CHECKPOINT_UPGRADES[55].current,
+		"current": "a588d313f1ed6ca23b4a232e13b6cd0014875f2ae65e5d0088eb770f9c842ea2",
+		"approach": "LLLD"
+	},
+	54: { # Exit Trace. The new rim lets the cat circle back through the rings.
+		"from": "59842cb64f00d54f99f720b0fe403393db1536e12a2110c6d11937a1038ba280",
+		"current": "6867c94d662ad7cbdcafcdaca63839fd490c99c15b45af7a2129bcf3443cb413"
 	},
 	20: { # Violet Express. The far ring stands above one connected fire.
 		"from": CHECKPOINT_UPGRADES[20].current,
 		"current": "dc0a1c5a975fb888e6136a1c3993f87efa0db3783e3a389a493f1c16ba0f436e"
 	},
-	3: { # Raise the fourth level's step, retire its single fire.
+	3: { # Pressure Drop. Keep both the original shelf and the previous east bank.
 		"from": CHECKPOINT_UPGRADES[3].current,
-		"current": "0457e44baad1489985892753aa5d4695292a6bd64b2f098ef8351d0f224de701"
+		"alternate": "0457e44baad1489985892753aa5d4695292a6bd64b2f098ef8351d0f224de701",
+		"current": "3db866aaa93f81993df49f851d5d99cac6563757d8af8f69a20930cf0a462b5a"
 	},
 	12: { # Reverse Feed. Rejoin the previous path from the south.
 		"from": "1af37510ceaa97ac2ee214d2dbb802dc6687d026bea09fb73a56b6f3da9a9eeb",
@@ -351,7 +371,7 @@ func select_account(account: int) -> void:
 
 
 func demo_directory(account: int) -> String:
-	# The public demo uses a sibling of the retail user directory. Match
+	# The old demo used a sibling of the retail user directory. Match
 	# the selected profile exactly. Never search another SteamID or use the
 	# shared offline save as a fallback for an authenticated account.
 	var relative := "profiles/%d" % account if account > 0 else ""
@@ -740,6 +760,8 @@ static func checkpoint(index: int, level: Dictionary, history: Array[Dictionary]
 # On a rotated board, realign the projection once and turn only the walking
 # directions. An untouched checkpoint must still resume at zero steps.
 static func _migrate_moves(sequence: String, upgrade: Dictionary) -> String:
+	if not sequence.is_empty() and upgrade.has("approach"):
+		return String(upgrade.approach) + sequence
 	var rotation := int(upgrade.get("rotation", 0))
 	var flip_rows := bool(upgrade.get("flip_rows", false))
 	var first_moves: Dictionary = upgrade.get("first_moves", {})
@@ -777,7 +799,7 @@ static func restore(index: int, level: Dictionary, session: Dictionary) -> Dicti
 		var revision: Dictionary = SURFACE_UPGRADES.get(previous, {})
 		if revision.get("current") == layout:
 			changes.append(revision)
-			layout = revision.from
+			layout = revision.alternate if session.layout == revision.get("alternate") else revision.from
 		if session.get("layout") != layout:
 			var upgrade: Dictionary = CHECKPOINT_UPGRADES.get(previous, {})
 			if upgrade.get("current") != layout or session.get("layout") not in upgrade.old:

@@ -8,21 +8,21 @@
     ],
     [
       "Acquedotto sospeso",
-      "Spingi le fiamme in fila fino all’ombra turchese del cristallo.",
-      "A sinistra delle fiamme c’è spazio appena sufficiente per una gatta.",
+      "La casella turchese è l’ombra d’acqua. Spingici sopra la fila di fiamme.",
+      "Mettiti a sinistra delle fiamme. Puoi spingerle entrambe in una volta?",
       "Sali di due caselle, vai a sinistra di due e sali ancora di una. Spingi due volte a destra finché la prima fiamma tocca l’ombra d’acqua."
     ],
     [
       "Cambio d’orbita",
-      "Quando ruoti la tavola, la luce lunare non cambia direzione.",
+      "La luce lunare resta fissa. Ruota la plancia per portare il fuoco nell’ombra d’acqua.",
       "Spingi il cristallo fino al bordo destro del ripiano. In quali due direzioni vedi il fuoco a due caselle?",
       "Sali di una casella e spingi il cristallo di una a destra. Ruota la plancia due volte in senso orario. A ogni rotazione l’ombra cade su un fuoco diverso."
     ],
     [
       "Calo di pressione",
-      "Per ogni livello di dislivello tra il cristallo e il bersaglio, l’ombra arriva una casella più lontano.",
-      "Prima di far scendere il cristallo, usa la sua ombra per spegnere il fuoco a due caselle di distanza.",
-      "Punta prima alle fiamme lontane. Porta il cristallo lungo la cresta, poi fallo scendere di un piano per avvicinare l'ombra di una casella."
+      "Da due livelli di altezza l’ombra arriva fino a 2 caselle. Un livello più in basso, solo 1.",
+      "La luce scende di un livello per casella e si ferma al primo ripiano che tocca.",
+      "Spingi il cristallo lungo la cresta. Ruota la plancia per far cadere l’ombra sul fuoco a due caselle. Scendi di un livello col cristallo e ruota per raggiungere il fuoco a una casella. Se è sceso troppo presto, annulla la spinta."
     ],
     [
       "Confluenza",
@@ -230,9 +230,9 @@
     ],
     [
       "Binario di carico",
-      "Sposta il cortile per caricare la fiamma, poi portala sotto l’ombra d’acqua.",
-      "Dove puoi mettere le due fiamme esterne per unire quelle del cortile?",
-      "Spingi il cortile di due caselle a destra, oltre l’ombra. Portati sotto le due fiamme e spingi tre volte verso l’alto. Da dentro spingi la parete sinistra per tornare all’ombra."
+      "Come scenderai dopo aver spostato il cristallo?",
+      "Il cortile nasconde la via del ritorno.",
+      "Sposta il cortile di una casella a destra. Attraversa il ponte e spingi il cristallo fino in fondo a destra. Scendi e sposta il cortile di un’altra casella a destra. Spingi dentro le due fiamme dal basso, entra e spingi la parete sinistra."
     ],
     [
       "Tripla condotta",
@@ -242,9 +242,9 @@
     ],
     [
       "Uscita frigorifera",
-      "Fai scivolare la fiamma sul ghiaccio fino a farla uscire dalla porta laterale.",
-      "Con la fiamma sulla soglia, puoi avvicinare la porta all’anello?",
-      "Attraversa l’anello ed entra da destra. Passa in alto e fai scivolare la fiamma a destra fino alla porta. Sali sul ghiaccio, spingi la parete in basso, torna su e spingi la fiamma nell’anello."
+      "Dov’è il ponte quando sei sull’anello?",
+      "Scendi dall’anello. Di quante caselle è sfalsata la pista di ghiaccio?",
+      "Esci dall’anello a destra e attraversa il ponte per entrare nel cortile. Spingi due volte la parete in alto per allineare il cancello destro con l’anello. Vai a sinistra della fiamma, falla scivolare sul ghiaccio e spingila fuori."
     ],
     [
       "Doppia condotta",
@@ -272,8 +272,8 @@
     ],
     [
       "Cache ottica",
+      "Dopo la rotazione, su quale casella resta l’acqua?",
       "Gira e resta solo la prima ombra d’acqua a terra. Muovi il cristallo per cancellarla.",
-      "Fai toccare la traccia all’ombra del fuoco.",
       "Scegli dove lasciare la traccia."
     ],
     [
@@ -398,9 +398,9 @@
     ],
     [
       "Miccia gelata",
-      "Ogni pista di ghiaccio finisce in un punto diverso del gradino.",
-      "Quali caselle devono essere alla stessa altezza per spingere il cristallo nell’anello viola?",
-      "Sposta la bomba a destra di una casella e spingila in basso lungo la pista destra per abbassare l’anello e il suo accesso. Spingi il cristallo in alto, ruota per cogliere l’ombra di fuoco, spingi ancora in alto e poi da sinistra nell’anello."
+      "Tre piste di ghiaccio, tre punti di arrivo.",
+      "Oltre al cristallo, quale gradino accanto al vuoto deve scendere?",
+      "Fai scivolare la bomba sulla pista di destra. Fermati sopra il varco e ruota la tavola perché l’ombra del fuoco tocchi il cristallo mentre si forma il ponte. Attraversa e spingi il cristallo sul ghiaccio, poi nell’anello."
     ],
     [
       "Ultima carica",
@@ -434,15 +434,15 @@
     ],
     [
       "Freno lunare",
+      "Mentre ruoti, osserva le lune sul ghiaccio.",
       "Ruota per cambiare il ghiaccio lunare. Chiaro fa scivolare, scuro frena.",
-      "Il cristallo deve svoltare al bivio. Quale falce di luna può fermarlo lì?",
       "Spingi il cristallo in alto fino alla pista. Oscura il ghiaccio e fai scivolare il cristallo fino al bivio. Riporta la tavola nella posizione iniziale per raccogliere l’ombra del fuoco. Spingi in basso sulla luna illuminata e ruota una volta in senso antiorario."
     ],
     [
       "Un solo scambio",
-      "Ruota la tavola per cambiare il ghiaccio lunare",
-      "Due piste si uniscono in curva. Quale richiede passi brevi e quale una sola lunga scivolata?",
-      "Passa dall'anello viola. Oscura la curva e spingi il cristallo oltre la prima fiamma. Illumina il rettilineo per il ritorno."
+      "Chi deve attraversare l’anello?",
+      "Se il cristallo si ferma davanti all’anello, quali due punti raggiunge la sua ombra?",
+      "Oscura il ghiaccio lunare e spingi il cristallo fin davanti all’anello. Usa l’ombra per spegnere una fiamma e poi creare un ponte. Porta il gatto sul ponte e attraverso l’anello. Riporta il cristallo alla partenza e fallo scivolare sulla pista illuminata."
     ],
     [
       "Orologio fermo",
@@ -684,9 +684,12 @@
     "从此，水晶的影子里有了潮声。": "Da allora, nell’ombra del cristallo si sente la risacca.",
     "天亮了。下城的月光账单上，写着零元。": "All’alba, la bolletta del chiaro di luna della città bassa segnava zero.",
     "本关线索": "Indizio",
+    "这条路走不通了。可以退回到走错的那一步之前。": "Questa strada è senza uscita. Puoi tornare al bivio.",
+    "回到分岔处（撤销 %d 步）": "Torna al bivio  ·  -%d",
     "以开局时的方向为准": "Le direzioni si riferiscono alla visuale iniziale.",
     "按住 %s 前进": "Tieni premuto %s per avanzare",
     "下一关": "Prossimo enigma",
-    "撤销重玩": "Annulla riavvio"
+    "撤销重玩": "Annulla riavvio",
+    "再想一步": "Altro indizio"
   }
 }

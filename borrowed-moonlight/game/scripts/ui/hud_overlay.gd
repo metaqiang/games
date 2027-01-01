@@ -29,15 +29,15 @@ const ICONS := {
 		"111101111"
 	],
 	"undo": [
-		"...1.......",
-		"..11.......",
-		".11........",
-		"11111111...",
-		"111111111..",
-		".11....111.",
-		"..11....11.",
-		"...1.....11",
-		".........11"
+		"....a......",
+		"...a1......",
+		"..a11......",
+		".a111aaaa..",
+		"a11111111a.",
+		".1111bbb11a",
+		"..11b....11",
+		"...1b....11",
+		"....b....bb"
 	],
 	"hint": [
 		".11111111111.",
@@ -51,15 +51,15 @@ const ICONS := {
 		".11111111111."
 	],
 	"menu": [
-		"111..111",
-		"111..111",
-		"111..111",
-		"111..111",
-		"111..111",
-		"111..111",
-		"111..111",
-		"111..111",
-		"111..111"
+		".aa...aa.",
+		"a11..a11.",
+		"11b..11b.",
+		"11b..11b.",
+		"11b..11b.",
+		"11b..11b.",
+		"11b..11b.",
+		"11b..11b.",
+		"bb...bb.."
 	],
 	"turn": [
 		"................111......",
@@ -175,13 +175,14 @@ class HudButton extends Button:
 				_rows("turn", center, scale_px, left, shade if shadow else arc)
 				_rows("board", center + Vector2(0, roundf(1.5 * scale_px)), scale_px, false, shade if shadow else tiles)
 		else:
-			if InputGlyphs.using_touch:
-				_rows(action, Vector2(size.x * 0.5, y + 3), 3, false, {"1": SHADOW})
-				_rows(action, Vector2(size.x * 0.5, y), 3, false, {"1": ink})
-				return
-			_rows(action, Vector2(18, y + 2), 2, false, {"1": SHADOW})
-			_rows(action, Vector2(18, y), 2, false, {"1": ink})
-			_keycap(Vector2(roundf((36.0 + size.x) * 0.5), y), lit)
+			var touch := InputGlyphs.using_touch
+			var pitch := 3 if touch else 2
+			var at := Vector2(size.x * 0.5 if touch else 18.0, y)
+			var bevel := Color("#48afa6") if lit else Color("#8399b4")
+			_rows(action, at + Vector2(0, pitch), pitch, false, {"1": SHADOW, "a": SHADOW, "b": SHADOW})
+			_rows(action, at, pitch, false, {"1": ink, "a": PAPER, "b": bevel})
+			if not touch:
+				_keycap(Vector2(roundf((36.0 + size.x) * 0.5), y), lit)
 
 
 var btn_levels: HudButton
@@ -232,6 +233,7 @@ func _ready() -> void:
 	lbl_steps = _label(24, Color("#d2eee9"))
 	lbl_steps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	lbl_banner = _label(30, MOONLIGHT)
+	lbl_banner.add_theme_font_override("font", UITheme.get_font(true))
 	lbl_subtitle = _label(24, Color("#b6ece6"))
 	lbl_notice = _label(23, MINT)
 	for caption: Label in [lbl_banner, lbl_subtitle, lbl_notice]:
@@ -447,7 +449,7 @@ func update_hud(level_idx: int, state: Dictionary, turn_steps: float, is_demo: b
 		return
 	var steps: int = int(state["steps"])
 	btn_levels.number = GameData.puzzle_label(level_idx) if level_idx >= 0 else ""
-	btn_levels.caption = GameData.level_name(level_idx)
+	btn_levels.caption = GameData.level_name(GameData.chart_index(level_idx, level_idx == GameData.moon_idx))
 	btn_undo.visible = steps > 0 and not is_demo
 	lbl_steps.visible = btn_undo.visible
 	lbl_steps.text = GameData.loc("%d 步", "%d move" if steps == 1 else "%d moves") % steps
@@ -556,7 +558,7 @@ func _move_controls() -> String:
 func _replay_controls() -> String:
 	var play := GameData.loc("继续", "Play") if demo_paused else GameData.loc("暂停", "Pause")
 	var keys := [InputGlyphs.glyph("confirm"), InputGlyphs.glyph("reset"), InputGlyphs.glyph("menu")] if InputGlyphs.using_gamepad else [GameData.loc("空格", "Space"), "R", "Esc"]
-	var total := String(GameData.get_level(_last_level_idx).solution).length()
+	var total := String(GameData.play_board(_last_level_idx).solution).length()
 	return GameData.loc("演示  %d / %d  %s   ·   %s %s   ·   %s 重播   ·   %s 返回", "Replay  %d / %d  %s   ·   %s %s   ·   %s Restart   ·   %s Exit") % [
 			int(_last_state.steps), total, demo_input, keys[0], play, keys[1], keys[2]]
 
@@ -574,23 +576,25 @@ func _refresh_banner() -> void:
 	_arrange()
 
 
-# A single glint on entry catches the eye without animating the text
-# or replaying every time the player moves, turns or changes device.
+func _scrim(y0: float, y1: float, a0: float, a1: float) -> void:
+	var upper := Color(0.008, 0.022, 0.056, a0)
+	var lower := Color(upper, a1)
+	draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(size.x, y0),
+			Vector2(size.x, y1), Vector2(0, y1)]), PackedColorArray([upper, upper, lower, lower]))
+
+
 func _draw() -> void:
-	# Ease the harbour into shadow behind small type. Follow the lesson
-	# height so longer translations get the same contrast as short ones.
-	var dusk := Color("#06132b")
-	var clear := Color(dusk, 0.0)
-	for lower: bool in [false, true]:
-		if lower and (not lbl_banner.visible or _is_demo):
-			continue
-		var edge := size.y if lower else 0.0
-		var inner := _caption_rect.position.y - 56.0 if lower else 94.0
-		var shade := Color(dusk, 0.73 if lower else 0.47)
-		draw_polygon(PackedVector2Array([Vector2(0, edge), Vector2(size.x, edge),
-				Vector2(size.x, inner), Vector2(0, inner)]), PackedColorArray([shade, shade, clear, clear]))
+	_scrim(0.0, 94.0, 0.42, 0.0)
 	if not lbl_banner.visible or _is_demo:
 		return
+	# Let the fade reach reading contrast by the first line, including
+	# wrapped translations. Keep bright reflections above the lesson clear.
+	var top := _caption_rect.position.y
+	_scrim(top - 72.0, top - 44.0, 0.0, 0.07)
+	_scrim(top - 44.0, top, 0.07, 0.40)
+	_scrim(top, top + 20.0, 0.40, 0.48)
+	_scrim(top + 20.0, size.y, 0.48, 0.64)
+	# A single glint on entry, without animating the text.
 	var line := lbl_banner.get_rect()
 	var pulse := sin(PI * _glint_time / GLINT_TIME)
 	var reach := roundf(4.0 + 3.0 * pulse)

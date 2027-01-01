@@ -105,12 +105,6 @@ func _build_ui() -> void:
 	visibility_changed.connect(sync_chart)
 	map_vp.add_child(island_canvas)
 	island_canvas.set_process(false)
-	# Visibility does not propagate through a SubViewport. Suspend the
-	# little board explicitly when closing the chart or returning to play.
-	visibility_changed.connect(func() -> void:
-		if is_instance_valid(island_canvas) and not is_visible_in_tree():
-			island_canvas.enable_preview(false)
-	)
 
 	btn_back = _header_button("Back", go_back)
 
@@ -173,12 +167,11 @@ func _open_map(idx: int, after_clear: bool, from_title: bool = false) -> void:
 	_return_to_board = not (after_clear or from_title)
 	_last_landing.clear()
 	island_canvas.set_zoomed(false, true)
-	selected_level = clampi(idx, 0, GameData.levels.size() - 1)
+	selected_level = clampi(idx, 0, GameData.trail_stops.size() - 1)
 	island_id = GameData.island_for(selected_level)
 	visible = true
 	island_canvas.set_process(true)
 	refresh()
-	island_canvas.enable_preview(GameData.is_public_demo())
 	_ease_in(after_clear)
 
 
@@ -207,7 +200,8 @@ func introduce_archipelago() -> void:
 func _flight(t: float) -> void:
 	if GameData.prefs.reduced:
 		t = 2.65
-	_veil.color = Color(Grid.DEEP[0], 1.0 - smoothstep(0.0, 0.72, t))
+	# Tideport fades over the water. Keep the chart visible beneath it.
+	_veil.color = Color(Grid.DEEP[0], 0.34 * (1.0 - smoothstep(0.0, 0.56, t)))
 	var zoom := smoothstep(1.30, 2.65, t)
 	island_canvas._zoom_phase = clampf((t - 1.30) / 1.35, 0.0, 1.0)
 	island_canvas.zoom_progress = zoom
@@ -262,25 +256,27 @@ func snapshot() -> Dictionary:
 		map["zoom"] = false
 		return map
 	var at := island_canvas.safe_cell() if is_zoomed() else island_canvas.lamp_cell(selected_level)
-	return {"level": selected_level, "zoom": is_zoomed(), "x": at.x, "y": at.y}
+	var spot := {"level": selected_level, "zoom": is_zoomed(), "x": at.x, "y": at.y}
+	return spot
 
 
 func restore_position(data: Dictionary) -> void:
 	_cancel_crossing()
-	var level := clampi(int(data.get("level", selected_level)), 0, GameData.levels.size() - 1)
+	var level := clampi(int(data.get("level", selected_level)), 0, GameData.trail_stops.size() - 1)
 	var home := level
 	if typeof(data.get("home")) in [TYPE_FLOAT, TYPE_INT] and is_finite(data.home):
-		home = clampi(int(data.home), 0, GameData.levels.size() - 1)
-	var valid_home := GameData.is_in_edition(home) and GameData.is_island_unlocked(GameData.island_for(home))
+		home = clampi(int(data.home), 0, GameData.trail_stops.size() - 1)
+	var valid_home := GameData.is_island_unlocked(GameData.island_for(home))
 	if not valid_home:
 		home = 0
-	# The highlighted shore can belong to the full game. Only the
+	# The highlighted shore may still be locked. Only the
 	# separately saved home lamp determines where the cat can stand.
 	var id := GameData.island_for(level)
 	var zoom := bool(data.get("zoom", true)) and GameData.is_island_unlocked(id)
 	var at := island_canvas.lamp_cell(level if zoom else home)
 	if zoom or valid_home:
 		at = Vector2i(int(data.get("x", at.x)), int(data.get("y", at.y)))
+		at = island_canvas.restore_plank(level if zoom else home, at)
 	island_canvas.set_zoomed(false, true)
 	_last_landing = {"level": home, "zoom": true, "x": at.x, "y": at.y}
 	if zoom:
@@ -335,8 +331,9 @@ func go_back() -> void:
 
 
 func open_after_clear(completed_idx: int, first: bool = false) -> void:
-	if not GameData.is_in_edition(completed_idx):
+	if not GameData.is_valid_level(completed_idx):
 		return
+	completed_idx = GameData.chart_index(completed_idx, GameData.moon_idx == completed_idx)
 	_open_map(completed_idx, true)
 	_set_zoom(true, true)
 	if not first:
@@ -354,18 +351,23 @@ func chart_after_clear(completed_idx: int) -> Dictionary:
 
 
 func _next_voyage(completed_idx: int) -> Dictionary:
-	if not GameData.is_in_edition(completed_idx) or not GameData.is_cleared(completed_idx):
+	if not GameData.is_valid_stop(completed_idx) or not GameData.is_cleared(completed_idx):
 		return {}
 	var origin := GameData.island_for(completed_idx)
 	# A fork can be left unfinished when the player reaches the far lamp.
 	# Both leaving there and later collecting the last light are milestones.
+	if origin >= GameData.islands.size() and GameData.island_cleared_count(origin) != GameData.PER_ISLAND:
+		return {}
 	if completed_idx % GameData.PER_ISLAND != GameData.PER_ISLAND - 1 \
 			and GameData.island_cleared_count(origin) != GameData.PER_ISLAND:
 		return {}
 	# Use chart order, not save IDs. The second island is internally 2.
-	for chapter in range(GameData.island_number(origin), GameData.CHAPTERS.size()):
-		var port: int = GameData.CHAPTERS[chapter]
-		if not GameData.is_in_edition(port * GameData.PER_ISLAND) or not GameData.is_island_unlocked(port):
+	var end := GameData.CHAPTERS.size()
+	if origin >= GameData.islands.size() - 1:
+		end = mini(GameData.CHART_ORDER.size(), GameData.island_number(origin) + 1)
+	for chapter in range(GameData.island_number(origin), end):
+		var port: int = GameData.CHART_ORDER[chapter]
+		if not GameData.is_island_unlocked(port):
 			continue
 		var course := island_canvas.course_to(origin, port)
 		if course.is_empty():
@@ -380,6 +382,7 @@ func _next_voyage(completed_idx: int) -> Dictionary:
 func _begin_voyage(level: int, course: Array[int]) -> void:
 	_next_lamp = level
 	_sailing = true
+	_refresh_shortcuts()
 	voyage_started.emit()
 	if GameData.prefs.reduced:
 		_land_voyage()
@@ -421,19 +424,13 @@ func close_picker() -> void:
 
 
 func change_island(delta: int) -> void:
-	var chapter: int = GameData.CHAPTERS.find(island_id)
-	# Shoulder buttons cycle through the included chapters. Directional
-	# navigation still lets players inspect every locked harbour.
-	for step in range(1, GameData.CHAPTERS.size() + 1):
-		var id: int = GameData.CHAPTERS[posmod(chapter + delta * step, GameData.CHAPTERS.size())]
-		if GameData.is_in_edition(id * GameData.PER_ISLAND):
-			jump_to_island(id)
-			return
+	var chapter: int = GameData.CHART_ORDER.find(island_id)
+	jump_to_island(GameData.CHART_ORDER[posmod(chapter + delta, GameData.CHART_ORDER.size())])
 
 
 func jump_to_island(target_id: int) -> void:
 	_skip_flight()
-	var target := clampi(target_id, 0, GameData.islands.size() - 1)
+	var target := clampi(target_id, 0, GameData.CHART_ORDER.size() - 1)
 	if sailing() or target == island_id:
 		return
 	if is_zoomed():
@@ -533,6 +530,7 @@ func _finish_crossing() -> void:
 	btn_back.modulate.a = 1.0
 	_mist(0.0, Vector2.ZERO)
 	_sailing = false
+	_refresh_shortcuts()
 	voyage_finished.emit()
 
 
@@ -548,12 +546,12 @@ func confirm_selected() -> void:
 		return
 	if not visible or sailing():
 		return
-	if selected_level < 0 or selected_level >= GameData.levels.size():
+	if not GameData.is_valid_stop(selected_level):
 		return
 	# Never let a second click/key during the camera move open a puzzle.
 	if island_canvas.zoom_progress != float(is_zoomed()):
 		return
-	if not GameData.is_in_edition(selected_level) or not GameData.is_island_unlocked(island_id):
+	if not GameData.is_island_unlocked(island_id):
 		island_canvas.indicate_lock()
 		return
 	if not is_zoomed():
@@ -583,14 +581,12 @@ func _refresh_shortcuts() -> void:
 
 
 func refresh(sail_dir: int = 0) -> void:
-	_refresh_shortcuts()
 	lbl_island_title.visible = is_zoomed()
 	lbl_island_title.text = GameData.island_name(island_id)
 	island_canvas.set_state(island_id, selected_level, sail_dir)
+	_refresh_shortcuts()
 	if not GameData.is_island_unlocked(island_id):
 		island_canvas.accessibility_name = lbl_island_title.text + "  " + GameData.island_lock_reason(island_id)
-		if GameData.is_public_demo() and not is_zoomed() and not GameData.is_in_edition(island_id * GameData.PER_ISLAND):
-			island_canvas.accessibility_name += "  " + GameData.preview_title(island_id)
 	elif not is_zoomed():
 		island_canvas.accessibility_name = lbl_island_title.text + "  " + GameData.loc("放大", "Zoom in")
 	elif island_canvas.pier_destination() >= 0:

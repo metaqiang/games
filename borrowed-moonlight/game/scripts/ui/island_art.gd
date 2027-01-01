@@ -95,6 +95,8 @@ class Plate:
 			else:
 				b(x, y, 1, 1, light)
 		if size > 0:
+			if not frozen:
+				s._clouds(moon_x, h - 49, size, t, coast)
 			s._moon(moon_x, h - 49, size, t, 0.97)
 		for i in 21:
 			var x := fposmod(i * 137 + t * (0.56 + 0.29 * (i % 4)), w * 2 + 124) - w - 124
@@ -103,6 +105,9 @@ class Plate:
 			b(x, y, a, 2, Color(ICE, 0.083))
 			b(x + 9, y - 2, a * 0.58, 2, Color(ICE, 0.071))
 			b(x - 14, y + 4, a * 0.75, 1, Color(ICE, 0.13))
+		# Lay down the water first so windows can paint their own reflections.
+		for i in range(0, 196, 3):
+			b(-w, h + i, w * 2, 3, NAVY.lerp(coast, 0.53).lerp(INK, smoothstep(-15, 108, i)))
 		for i in range(-ceili(w / 14.0) - 1, ceili(w / 14.0) + 1):
 			var k := posmod(i * i * 31 + i * 47 + 11, 53)
 			var x := i * 14
@@ -112,32 +117,38 @@ class Plate:
 				for j in range(top, h):
 					var r := (j - top) * 0.87
 					b(x - r, j, 2 * r + 1, 1, face)
-					b(x - r, j, 1 + 0.78 * r, 1, face.lerp(ICE, 0.13))
+					var lit := x - r if moon_x < x else x + 0.22 * r
+					b(lit, j, 1 + 0.78 * r, 1, face.lerp(ICE, 0.17))
 					if j < top + 4:
 						b(x - r, j, r + 1, 1, Color(ICE, 0.57))
+				gleam(x, h, 12, Color(INK, 0.53), 1.4)
 			else:
 				b(x, top, 15, h - top, face)
 				b(x + 3, top - 3, 8, 3, face)
+				b(x if x > moon_x else x + 13, top, 2, h - top, Color(ICE, 0.18))
+				b(x + 3, top - 3, 8, 1, Color(ICE, 0.25))
+				b(x, h, 14, (h - top) * 0.64, Color(INK, 0.23))
 				if k % 3 == 0:
 					b(x + 7, top - 12, 1, 10, face)
 					b(x + 7, top - 12, 1, 1, ROSE)
+				var glow := GOLD if k % 2 else ICE
 				for j in range(top + 3, h, 5):
 					for col in 3:
 						if posmod(13 * j + k + col * 6, 7) < 4:
-							b(x + 2 + 4 * col, j, 2, 2, Color(GOLD if k % 2 else ICE, 0.46))
+							var u := x + 2 + 4 * col
+							b(u, j, 2, 2, Color(glow, 0.52))
+							b(u + 2 * sin(t + j), h + (h - j) * 0.57, 4, 1, Color(glow, 0.33))
+				if h - top > 11:
+					gleam(x + 7, h, 8 + (h - top) / 2, Color(glow, 0.52), 0.73)
 		for i in 5:
 			b(-w, h - 10 + i * 2, 2 * w, 2, Color(coast, 0.04 + i * 0.053))
-		for i in range(0, 196, 3):
-			b(-w, h + i, w * 2, 3, NAVY.lerp(coast, 0.53).lerp(INK, smoothstep(-15, 108, i)))
 		for i in 280:
 			var x := posmod(139 * i, 2 * w) - w
 			var j := posmod(i * 47, 126)
 			b(x + 3 * sin(t * 1.1 + i), h + j, 3 + posmod(i * 37, 21), 1,
 				Color(INK if i % 2 else ICE, (0.13 + 0.07 * sin(t + i)) * (1 - j / 126.0)))
-		for i in range(-w, w, 21):
-			gleam(i, h, 18 + posmod(i, 9), Color(ICE if posmod(i, 4) else GOLD, 0.42), 0.52)
 		if size > 0:
-			gleam(moon_x, h, 42, ICE, 2.0)
+			gleam(moon_x, h, 42, ICE, size * 0.093)
 
 	func pier(x: int, y: int, length: int, shade := WOOD) -> void:
 		for i in range(x + 8, x + length, 25):
@@ -171,61 +182,121 @@ class Plate:
 			b(x - a, y + i, a + 1, 1, Color("#62bbda") if i > 0 else MILK)
 		s._star(x + 1, y - 2, 2, MILK)
 
-	# The mouth is the registration point for the crystal in three shots.
-	func cat(x: int, y: int, carry: bool) -> void:
-		var shade := Color("#86b3df")
-		var fur := Color("#e0f5ff")
-		oval(x - 4, y, 21, 3, Color(INK, 0.54))
-		for j in 17:
-			var u := x - 23 + j * 0.68 + 2 * sin(j * 0.28 + t * 1.6)
-			b(u - 1, y - 20 + j, 5, 2, shade)
-			b(u, y - 20 + j, 3, 2, MILK if j < 5 else fur)
-		oval(x - 4, y - 9, 13, 8, shade)
-		oval(x - 4, y - 11, 12, 7, fur)
-		for j in 2:
-			var u := x + j * 12 - 11
-			b(u, y - 7, 6, 7, shade)
-			b(u + 3, y - 6, 4, 5, fur)
-			b(u + 2, y - 2, 6, 2, MILK)
-		for u: int in [x - 4, x + 10]:
-			for j in 8:
-				b(u - floori(j * 0.43), y - 32 + j, 1 + j, 1, MILK)
-				if j > 2:
-					b(u + 1, y - 31 + j, floori(j * 0.57), 1, ROSE)
-		oval(x + 5, y - 19, 12, 8, shade)
-		oval(x + 6, y - 20, 12, 8, MILK)
-		b(x - 6, y - 21, 3, 5, fur)
-		for u: int in [x + 4, x + 13]:
-			var closed := fposmod(t, 4.9) < 0.13
-			b(u, y - 21, 3, 1 if closed else 4, INK)
-			if not closed:
-				b(u + 1, y - 21, 1, 1, MILK)
-				b(u + 1, y - 18, 2, 1, Color("#2a9eac"))
-		b(x + 10, y - 17, 2, 1, PLUM)
-		b(x, y - 17, 3, 1, ROSE)
-		b(x - 5, y - 12, 16, 2, Color("#b74b4f"))
-		b(x - 4, y - 12, 14, 1, ROSE)
-		b(x + 7, y - 10, 3, 3, GOLD)
+	# Keep the same hood opening and ear seams in the cabin close-up and all
+	# nine shores. The cabin looks left at the crystal, the traveller looks right.
+	static func hood(story: Control, x: int, y: int, close_up: bool, blink: bool) -> void:
+		var r := 15 if close_up else 10
+		var dir := -1 if close_up else 1
+		var rim := Color("#fff7dd")
+		var linen := Color("#dce9e6")
+		var sail := Color("#a2c4d4")
+		var seam := Color("#617f9d")
+		var mask := Color("#0c1425")
+		# Small pleats at the ears, edged in moonlight.
+		for side: int in [-1, 1]:
+			for j in range(r - 1):
+				var u := x + (r - 1) * side - (j + 1 if side > 0 else 0)
+				story._bar(u, y - r + j, j + 2, 1, rim)
+				if j > 1:
+					story._bar(u + 1, y - r + j, j, 1, sail if j < 4 else seam)
+		# Sweep the front edge to a peak just above the gaze.
+		for j in range(-r + 1, roundi(0.72 * r)):
+			var span := mini(r, mini(3 + floori((j + r - 1) * 1.65), r + 3 - j))
+			var edge := x + 2 * dir
+			var cut := mini(r - 3, mini(floori((j + r * 0.67) * 1.65), r + 1 - j))
+			story._bar(x - span, y + j, span * 2 + 1, 1, seam if j > 1 else sail)
+			story._bar(x - span + (3 if dir > 0 else 0), y + j, span * 2 - 2, 1, linen)
+			if cut < 0:
+				continue
+			story._bar(edge - cut - 2, y + j, cut * 2 + 5, 1, rim if j < 2 else sail)
+			story._bar(edge - cut, y + j, cut * 2 + 1, 1, mask)
+		var width := 5 if close_up else 3
+		for side: int in [-1, 1]:
+			var eye := x + 2 * dir + side * roundi(r * 0.36) - floori(width * 0.5)
+			story._bar(eye, y + (1 if blink else 0), width, 1 if blink else 2, Color("#ffbd58"))
+			if not blink:
+				story._bar(eye + 1, y, width - 2, 2, Color("#fff0a6"))
+
+
+	# Both paws and the lit cuff meet the crystal at its pickup position.
+	func cat(x: int, y: int, carry: bool, clearance: int = 0) -> void:
+		var sail := Color("#b8cdd2")
+		var wax := Color("#1c495d")
+		var sea := Color("#397584")
+		var red := Color("#dc5e36")
+		var wine := Color("#8a3430")
+		oval(x - 4, y + clearance, 21 - clearance, 3, Color(INK, 0.54 - clearance * 0.03))
+		# A white tail curls out from under the hem.
+		for j in 10:
+			var u := x - 17 + 0.5 * j - 3.5 * sin(j * 0.45) + 1.2 * sin(t * 1.6 + j * 0.22)
+			b(u - 1, y - 12 + j, 4, 2, STEEL)
+			b(u, y - 12 + j, 3, 2, MILK if j < 4 else sail)
+		for u: int in [x - 6, x + 3]:
+			b(u, y - 8, 5, 8, INK)
+			b(u, y - 4, 4, 2, wax)
+			b(u + 1, y - 2, 5, 1, STEEL)
+		# Rain cape, split hem and a double layer over the shoulders.
+		for j in range(-11, 10):
+			var top := y - 18 + floori(absf(j) * 0.45)
+			var hem := y - 3 - posmod(j + 1, 3)
+			b(x + j, top, 1, hem - top, INK)
+			b(x + j, top, 1, hem - top - 1, NAVY if j % 4 == 0 else wax)
+			b(x + j, hem - 2, 1, 1, sea)
+			b(x + j, top, 1, 5, INK)
+			b(x + j, top, 1, 4, sea)
+			b(x + j, top, 1, 2, wax)
+		b(x - 7, y - 11, 4, 5, NAVY)
+		b(x - 7, y - 9, 4, 1, BRASS)
+		b(x - 6, y - 8, 3, 2, sail)
+		# Draw the loose end over the shoulder but behind the knot.
+		for j in 22:
+			var k := roundi(0.13 * j + 1.3 * sin(t * 1.9 + j * 0.31))
+			b(x - j, y - 18 + k, 1, mini(4, 22 - j), wine)
+			b(x - j, y - 18 + k, 1, 1 if j > 19 else 2, BRASS if j == 17 else red)
+		var blink := fposmod(t, 4.9) < 0.13
+		hood(s, x + 2, y - 23, false, blink)
+		b(x - 7, y - 17, 17, 4, wine)
+		b(x - 7, y - 17, 11, 2, red)
+		b(x - 3, y - 15, 11, 1, red)
+		b(x - 1, y - 14, 2, 3, GOLD)
+		b(x, y - 15, 2, 1, MILK)
+		b(x, y - 11, 3, 1, BRASS)
+		b(x + 2, y - 12, 1, 1, GOLD)
+		b(x + 5, y - 10, 4, 3, BRASS)
+		b(x + 6, y - 8, 4, 2, sail)
 		if carry:
+			b(x + 7, y - 12, 8, 1, TEAL)
+			b(x + 6, y - 8, 3, 2, ICE)
+			oval(x + 13, y + clearance, 12, 1, Color(TEAL, 0.43 - clearance * 0.03))
 			quartz(x + 15, y - 10, 6)
 
 	func skipper(x: int, y: int) -> void:
 		b(x - 10, y - 35, 22, 35, INK)
 		b(x - 9, y - 36, 18, 26, WOOD)
 		b(x + 6, y - 33, 5, 23, STEEL)
+		b(x - 8, y - 25, 2, 21, PLUM)
+		b(x + 3, y - 25, 2, 23, NAVY)
+		for i in 3:
+			b(x, y - 22 + i * 6, 1, 2, GOLD)
 		b(x - 9, y - 47, 17, 14, INK)
 		b(x + 1, y - 44, 10, 12, BRASS)
 		b(x + 6, y - 45, 6, 9, GOLD)
 		b(x + 9, y - 42, 2, 2, INK)
 		b(x + 1, y - 35, 12, 3, ICE)
+		b(x + 5, y - 32, 5, 2, STEEL)
+		b(x - 4, y - 41, 4, 5, PLUM)
 		b(x - 8, y - 31, 21, 4, ROSE)
 		b(x - 16, y - 48, 33, 3, BRASS)
 		b(x - 10, y - 54, 19, 7, BRASS)
 		b(x - 8, y - 55, 16, 2, GOLD)
+		b(x - 10, y - 51, 19, 3, PLUM)
+		b(x - 9, y - 51, 15, 1, ROSE)
 		b(x - 15, y - 48, 32, 1, GOLD)
 		line(x + 8, y - 25, x + 17, y - 17, STEEL, 5)
 		b(x + 18, y - 18, 5, 5, GOLD)
 		b(x - 4, y - 11, 4, 11, WOOD)
+		b(x + 6, y - 3, 9, 3, INK)
+		b(x - 8, y - 3, 8, 3, INK)
 
 	func tideport() -> void:
 		sky(-17, Color("#4fafd0"), -53, 19)
@@ -236,14 +307,26 @@ class Plate:
 		# The little ferry has pulled alongside. Two wet prints end at the bow.
 		var lift := roundi(sin(t * 1.32))
 		var deck := 24 + lift
+		var leap := smoothstep(0.24, 1.0, p)
+		var cx := roundi(lerpf(-20, 46, leap))
+		# Leave the moving deck and plant the paws on the stationary pier.
+		var ground := roundi(lerpf(deck - 7, 23, smoothstep(0.38, 0.62, leap)))
+		var cy := roundi(lerpf(deck - 7, 23, leap) - 10 * sin(PI * leap))
+		var shine := smoothstep(0.18, 0.94, leap)
 		b(-w, deck - 55, w - 115, 56, NAVY)
 		b(-w, deck - 56, w - 108, 4, STEEL)
 		b(-w, deck - 56, w - 108, 1, ICE)
+		b(-121, deck - 52, 5, 44, WOOD)
+		b(-118, deck - 52, 1, 44, STEEL)
+		b(-w, deck - 19, w - 116, 2, STEEL)
 		for i in range(-w, -130, 24):
 			b(i, deck - 48, 18, 22, INK)
 			b(i + 2, deck - 46, 14, 17, GOLD)
 			b(i + 2, deck - 45, 14, 8, MILK)
 			b(i + 7, deck - 46, 2, 19, BRASS)
+			b(i + 2, deck - 38, 14, 1, BRASS)
+			b(i, deck - 26, 18, 1, BRASS)
+			gleam(i + 8, deck + 18, 14, GOLD, 0.91)
 		halo(-146, deck - 36, 43, GOLD)
 		skipper(-92, deck - 6)
 		for i in 18:
@@ -251,6 +334,16 @@ class Plate:
 			b(-w, deck + i, w + tip, 1, INK)
 			b(-w, deck + i, w + tip - 3, 1, WOOD if i < 12 else NAVY)
 		b(-w, deck - 8, w + 17, 9, Color("#39668a"))
+		for i in range(-w, -130, 24):
+			for j in 8:
+				b(i + 2 + j * 0.45, deck - 8 + j, 14 + j * 0.42, 1, Color(GOLD, 0.41 - 0.04 * j))
+		for i in range(-w, -12, 20):
+			b(i, deck + 4, 2, 2, NAVY)
+			b(i, deck + 4, 2, 1, STEEL)
+		for i in range(-w + 7, 0, 24):
+			b(i + sin(t * 1.7 + i) * 3, deck + 19, 14, 1, Color(TEAL, 0.26))
+		oval(-91, deck - 6, 18, 2, Color(INK, 0.61))
+		b(-w, deck - 8, w + 17, 1, Color(ICE, 0.31))
 		b(-w, deck, w + 17, 2, GOLD)
 		b(-w, deck + 9, w + 7, 2, TEAL)
 		for i in 2:
@@ -261,6 +354,11 @@ class Plate:
 				b(x + 2 + j % 2, y - 2 + j * 2, 2, 1, MILK)
 			halo(x, y, 9, TEAL)
 		pier(12, 23, w - 12)
+		if shine > 0:
+			# The approaching crystal glides across the wet edge of the pier.
+			b(cx + 1, 23, 30, 1, Color(MILK, shine))
+			b(cx + 6, 24, 19, 2, Color(TEAL, shine * 0.42))
+			b(cx + 11, 26, 7, 2, Color(TEAL, shine * 0.25))
 		# A tide salamander watches the dark lamp from the gap between
 		# the piles. The same mint-coloured resident returns at nine lights.
 		var head := 82 - roundi(4 * p)
@@ -286,8 +384,16 @@ class Plate:
 			b(82 - 2 * j, 11 + 4 * j, 19 + 4 * j, 4, NAVY)
 			b(82 - 2 * j, 11 + 4 * j, 19 + 4 * j, 1, BRASS)
 		b(76, -64, 30, 32, INK)
-		b(79, -59, 24, 22, NAVY.lerp(Color("#276779"), p))
-		b(79, -59, 3, 22, STEEL.lerp(TEAL, p))
+		b(79, -59, 24, 22, NAVY.lerp(Color("#276779"), shine))
+		b(79, -59, 3, 22, STEEL.lerp(TEAL, shine))
+		for j in 14:
+			var u := 94 - j * 0.66
+			b(u, -59 + j, 4, 1, Color(ICE, 0.22))
+			b(u + 6, -59 + j, 1, 1, Color(ICE, 0.32))
+		if shine > 0:
+			var reflection := roundi(80 + leap * 6)
+			halo(reflection, -43, 13, Color(TEAL, shine * 0.86))
+			s._star(reflection, -43, 2, Color(TEAL, shine))
 		b(89, -59, 3, 22, INK)
 		b(84, -42, 14, 4, INK)
 		for i in 10:
@@ -296,15 +402,15 @@ class Plate:
 		b(89, -81, 5, 2, GOLD)
 		b(73, -63, 36, 2, GOLD)
 		b(73, -35, 36, 2, BRASS)
-		var cx := roundi(lerpf(-20, 46, smoothstep(0.24, 1.0, p)))
-		var cy := 17 + lift + roundi(6 * p - sin(PI * p) * 6)
-		cat(cx, cy, p > 0.19)
+		cat(cx, cy, p > 0.19, ground - cy)
 		if p <= 0.19:
-			quartz(-4, cy - 4 - roundi(6 * p / 0.19), 6)
-		gleam(cx + 13, 38, 11, TEAL)
+			quartz(cx + 15, cy - 4 - roundi(6 * p / 0.19), 6)
+		gleam(cx + 15, 38, 11, TEAL)
 		for j in 66:
 			var y := fposmod(j * 41 + t * (17 + j % 19), 142) - 112
-			b(posmod(113 * j, 2 * w) - w, y, 1, 3, Color(ICE, 0.26))
+			var x := posmod(113 * j, 2 * w) - w
+			if x > -108 or y < deck - 57:
+				b(x, y, 1, 3, Color(ICE, 0.26))
 
 	func brass_court() -> void:
 		sky(-6, Color("#c88371"), 106, 21)
@@ -665,7 +771,8 @@ class Plate:
 		b(-88, base - 7, 48, 1, GOLD)
 		for j in 2:
 			b(-83 + 32 * j, base - 2, 4, 5, INK)
-		cat(-36 - roundi(24 * p), base - roundi(7 * p + sin(PI * p) * 8), false)
+		var hop := roundi(sin(PI * p) * 8)
+		cat(-36 - roundi(24 * p), base - roundi(7 * p) - hop, false, hop)
 		for i in 14:
 			b(-159 + i, base + i, 150 - 2 * i, 1, INK)
 			b(-153 + i, base + i, 138 - 2 * i, 1, WOOD if i < 8 else NAVY)

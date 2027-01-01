@@ -11,6 +11,8 @@ extends Node3D
 
 const TIME_WAVE := preload("res://shaders/rewind.gdshader")
 var _wave := ShaderMaterial.new()
+var _lens := ShaderMaterial.new()
+var _rest_filter: ShaderMaterial
 var _wave_phase := 1.0
 var _wave_carry := 0.0
 var _rewinding := false
@@ -38,12 +40,15 @@ var _walk_pad := -1
 var _walk_dir := Vector2i.ZERO
 var _walk_delay := 0.0
 var _before_restart: Dictionary = {}
+var _fork_delay := 0.0
+var _offered_fork := -1
 var _save_warning := Label.new()
-var _future_prompt: Label
+
 const Story := preload("res://scripts/ui/keeper_story.gd")
 var story: Story
 var _returning_boat := false
 var _new_lantern := false
+var _can_map_undo := false
 
 var level_idx: int = 0
 var state: Dictionary = {}
@@ -77,6 +82,10 @@ var _stick_needs_center: bool = false
 var _undo_hold_timer: float = 0.0
 var _undo_holding: bool = false
 var _active_layer_visual: int = 0
+var launch_assets: Dictionary[String, Resource] = {}
+var _district_queue: Array[int] = []
+var _preparing := false
+var _built_level := -1
 
 
 func _ready() -> void:
@@ -90,12 +99,55 @@ func _ready() -> void:
 			var name_pad: String = "PlayStation" if style == "ps" else ("Switch" if style == "nintendo" else "Xbox / PC")
 			hud.show_notice(GameData.loc("已连接 %s 手柄", "%s connected") % name_pad, 1.8)
 	)
+	if not launch_assets.is_empty():
+		_preparing = true
+		_district_queue.assign(range(GameData.levels.size()))
+		for idx: String in GameData.moonrise:
+			_district_queue.append(int(idx) + GameData.levels.size())
+		# Draw through the actual MSAA viewport beneath the opaque studio
+		# layer. Never enter a puzzle or touch a save during this pass.
+		pixel_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		return
+	finish_startup()
+
+
+func prepare_next_district() -> bool:
+	if _district_queue.is_empty():
+		return true
+	var tile: int = _district_queue.pop_back()
+	var idx := tile % GameData.levels.size()
+	var island := GameData.board_style(idx, tile != idx)
+	var initial := PuzzleEngine.initial(GameData.get_level(idx) if tile == idx else GameData.moonrise[str(idx)])
+	var room: Dictionary = initial.worlds[0]
+	var inner: Dictionary = initial.worlds[1] if initial.worlds.size() > 1 else {}
+	lagoon.bake_district(room, island, tile, inner)
+	transition.prepare_shore(island)
+	if tile != idx:
+		return false
+	# One sample of each material family including the courtyard, ice,
+	# portal, reflection, echo, ferry and blast. Last frame is Tideport.
+	if idx in [0, 5, 7, 18, 37, 40, 48, 55, 68, 75] and DisplayServer.get_name() != "headless":
+		lagoon.configure(room, island, idx, inner)
+		_build_layout(initial, idx, island)
+		board_outer.position = -CameraRig.deck_center(room)
+		biome_env.set_court(room)
+		camera_rig.set_room(room, false)
+		camera_rig.snap_to_board(0.0)
+		pixel_container.material = _wave if idx == 5 else _rest_filter
+		pixel_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return false
+
+
+func finish_startup() -> void:
+	if _preparing:
+		_preparing = false
+		pixel_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_resume_journey()
 	if GameData.demo_imported and not GameData.save_failed:
 		var notice := _save_warning.duplicate() as Label
 		_save_warning.get_parent().add_child(notice)
 		notice.name = "ImportNotice"
-		notice.text = GameData.demo_copy("imported")
+		notice.text = GameData.demo_import_notice()
 		notice.add_theme_color_override("font_color", UITheme.MINT)
 		notice.show()
 		var fade := notice.create_tween()
@@ -113,6 +165,10 @@ func _report_save_failure() -> void:
 
 
 func _sync_sampling() -> void:
+	_size_board(BiomeEnvironment.limited_gpu())
+
+
+func _size_board(limited: bool) -> void:
 	# Keep UI and pixel scenery independent from the GPU budget of the board.
 	var logical := get_viewport().get_visible_rect().size
 	if logical.x < 1.0 or logical.y < 1.0:
@@ -121,12 +177,24 @@ func _sync_sampling() -> void:
 	var native := Vector2(get_window().size)
 	var density := minf(native.x / logical.x, native.y / logical.y)
 	var budget := 3840.0 * 2160.0 if high else 1280.0 * 720.0
+	if limited:
+		budget = minf(budget, 1920.0 * 1080.0)
+	elif high:
+		# Downsample fine geometry on smaller displays. Never sacrifice
+		# native pixels at higher densities to fit the supersampling cap.
+		density = maxf(density, minf(density * 1.5, sqrt(3686400.0 / (logical.x * logical.y))))
 	density = minf(density, sqrt(budget / (logical.x * logical.y)))
 	var pixels := (logical * density).round().max(Vector2(2, 2))
 	# At UHD native detail takes priority over extra multisampling.
-	pixel_viewport.msaa_3d = Viewport.MSAA_4X if high and pixels.x * pixels.y <= 4200000 else Viewport.MSAA_2X
+	pixel_viewport.msaa_3d = Viewport.MSAA_4X if high and not limited and pixels.x * pixels.y <= 4200000 else Viewport.MSAA_2X
 	pixel_container.size = pixels
 	pixel_container.scale = logical / pixels
+	# Reuse the 3D viewport's final blit. Never filter text or copy
+	# the whole screen, and keep the economical route a direct blit.
+	_rest_filter = _lens if high and not limited else null
+	_wave.set_shader_parameter("edge_focus", _rest_filter != null)
+	if pixel_container.material != _wave:
+		pixel_container.material = _rest_filter
 
 
 func _build_scene_tree() -> void:
@@ -140,6 +208,9 @@ func _build_scene_tree() -> void:
 	cavern.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_wave.shader = TIME_WAVE
+	_lens.shader = TIME_WAVE
+	_lens.set_shader_parameter("edge_focus", true)
+	_lens.set_shader_parameter("strength", 0.0)
 	pixel_container = SubViewportContainer.new()
 	pixel_container.name = "PixelViewportContainer"
 	pixel_container.stretch = true
@@ -228,7 +299,12 @@ func _build_scene_tree() -> void:
 
 	picker = LevelPickerUI.new()
 	picker.name = "LevelPickerUI"
-	picker.level_selected.connect(_request_level)
+	picker.level_selected.connect(func(stop: int) -> void:
+		if GameData.is_valid_level(stop):
+			_request_level(stop)
+		elif GameData.is_valid_stop(stop):
+			_request_level(GameData.voyage_ids[stop - GameData.levels.size()], true)
+	)
 	picker.closed.connect(_close_chart)
 	picker.location_changed.connect(_remember_chart)
 	# A direction held while choosing a harbour must not walk past its lamp.
@@ -236,31 +312,12 @@ func _build_scene_tree() -> void:
 	picker.voyage_started.connect(_release_held_inputs)
 	picker.voyage_finished.connect(_release_held_inputs)
 	picker.island_previewed.connect(func(isl_id: int) -> void:
+		isl_id = GameData.style_for(isl_id)
 		biome_env.apply_island(isl_id)
 		cavern.apply_island(isl_id, isl_id * GameData.PER_ISLAND)
-		if GameData.is_in_edition(isl_id * GameData.PER_ISLAND):
-			AudioManager.set_island_bgm(isl_id)
+		AudioManager.set_island_bgm(isl_id)
 	)
 	canvas.add_child(picker)
-	if GameData.is_public_demo():
-		_future_prompt = Label.new()
-		_future_prompt.name = "FuturePrompt"
-		picker.add_child(_future_prompt)
-		_future_prompt.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-		_future_prompt.offset_top = 22
-		_future_prompt.offset_bottom = 54
-		_future_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_future_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_future_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_future_prompt.add_theme_font_size_override("font_size", 20)
-		_future_prompt.add_theme_color_override("font_color", UITheme.MINT)
-		_future_prompt.add_theme_color_override("font_outline_color", Color("#05122c"))
-		_future_prompt.add_theme_constant_override("outline_size", 5)
-		picker.visibility_changed.connect(_refresh_future)
-		picker.voyage_started.connect(_refresh_future)
-		picker.voyage_finished.connect(_refresh_future)
-		GameData.language_changed.connect(func(_lang: String) -> void: _refresh_future())
-		InputGlyphs.device_changed.connect(func(_gp: bool, _style: String) -> void: _refresh_future())
 
 	modals = ModalManager.new()
 	modals.name = "ModalManager"
@@ -275,6 +332,7 @@ func _build_scene_tree() -> void:
 	story = Story.new()
 	story.name = "KeeperStory"
 	canvas.add_child(story)
+	transition.paint_shore = story.paint_shore
 	story.quay_covered.connect(title_screen.dismiss)
 	story.finished.connect(_story_finished)
 	_save_warning.name = "SaveWarning"
@@ -313,6 +371,7 @@ func _story_finished(ending: bool) -> void:
 		return
 	if ending:
 		if is_win:
+			_can_map_undo = true
 			picker.open_after_clear(level_idx, _new_lantern)
 			_remember_chart()
 		else:
@@ -323,7 +382,7 @@ func _story_finished(ending: bool) -> void:
 
 
 func _restore_board_view() -> void:
-	var island := GameData.island_for(level_idx)
+	var island := GameData.board_style(level_idx, level_idx == GameData.moon_idx)
 	biome_env.apply_island(island)
 	cavern.apply_island(island, level_idx)
 	AudioManager.set_island_bgm(island)
@@ -331,65 +390,43 @@ func _restore_board_view() -> void:
 	hud.visible = true
 
 
-func _request_level(idx: int) -> void:
-	if not GameData.is_level_unlocked(idx) or transition.visible or story.visible:
+func _request_level(idx: int, far: bool = false) -> void:
+	if not GameData.can_play(idx, far) or transition.visible or story.visible:
 		return
 	if _begin_landfall():
 		return
-	if picker.visible and idx == level_idx and _can_resume():
-		_close_chart()
-		return
 	_release_held_inputs()
 	camera_rig.reset_peek()
-	transition.introduce(idx)
-
-
-func _refresh_future() -> void:
-	_future_prompt.visible = picker.visible and not picker.sailing() and GameData.bonus_available()
-	if _future_prompt.visible:
-		var key := InputGlyphs.glyph("hint") if InputGlyphs.using_gamepad else "T"
-		_future_prompt.text = "%s   ·   %s    %d / 3" % [key, GameData.demo_copy("future"), GameData.bonus_count()]
-
-
-func _return_from_bonus() -> void:
-	# Reopen the exact chart and suspended campaign puzzle from before the detour.
-	_resume_journey()
-	if picker.visible:
-		_open_menu("future")
+	transition.introduce(idx, far)
 
 
 func _advance_transition(delta: float) -> void:
 	match transition.advance(delta):
 		StageTransition.Event.LOAD_BOARD:
-			_load_level(transition.index, false, GameData.change_board(transition.index))
+			_load_level(transition.index, false, GameData.change_board(transition.index, transition.far_side))
 			camera_rig.menu_open = false
 		StageTransition.Event.OPEN_MAP:
 			camera_rig.celebrating = false
 			hud.visible = false
 			hud.modulate.a = 1.0
 			camera_rig.menu_open = true
-			if GameData.is_bonus(level_idx):
-				_return_from_bonus()
-			elif _returning_boat:
+			if _returning_boat:
 				_returning_boat = false
 				transition.cancel()
 				story.begin(true)
 			else:
+				_can_map_undo = true
 				picker.open_after_clear(level_idx, _new_lantern)
 				_remember_chart()
 		StageTransition.Event.FINISHED:
 			_release_held_inputs()
-			if GameData.is_public_demo() and picker.visible and is_win and _new_lantern and not GameData.developer_mode:
-				# The last stop is reachable before every optional lamp. Pitch only once.
-				if GameData.level_number(level_idx) == GameData.edition_level_count():
-					_open_menu("demo_end")
 	if transition.phase == StageTransition.Phase.CLEAR and not transition.changed:
 		hud.modulate.a = 1.0 - smoothstep(0.0, 0.19, transition.elapsed)
 		lagoon.light_beacons(1.0 if GameData.prefs.reduced else clampf(transition.elapsed / 0.78, 0.0, 1.0))
 
 
 func _can_resume() -> bool:
-	return not is_win and GameData.prefs.session.get("level", -1) == level_idx and GameData.is_level_unlocked(level_idx)
+	return not is_win and GameData.prefs.session.get("level", -1) == level_idx and GameData.can_play(level_idx, level_idx == GameData.moon_idx)
 
 
 func _close_chart() -> void:
@@ -440,12 +477,14 @@ func _begin_landfall() -> bool:
 
 
 func _open_chart(idx: int, zoom: bool, position: Dictionary = {}) -> void:
+	_can_map_undo = false
 	_release_held_inputs()
 	hud.visible = false
 	camera_rig.reset_peek()
 	camera_rig.menu_open = true
 	_opening_chart = true
-	picker.open_for_level(idx, zoom, not _can_resume())
+	var stop := GameData.chart_index(idx, position.is_empty() and idx == GameData.moon_idx)
+	picker.open_for_level(stop, zoom, not _can_resume())
 	if not position.is_empty():
 		picker.restore_position(position)
 	_opening_chart = false
@@ -455,6 +494,7 @@ func _open_chart(idx: int, zoom: bool, position: Dictionary = {}) -> void:
 
 func _resume_journey() -> void:
 	_before_restart = {}
+	_can_map_undo = false
 	_landfall = -1
 	_story_input_delay = 0.0
 	story.hide()
@@ -477,6 +517,7 @@ func _resume_journey() -> void:
 	picker.close_picker()
 	title_screen.dismiss()
 	modals.close_modal()
+	GameData.restore_side()
 	level_idx = GameData.resume_level()
 	var spot := GameData.saved_chart(GameData.prefs)
 	if GameData.ending_pending():
@@ -492,7 +533,7 @@ func _resume_journey() -> void:
 			title_screen.present()
 	else:
 		var saved := clampi(int(GameData.prefs.level), 0, GameData.levels.size() - 1)
-		if not GameData.is_level_unlocked(saved):
+		if not GameData.can_play(saved, saved == GameData.moon_idx):
 			_open_chart(saved, GameData.is_island_unlocked(GameData.island_for(saved)))
 			picker.island_canvas.indicate_lock()
 		elif not GameData.prefs.session.has("level") and GameData.is_cleared(saved):
@@ -506,7 +547,7 @@ func _quay_action(action: String) -> void:
 		return
 	_release_held_inputs()
 	# Hold the final pose behind the illustrated sea until it covers the bridge.
-	story.begin_from_quay(title_screen.bow_light_uv())
+	story.begin_from_quay(title_screen.bow_light_uv(), title_screen.harbour_time(), title_screen.moon_uv())
 
 
 func _pause_changed() -> void:
@@ -522,7 +563,57 @@ func _open_menu(page: String) -> void:
 	_release_held_inputs()
 	modals.context = "quay" if title_screen.active else ("map" if picker.visible else "level")
 	modals.can_resume = picker.visible and _can_resume()
+	if page == "clue":
+		modals.rescue_steps = _rescue_steps()
+		if modals.rescue_steps > 0:
+			_fork_delay = 0.0
+			_offered_fork = history.size() - modals.rescue_steps
 	modals.open_modal(page, picker.selected_level if picker.visible else level_idx)
+
+
+func _rescue_steps() -> int:
+	if is_win or _demo_active or modals.context != "level" or history.is_empty():
+		return 0
+	return GameData.rescue_distance(level_idx, history)
+
+
+# Only the height lesson gently surfaces the existing manual rewind. A
+# short or absent shadow alone is never evidence that the path is lost.
+func _arm_fork_notice() -> void:
+	_fork_delay = 0.0
+	if history.size() <= _offered_fork:
+		_offered_fork = -1
+	if board_outer.teach_reach and not history.is_empty() and _offered_fork < 0 and not _demo_active:
+		_fork_delay = 4.0
+
+
+func _check_fork_notice(delta: float) -> void:
+	if hud.lbl_notice.visible or _undo_holding:
+		return
+	_fork_delay = maxf(0.0, _fork_delay - delta)
+	if _fork_delay > 0.0:
+		return
+	var distance := GameData.rescue_distance(level_idx, history)
+	if distance <= 0:
+		return
+	_offered_fork = history.size() - distance
+	var menu := GameData.loc("暂停", "Pause") if InputGlyphs.using_touch else InputGlyphs.glyph("menu")
+	var clue := GameData.loc("本关线索", "Puzzle clue")
+	var rescue := GameData.loc("回到分岔处（撤销 %d 步）", "Rewind to the fork  ·  -%d") % distance
+	hud.show_notice("  →  ".join([menu, clue, rescue]), 6.0)
+
+
+func _rewind_to_fork() -> void:
+	if modals.current_modal != "clue" or modals.rescue_steps <= 0 or modals.rescue_steps != _rescue_steps():
+		return
+	var keep := history.size() - modals.rescue_steps
+	var prior := history[keep].duplicate()
+	prior.erase("_command")
+	# Also safe during a pending move. The scene rebuild cancels the queued
+	# effects and saves just the prefix, without replaying intermediate wins.
+	_load_level(level_idx, false, {"state": prior, "turn": prior.view, "history": history.slice(0, keep)})
+	_start_wave(true)
+	AudioManager.play_sfx("rewind")
 
 
 func _choose_slot(slot: int, fresh: bool) -> void:
@@ -557,16 +648,32 @@ func _enter_game() -> void:
 # Direct loads are for retries and restoring a saved position. Entering a
 # puzzle from the map or a new game goes through _request_level first.
 func start_level(idx: int, continuing: bool = false) -> void:
-	if not GameData.is_level_unlocked(idx):
+	if not GameData.can_play(idx, idx == GameData.moon_idx):
 		return
 	transition.cancel()
 	_load_level(idx, continuing)
 
 
+func _build_layout(initial: Dictionary, idx: int, island: int) -> void:
+	# Rewinds, retries and slot changes on the same board only need a fresh
+	# pose. Always start from the uncollapsed terrain, even after a blast.
+	if idx != _built_level:
+		board_outer.rebuild_for_level(initial, island)
+		board_inner.rebuild_for_level(initial, island)
+		hud.setup_pip_level(initial, island)
+		_built_level = idx
+	elif initial.worlds.size() > 1:
+		board_inner.sync_state(initial, {}, 1.0, false)
+		hud.pip_board.sync_state(initial, {}, 1.0, false)
+	board_outer.visible = true
+	board_inner.visible = false
+
+
 func _load_level(idx: int, continuing: bool, restored: Dictionary = {}) -> void:
-	if not GameData.is_in_edition(idx) and not (GameData.is_bonus(idx) and GameData.bonus_available()):
+	if not GameData.is_valid_level(idx):
 		return
 	_before_restart = {}
+	_can_map_undo = false
 	_landfall = -1
 	_story_input_delay = 0.0
 	_end_wave()
@@ -583,13 +690,12 @@ func _load_level(idx: int, continuing: bool, restored: Dictionary = {}) -> void:
 	hud.visible = true
 	hud.clear_notice()
 
-	var lv: Dictionary = GameData.get_level(level_idx)
+	var lv: Dictionary = GameData.play_board(level_idx)
+	var far := GameData.moon_idx == idx
+	var tile := idx + GameData.levels.size() if far else idx
 	if continuing:
 		restored = GameData.restore_session(level_idx)
-	# A replaced puzzle can be approached through the chart before its
-	# old checkpoint has been opened. Explain why that log was discarded.
-	var expired: bool = restored.is_empty() and (GameData.has_parked_game(idx)
-			or (continuing and GameData.prefs.session.has("level")))
+	var expired: bool = restored.is_empty() and continuing and GameData.prefs.session.has("level")
 	# Build geometry from the untouched island. Otherwise a collapsed tile has
 	# no raised plinth or blast emitter left when the player undoes after load.
 	var initial: Dictionary = PuzzleEngine.initial(lv)
@@ -604,19 +710,18 @@ func _load_level(idx: int, continuing: bool, restored: Dictionary = {}) -> void:
 	is_win = false
 	_active_layer_visual = 0
 
-	var island_id: int = GameData.island_for(level_idx)
+	var island_id: int = GameData.board_style(level_idx, far)
 	biome_env.apply_island(island_id)
 	cavern.apply_island(island_id, level_idx)
-	AudioManager.set_island_bgm(2 if GameData.is_bonus(idx) else island_id)
+	AudioManager.set_island_bgm(island_id)
 
-	lagoon.configure(initial["worlds"][0], island_id, level_idx,
+	lagoon.configure(initial["worlds"][0], island_id, tile,
 			initial["worlds"][1] if initial["worlds"].size() > 1 else {})
 	board_outer.teach_shadow = lv.get("teach", false) and lv.get("teach_shadow", false)
-	board_outer.rebuild_for_level(initial, island_id)
-	board_inner.rebuild_for_level(initial, island_id)
-	board_outer.visible = true
-	board_inner.visible = false
-	hud.setup_pip_level(initial, island_id)
+	board_outer.teach_reach = lv.get("teach_reach", false)
+	_offered_fork = -1
+	_arm_fork_notice()
+	_build_layout(initial, tile, island_id)
 
 	var m0: Dictionary = initial["worlds"][0]
 	board_outer.position = -CameraRig.deck_center(m0)
@@ -663,6 +768,8 @@ func _active_board() -> BoardRenderer3D:
 
 
 func _sync_boards(render_state: Dictionary, anim_info: Dictionary = {}, anim_t: float = 1.0) -> void:
+	if anim_info.is_empty() or anim_info.get("type") == "pulse":
+		lagoon.show_fires(PuzzleEngine.remaining(render_state))
 	lagoon.show_imprint(not render_state.worlds[0].trace.is_empty())
 	# One animation clock drives the turntable, cast beams and restored
 	# flames. The camera must not finish a tick behind the pieces on undo.
@@ -758,6 +865,7 @@ func execute_world_key(world_key: String, fast_walk: bool = false) -> void:
 	var checkpoint := before.duplicate()
 	checkpoint["_command"] = world_key
 	history.append(checkpoint)
+	_arm_fork_notice()
 	_busy = true
 	hud.clear_notice()
 
@@ -848,6 +956,7 @@ func execute_world_key(world_key: String, fast_walk: bool = false) -> void:
 			var contact_time := 0.0
 			var shared_stone := false
 			var show_landing: bool = false
+			var first_pour := false
 			for wv: Dictionary in fr["waves"]:
 				if wv.get("shadow", false):
 					var travel := 0.56 if wv.get("via") != null else 0.42
@@ -863,13 +972,16 @@ func execute_world_key(world_key: String, fast_walk: bool = false) -> void:
 					contact_time = maxf(contact_time, travel)
 				elif wv.get("mirror", false):
 					contact_time = maxf(contact_time, 0.36)
+				elif not reduced and ShadowFlow.is_neighbor(wv, temp_st.worlds[fr.layer]):
+					first_pour = level_idx == 0 and not GameData.is_cleared(0)
+					contact_time = maxf(contact_time, 0.36 if first_pour else 0.21)
 			if contact_time > 0.0:
 				_phases.append({
 					"type": "link",
 					"dur": ((0.40 if shared_stone else 0.05) if reduced else contact_time / speed),
 					"state": temp_st,
 					"before": arrived,
-					"op": {"type": "link", "frame": fr, "exterior": exterior, "show_landing": show_landing},
+					"op": {"type": "link", "frame": fr, "exterior": exterior, "show_landing": show_landing, "first_pour": first_pour},
 					"sfx": ""
 				})
 			var after_st: Dictionary = PuzzleEngine.copy_state(temp_st)
@@ -882,7 +994,7 @@ func execute_world_key(world_key: String, fast_walk: bool = false) -> void:
 			wave_n += 1
 			_phases.append({
 				"type": "pulse",
-				"dur": (0.06 if reduced else maxf(0.15, 0.24 - float(wave_n) * 0.012) / speed),
+				"dur": (0.06 if reduced else (0.39 if first_pour else maxf(0.18, 0.29 - float(wave_n) * 0.016)) / speed),
 				"state": temp_st,
 				"after": after_st,
 				"before": arrived,
@@ -922,6 +1034,8 @@ func _release_cascade() -> bool:
 		return false
 	# Buffer the next move through the first projection lessons. Otherwise a
 	# held direction can skip the entire explanation before its first frame.
+	if _cur_phase.op.get("first_pour", false):
+		return false
 	if _cur_phase.op.get("show_landing", false):
 		if _phase_elapsed < float(_cur_phase.dur) * LANDING_HOLD:
 			return false
@@ -947,7 +1061,7 @@ func _release_cascade() -> bool:
 # Called only for forward commands that reach their settled state. Undo has
 # its own synchronous save, even while its reverse animation is playing.
 func _persist_action(phase: Dictionary) -> void:
-	if _demo_active or GameData.is_bonus(level_idx) or not phase.has("action"):
+	if _demo_active or not phase.has("action"):
 		return
 	GameData.observe_action(phase["action"])
 	if PuzzleEngine.remaining(phase["commit"]) > 0:
@@ -1019,14 +1133,7 @@ func _on_level_won() -> void:
 	if _demo_active:
 		_demo_timer = 1.25
 		return
-	if GameData.is_bonus(level_idx):
-		_new_lantern = false
-		_release_held_inputs()
-		camera_rig.celebrating = true
-		GameData.finish_bonus(level_idx)
-		transition.celebrate(level_idx, false)
-		return
-	_new_lantern = not GameData.is_cleared(level_idx)
+	_new_lantern = not GameData.is_cleared(GameData.chart_index(level_idx, level_idx == GameData.moon_idx))
 	var win_rec: Dictionary = GameData.record_win(level_idx, int(state["steps"]))
 	_release_held_inputs()
 	camera_rig.celebrating = true
@@ -1074,7 +1181,7 @@ func _tick_wave(delta: float) -> void:
 func _end_wave() -> void:
 	_wave_phase = 1.0
 	if pixel_container.material == _wave:
-		pixel_container.material = null
+		pixel_container.material = _rest_filter
 
 
 func _restart_level() -> void:
@@ -1090,7 +1197,7 @@ func _restart_level() -> void:
 	# move, including a push still animating when the player pressed R.
 	var checkpoint := _before_restart
 	if replaying and not is_win:
-		checkpoint = GameData.Store.checkpoint(level_idx, GameData.get_level(level_idx), history)
+		checkpoint = GameData.Store.checkpoint(level_idx, GameData.play_board(level_idx), history)
 	transition.cancel()
 	_load_level(level_idx, false)
 	_before_restart = checkpoint
@@ -1106,7 +1213,7 @@ func undo_move() -> void:
 		return
 	_stop_walk_repeat()
 	if history.is_empty() and not _before_restart.is_empty():
-		var previous := GameData.Store.restore(level_idx, GameData.get_level(level_idx), _before_restart)
+		var previous := GameData.Store.restore(level_idx, GameData.play_board(level_idx), _before_restart)
 		if not previous.is_empty():
 			_load_level(level_idx, false, previous)
 			_start_wave(true)
@@ -1126,6 +1233,7 @@ func undo_move() -> void:
 	if crossing:
 		fraction = clampf(_phase_elapsed / float(_cur_phase.dur), 0.0, 1.0)
 	if is_win:
+		_can_map_undo = false
 		camera_rig.celebrating = false
 		lagoon.light_beacons(0.0)
 		transition.cancel()
@@ -1138,6 +1246,7 @@ func undo_move() -> void:
 	is_win = false
 	hud.clear_notice()
 	state = history.pop_back()
+	_arm_fork_notice()
 	var key := String(state.get("_command", ""))
 	state.erase("_command")
 	GameData.save_session(level_idx, history)
@@ -1223,11 +1332,11 @@ func _start_demo() -> void:
 	_demo_active = true
 	_demo_paused = false
 	hud.demo_paused = false
-	_demo_keys = String(GameData.get_level(level_idx)["solution"])
+	_demo_keys = String(GameData.play_board(level_idx)["solution"])
 	_demo_timer = 0.45
 	hud.demo_input = ""
 
-	state = PuzzleEngine.initial(GameData.get_level(level_idx))
+	state = PuzzleEngine.initial(GameData.play_board(level_idx))
 	history.clear()
 	is_win = false
 	continuous_turn = 0.0
@@ -1261,6 +1370,9 @@ func _stop_demo(restore_player: bool) -> void:
 # UNIFIED ACTION DISPATCH (Keyboard + Mouse + Gamepad + HUD + Modals)
 # ==============================================================================
 func _handle_action(act: String) -> void:
+	if act == "rescue":
+		_rewind_to_fork()
+		return
 	if act == "hint":
 		_start_demo()
 		return
@@ -1283,31 +1395,11 @@ func _handle_action(act: String) -> void:
 		if modals.is_open():
 			modals.go_back()
 		elif picker.visible and picker.is_zoomed():
+			_can_map_undo = false
 			_release_held_inputs()
 			picker.go_back()
 		else:
 			_open_menu("pause")
-		return
-	if act == "store":
-		var url := GameData.store_url()
-		if not url.is_empty() and OS.shell_open(url) != OK:
-			modals.show_store_url(url)
-		return
-	if act in ["future", "preview_full", "bonus_0", "bonus_1", "bonus_2"]:
-		if not GameData.is_public_demo() or not picker.visible or transition.visible or picker.sailing():
-			return
-		if act == "preview_full":
-			modals.close_modal()
-			_release_held_inputs()
-			picker.jump_to_island(GameData.CHAPTERS[GameData.DEMO_CHAPTERS])
-		elif GameData.bonus_available():
-			if act == "future":
-				_open_menu(act)
-			elif modals.current_modal == "future":
-				modals.close_modal()
-				_save_before_quit()
-				_release_held_inputs()
-				transition.introduce(GameData.BONUS_BASE + int(act.right(1)))
 		return
 	if act == "levels":
 		if not title_screen.active and not picker.visible and not state.is_empty():
@@ -1316,9 +1408,6 @@ func _handle_action(act: String) -> void:
 				# win event, or leave a solved board suspended under the map.
 				modals.close_modal()
 				_release_held_inputs()
-				return
-			if GameData.is_bonus(level_idx):
-				_return_from_bonus()
 				return
 			if _busy:
 				_save_before_quit()
@@ -1335,8 +1424,10 @@ func _handle_action(act: String) -> void:
 		if act == "resume_level":
 			_close_chart()
 		elif picker.is_zoomed():
+			_can_map_undo = false
 			picker.go_back()
 		else:
+			_can_map_undo = false
 			picker.return_to_island()
 		return
 	if act in ["graphics", "sound", "language", "keyboard", "gamepad", "achievements", "new_game", "load_game", "clue"]:
@@ -1416,7 +1507,7 @@ func _notification(what: int) -> void:
 		_release_held_inputs()
 		if camera_rig:
 			camera_rig.reset_peek()
-	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and not _preparing:
 		_save_before_quit()
 
 
@@ -1426,10 +1517,6 @@ func _save_before_quit() -> void:
 		_chart_delay = 0.0
 		GameData.save_progress()
 		return
-	if GameData.is_bonus(level_idx):
-		if _busy and not _demo_active and not _phases.is_empty() and PuzzleEngine.remaining(_phases.back().commit) == 0:
-			GameData.finish_bonus(level_idx)
-		return
 	var first_clear := is_win and _new_lantern and not _demo_active
 	# A window close can land between the push and the final water pulse.
 	if _busy and not _demo_active and not _phases.is_empty() and _phases.back().has("action"):
@@ -1437,10 +1524,10 @@ func _save_before_quit() -> void:
 		_persist_action(last)
 		if PuzzleEngine.remaining(last["commit"]) > 0:
 			return # _persist_action saved the unfinished puzzle.
-		first_clear = not GameData.is_cleared(level_idx)
+		first_clear = not GameData.is_cleared(GameData.chart_index(level_idx, level_idx == GameData.moon_idx))
 		GameData.record_win(level_idx, int(last["commit"]["steps"]))
 	if first_clear and not GameData.developer_mode:
-		var destination := picker.chart_after_clear(level_idx)
+		var destination := picker.chart_after_clear(GameData.chart_index(level_idx, level_idx == GameData.moon_idx))
 		if not destination.is_empty():
 			GameData.prefs.session["chart"] = destination
 	GameData.save_progress()
@@ -1464,7 +1551,7 @@ func _input(event: InputEvent) -> void:
 					picker.go_back()
 				elif event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 					picker.confirm_selected()
-				elif event.keycode == KEY_Z and is_win and not history.is_empty():
+				elif event.keycode == KEY_Z and is_win and _can_map_undo and not history.is_empty():
 					undo_move()
 			elif event is InputEventJoypadButton:
 				InputGlyphs.select_pad(event.device)
@@ -1639,13 +1726,15 @@ func _handle_key_press(code: Key, shift := false) -> void:
 			if code in [KEY_BACKSPACE, KEY_Z]:
 				_release_held_inputs()
 			match code:
-				KEY_T: _handle_action("future")
 				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: picker.confirm_selected()
-				KEY_BACKSPACE: picker.go_back()
+				KEY_BACKSPACE:
+					_can_map_undo = false
+					picker.go_back()
 				KEY_Z:
-					if is_win and not history.is_empty():
+					if is_win and _can_map_undo and picker.is_zoomed() and not history.is_empty():
 						undo_move()
 					else:
+						_can_map_undo = false
 						picker.go_back()
 		return
 
@@ -1709,11 +1798,16 @@ func _handle_gamepad_button(btn: JoyButton) -> void:
 			if btn in [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
 				_release_held_inputs()
 			match btn:
-				JOY_BUTTON_Y: _handle_action("future")
 				JOY_BUTTON_A: picker.confirm_selected()
-				JOY_BUTTON_B: picker.go_back()
-				JOY_BUTTON_LEFT_SHOULDER: picker.change_island(-1)
-				JOY_BUTTON_RIGHT_SHOULDER: picker.change_island(1)
+				JOY_BUTTON_B:
+					_can_map_undo = false
+					picker.go_back()
+				JOY_BUTTON_LEFT_SHOULDER:
+					_can_map_undo = false
+					picker.change_island(-1)
+				JOY_BUTTON_RIGHT_SHOULDER:
+					_can_map_undo = false
+					picker.change_island(1)
 		return
 	match btn:
 		JOY_BUTTON_RIGHT_STICK: camera_rig.recenter()
@@ -1953,6 +2047,9 @@ func _process(delta: float) -> void:
 				execute_world_key(k, false)
 		return
 
+	if _fork_delay > 0.0 and not is_win and _walk_route.is_empty():
+		_check_fork_notice(delta)
+
 	# Click-to-walk BFS stepping
 	if not _walk_route.is_empty() and not is_win and not picker.visible and not modals.is_open():
 		var wk: String = _walk_route.substr(0, 1)
@@ -2046,6 +2143,7 @@ func _walk_step(direction: Vector2i) -> void:
 		if _landfall == picker.island_id and picker.is_zoomed() and not picker.island_canvas.first_flight:
 			_stop_walk_repeat()
 			return
+		_can_map_undo = false
 		picker.navigate_dir(direction.x, direction.y)
 	else:
 		_handle_action({Vector2i.UP: "U", Vector2i.RIGHT: "R", Vector2i.DOWN: "D", Vector2i.LEFT: "L"}[direction])

@@ -1375,6 +1375,12 @@ static func part_id(g: Dictionary, zone_override: int = -1) -> int:
 	return ((((layer * 64 + int(big["gold"]) + 1) * 128 + b_val) * 64 + zone) * 16 + mask) * 4 + int(g["view"])
 
 
+# Include the current bridge as well as the actor, pending echo, terrain
+# and cargo. A dry gap cannot be treated as a walkable tile by the search.
+static func position_key(g: Dictionary) -> String:
+	return layout_key(g) + "/" + str(part_id(g)) + "/" + str(g.worlds[0].bridge)
+
+
 static func decode_route_table(encoded: String) -> PackedInt64Array:
 	var out: PackedInt64Array = PackedInt64Array()
 	var n: int = 0

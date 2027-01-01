@@ -1,4 +1,4 @@
-"""Repaint the Demo movie and storyboard from the game's animated illustrations.
+"""Repaint the story film and storyboard from the game's animated illustrations.
 
 Requires Godot 4.8, Node with @napi-rs/canvas, ffmpeg and ffprobe. The existing
 30-second film supplies only its authorised audio stream and chapter markers.

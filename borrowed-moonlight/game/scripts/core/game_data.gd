@@ -9,14 +9,30 @@ signal settings_changed()
 signal progress_write_failed()
 
 const PER_ISLAND := 9
-const DEMO_CHAPTERS := 2
-const DemoText = preload("res://scripts/core/demo_text.gd")
-const DEMO_AWARDS := ["FIRST_CLEAR", "SHADOW", "MEETING", "GLIDE", "ISLAND"]
+# Read-only import from a former local demo profile.
+const DEMO_IMPORT_NOTICE := {
+	"zh": "已继承试玩进度",
+	"zh_TW": "已繼承試玩進度",
+	"en": "Demo progress imported",
+	"ja": "体験版の進行状況を引き継ぎました",
+	"ko": "체험판 진행 상황을 불러왔어요",
+	"fr": "Progression de la démo importée",
+	"de": "Demospielstand übernommen",
+	"es": "Progreso de la demo importado",
+	"it": "Progressi della demo importati",
+	"pt_BR": "Progresso da demo importado",
+	"pl": "Wczytano postępy z dema",
+	"ru": "Прогресс демоверсии перенесён"
+}
+const LEGACY_DEMO_AWARDS := ["FIRST_CLEAR", "SHADOW", "MEETING", "GLIDE", "ISLAND"]
 # Each first clear lights one lantern. The courtyard, bridge and portal
 # introductions precede the two pairs of islands that combine their rules.
 # Save IDs, environment presets and route caches stay keyed by original island.
-# The order seen on the chart is also read by the offline atlas and demo guide.
+# The order seen on the chart is also read by the offline atlas.
 const CHAPTERS := [0, 2, 1, 3, 4, 5, 6, 7, 8]
+const CHART_ORDER := CHAPTERS + [9, 10, 11]
+const OUTER_STYLES := [1, 5, 6]
+const CROSSING_LIGHTS := 3
 const LANTERNS := [0, 9, 5, 15, 22, 22, 34, 34, 48]
 const FINALE_LANTERNS := 58
 const FINALE_TRIALS := 4
@@ -38,7 +54,6 @@ const FIFTY_ORDER := [
 const FIFTY_GATES := [0, 0, 4, 4, 12, 12, 21, 21, 29, 36]
 const HUNDRED_GATES := [0, 0, 6, 6, 16, 16, 30, 30, 46, 59]
 var _normal_profile: Dictionary = {}
-var _public_demo := OS.has_feature("playtest")
 var developer_mode: bool:
 	get:
 		return not _normal_profile.is_empty() and developer_available()
@@ -71,12 +86,16 @@ var _last_settings: Dictionary = {}
 
 var islands: Array[Dictionary] = []
 var levels: Array[Dictionary] = []
-# These transient board IDs are deliberately outside every campaign, route and slot.
-const BONUS_BASE := 81
-const BONUS_UNLOCK := 5
-var bonus_levels: Array[Dictionary] = []
-var _bonus_text: Dictionary = {}
 var routes_raw: Array = []
+var _rescues: Dictionary = {}
+## Optional companion boards. Their station, chapter and lantern always
+## belong to the original. Only the playable layout and move log differ.
+# The save, solver and district caches still use the original board IDs.
+# Only the chart uses consecutive stops beyond the homecoming lamp.
+var voyage: Dictionary
+var voyage_ids: Array[int] = []
+var moonrise: Dictionary = {}
+var moon_idx := -1
 # Ordered labels for gesture-only prompts, shared by the lesson and Controls.
 const TOUCH_LABELS := {
 	"zh": ["滑动", "点按或单指滑动", "双指拖动", "双指横拖后松开", "双指轻点", "双指捏合或张开"],
@@ -178,6 +197,11 @@ func _process(delta: float) -> void:
 
 
 func _load_game_data() -> void:
+	voyage = JSON.parse_string(FileAccess.get_file_as_string("res://data/voyage.json"))
+	voyage_ids.clear()
+	for key in voyage.ids:
+		voyage_ids.append(int(key))
+	moonrise = JSON.parse_string(FileAccess.get_file_as_string("res://data/moonrise.json"))
 	if FileAccess.file_exists(LEVELS_PATH):
 		var txt: String = FileAccess.get_file_as_string(LEVELS_PATH)
 		var parsed: Variant = JSON.parse_string(txt)
@@ -194,113 +218,94 @@ func _load_game_data() -> void:
 		if rparsed is Array:
 			routes_raw = rparsed
 	_load_island_trails()
-	if is_public_demo():
-		bonus_levels.assign(JSON.parse_string(FileAccess.get_file_as_string("res://data/bonus.json")))
-		_bonus_text = JSON.parse_string(FileAccess.get_file_as_string("res://data/bonus_i18n.json"))
-		for i in bonus_levels.size():
-			bonus_levels[i]["id"] = BONUS_BASE + i
 	_route_caches.clear()
 	for _i in range(levels.size()):
 		_route_caches.append({})
 
 
+func chart_index(idx: int, offshore: bool) -> int:
+	if offshore:
+		var position := voyage_ids.find(idx)
+		if position >= 0:
+			return levels.size() + position
+	return idx
+
+
+func is_valid_stop(idx: int) -> bool:
+	return idx >= 0 and idx < levels.size() + voyage_ids.size()
+
+
+func style_for(id: int) -> int:
+	if id >= islands.size() and id < CHART_ORDER.size():
+		return _island_from_previous(OUTER_STYLES[id - islands.size()])
+	return id
+
+
 func island_for(idx: int) -> int:
+	if idx >= levels.size() and is_valid_stop(idx):
+		return int(idx / PER_ISLAND)
 	return int(get_level(idx).get("island", 0))
 
 
 func island_number(island_id: int) -> int:
-	return CHAPTERS.find(island_id) + 1
+	return CHART_ORDER.find(island_id) + 1
 
 
 func level_number(idx: int) -> int:
-	if idx < 0 or idx >= levels.size():
+	if not is_valid_stop(idx):
 		return 0
 	return (island_number(island_for(idx)) - 1) * PER_ISLAND + idx % PER_ISLAND + 1
 
 
-# Use chart order, not the first 18 storage slots. The retail-only islands
-# retain their coastline and stable IDs, but their boards are absent on disk.
-func is_public_demo() -> bool:
-	return _public_demo
+func is_valid_level(idx: int) -> bool:
+	return idx >= 0 and idx < levels.size()
 
 
-func edition_level_count() -> int:
-	return DEMO_CHAPTERS * PER_ISLAND if is_public_demo() else levels.size()
-
-
-func is_in_edition(idx: int) -> bool:
-	if idx < 0 or idx >= levels.size():
-		return false
-	if not is_public_demo():
-		return true
-	var chapter := island_number(island_for(idx))
-	return chapter > 0 and chapter <= DEMO_CHAPTERS and levels[idx].has("map")
-
-
-func demo_complete_text() -> String:
-	return DemoText.STRINGS[prefs.lang][1]
-
-
-func demo_label() -> String:
-	return DemoText.STRINGS[prefs.lang][2]
-
-
-func is_bonus(idx: int) -> bool:
-	return is_public_demo() and idx >= BONUS_BASE and idx < BONUS_BASE + bonus_levels.size()
+func demo_import_notice() -> String:
+	return DEMO_IMPORT_NOTICE[prefs.lang]
 
 
 func puzzle_label(idx: int) -> String:
-	return "ABC"[idx - BONUS_BASE] if is_bonus(idx) else "%02d" % level_number(idx)
+	return "%02d" % level_number(chart_index(idx, idx == moon_idx))
 
 
-func bonus_available() -> bool:
-	return is_public_demo() and bonus_levels.size() == 3 and (developer_mode or cleared_count() >= BONUS_UNLOCK)
+func moon_open(idx: int) -> bool:
+	return moonrise.has(str(idx)) and is_level_unlocked(chart_index(idx, true))
 
 
-func _bonus_mask() -> int:
-	var value: Variant = prefs.session.get("bonus_mask", 0)
-	return int(value) & 7 if is_public_demo() and (value is int or value is float) else 0
+func board_style(idx: int, offshore: bool) -> int:
+	return style_for(island_for(chart_index(idx, offshore)))
 
 
-func bonus_cleared(i: int) -> bool:
-	return (_bonus_mask() & (1 << i)) != 0
+func can_play(idx: int, offshore: bool) -> bool:
+	return moon_open(idx) if offshore else is_valid_level(idx) and is_level_unlocked(idx)
 
 
-func bonus_count() -> int:
-	return int(bonus_cleared(0)) + int(bonus_cleared(1)) + int(bonus_cleared(2))
+func moon_solved(idx: int) -> bool:
+	var flags: Variant = prefs.session.get("moons", {})
+	return flags is Dictionary and flags.get(str(idx)) == true and moonrise.has(str(idx))
 
 
-func finish_bonus(idx: int) -> void:
-	if is_bonus(idx) and not developer_mode:
-		prefs.session["bonus_mask"] = _bonus_mask() | (1 << (idx - BONUS_BASE))
-		save_progress()
+func moon_total() -> int:
+	var count := 0
+	for key: String in moonrise:
+		if moon_solved(int(key)):
+			count += 1
+	return count
 
 
-func store_url() -> String:
-	var app_id := int(ProjectSettings.get_setting("store/full_app_id", 0))
-	if not is_public_demo() or app_id <= 0 or app_id == 480:
-		return ""
-	return "https://store.steampowered.com/app/%d/" % app_id
+func play_board(idx: int) -> Dictionary:
+	return moonrise[str(idx)] if moon_idx == idx and moon_open(idx) else get_level(idx)
 
 
-func store_label() -> String:
-	return demo_copy("buy" if ProjectSettings.get_setting("store/released", false) else "wish")
-
-
-func demo_copy(key: String) -> String:
-	return DemoText.COPY[prefs.lang][DemoText.FIELDS.find(key)]
-
-
-func preview_title(island_id: int) -> String:
-	var i := DemoText.PREVIEW_ISLANDS.find(island_id)
-	return DemoText.COPY[prefs.lang][DemoText.FIELDS.size() + i] if i >= 0 else ""
+func board_key(idx: int, far: bool) -> String:
+	return ("+" if far else "") + str(idx)
 
 
 func achievement_ids() -> Array:
-	return DEMO_AWARDS if is_public_demo() else Awards.BOOK.keys()
+	return Awards.BOOK.keys()
 
 
-# Both builds use the same pause-only shortcut.
 func developer_available() -> bool:
 	# The hidden rehearsal profile is local and never earns Steam awards.
 	return true
@@ -327,8 +332,16 @@ func _has_passage(island_id: int) -> bool:
 
 
 func is_island_unlocked(island_id: int) -> bool:
+	if island_id >= islands.size():
+		if island_id >= CHART_ORDER.size():
+			return false
+		if developer_mode or island_id <= int(prefs.session.get("passage_to", -1)):
+			return true
+		if island_id == islands.size():
+			return is_cleared(levels.size() - 1)
+		return is_island_unlocked(island_id - 1) and island_cleared_count(island_id - 1) >= CROSSING_LIGHTS
 	var lamps := lights_required(island_id)
-	if island_id >= islands.size() or lamps < 0 or not is_in_edition(island_id * PER_ISLAND):
+	if island_id >= islands.size() or lamps < 0:
 		return false
 	if developer_mode or _has_passage(island_id) or lamps == 0:
 		return true
@@ -345,11 +358,13 @@ func just_opened_island(island_id: int, idx: int) -> bool:
 
 
 func island_lock_reason(island_id: int) -> String:
+	if island_id >= islands.size() and island_id < CHART_ORDER.size() and not is_island_unlocked(island_id):
+		if island_id == islands.size():
+			return TRAIL_TEXT[prefs.lang][0] % str(levels.size())
+		return "%s   ·   %s" % [island_name(island_id - 1), loc("海灯 %d/%d", "Lanterns %d/%d") % [island_cleared_count(island_id - 1), CROSSING_LIGHTS]]
 	var need := lights_required(island_id)
 	if need < 0 or is_island_unlocked(island_id):
 		return ""
-	if is_public_demo() and not is_in_edition(island_id * PER_ISLAND):
-		return DemoText.STRINGS[prefs.lang][0]
 	var missing := need - cleared_count()
 	if missing > 0:
 		return loc("点亮 %d 盏海灯解锁  ·  还差 %d 盏", "Light %d lanterns to unlock  ·  %d more") % [need, missing]
@@ -376,6 +391,11 @@ const ISLAND_TRAILS := [
 ]
 var trail_cells: Array[Dictionary] = []
 var trail_stops: Array[Vector2i] = []
+const OUTER_TRAILS := [
+	["..##3##...8##", "..#...#...#.#", "1#2...5#6##.9", "..#...#.#...#", "..##4##.##7##"],
+	["##2#3##.##7##", "#.....#.#...#", "1.....5#6...9", "#.....#.#...#", "##4####.##8##"],
+	["..3#4#5##6#7#", "..#...#.....#", "1#2...#.....9", "..#...#.....#", "..####8######"],
+]
 var _trail_parents: Array[Array] = []
 const TRAIL_TEXT := {
 	"zh": ["先解开第 %s 关", " 或 "], "zh_TW": ["先解開第 %s 關", " 或 "],
@@ -389,10 +409,11 @@ const TRAIL_TEXT := {
 
 func _load_island_trails() -> void:
 	trail_cells.clear()
-	trail_stops.resize(levels.size())
+	trail_stops.resize(levels.size() + voyage_ids.size())
 	_trail_parents.clear()
-	for id in ISLAND_TRAILS.size():
-		var plan: Array = ISLAND_TRAILS[id]
+	var plans := ISLAND_TRAILS + OUTER_TRAILS
+	for id in plans.size():
+		var plan: Array = plans[id]
 		var tiles: Dictionary[Vector2i, int] = {}
 		for y in plan.size():
 			var row: String = plan[y]
@@ -432,16 +453,16 @@ func route_parents(idx: int) -> Array[int]:
 
 
 func is_level_unlocked(idx: int) -> bool:
-	if not is_in_edition(idx) or not is_island_unlocked(island_for(idx)):
+	if not is_valid_stop(idx) or not is_island_unlocked(island_for(idx)):
 		return false
-	if developer_mode or is_cleared(idx):
+	if idx >= levels.size() or developer_mode or is_cleared(idx):
 		return true
 	if idx == levels.size() - 1:
 		# A special last voyage. Four trials in any combination still count.
 		return _has_passage(islands.size()) or (cleared_count() >= FINALE_LANTERNS and finale_trials() >= FINALE_TRIALS)
 	# Earlier saves could stop at any puzzle on an open island. Honour that
 	# destination without granting extra lights or opening its successors.
-	if (prefs.started and idx == int(prefs.level)) or prefs.reopen.get(str(idx), false):
+	if (prefs.started and idx == int(prefs.level) and not prefs.session.get("far", false) and not prefs.session.get("offshore", false)) or prefs.reopen.get(str(idx), false):
 		return true
 	if idx % PER_ISLAND == 0:
 		return true
@@ -452,7 +473,7 @@ func is_level_unlocked(idx: int) -> bool:
 
 
 func level_lock_reason(idx: int) -> String:
-	if idx < 0 or idx >= levels.size() or is_level_unlocked(idx):
+	if not is_valid_stop(idx) or is_level_unlocked(idx):
 		return ""
 	if not is_island_unlocked(island_for(idx)):
 		return island_lock_reason(island_for(idx))
@@ -496,7 +517,7 @@ func is_new_journey() -> bool:
 
 func resume_level() -> int:
 	var target := _saved_level()
-	if is_level_unlocked(target):
+	if can_play(target, target == moon_idx):
 		return target
 	# A legacy save can point into a locked island. Do not delete its checkpoint
 	# or credit unplayed levels just because the old build allowed free travel.
@@ -508,10 +529,10 @@ func resume_level() -> int:
 
 func _saved_level() -> int:
 	var idx := int(prefs.get("level", 0))
-	if is_in_edition(idx):
+	if is_valid_level(idx):
 		return idx
 	for i in levels.size():
-		if is_in_edition(i) and not is_cleared(i):
+		if not is_cleared(i):
 			return i
 	return 0
 
@@ -748,10 +769,9 @@ func _migrate_slot(slot: Dictionary) -> void:
 	slot["progression_version"] = Store.PROGRESSION_VERSION
 
 
-# Stable IDs for the public demo's two campaign islands. Extra challenges
-# are separate from the campaign, even when they reuse an existing puzzle.
+# Only these two islands were available in legacy demo profiles.
 func _demo_campaign_level(idx: int) -> bool:
-	return idx >= 0 and idx < levels.size() and (idx < PER_ISLAND or (idx >= 2 * PER_ISLAND and idx < 3 * PER_ISLAND))
+	return is_valid_level(idx) and (idx < PER_ISLAND or (idx >= 2 * PER_ISLAND and idx < 3 * PER_ISLAND))
 
 
 func _copy_demo_slot(source: Dictionary) -> Dictionary:
@@ -787,7 +807,7 @@ func _copy_demo_slot(source: Dictionary) -> Dictionary:
 
 
 func _import_demo(settings: Dictionary) -> Dictionary:
-	if is_public_demo() or store.blocked.has(Store.PROGRESS) or store.has_progress_file():
+	if store.blocked.has(Store.PROGRESS) or store.has_progress_file():
 		return {}
 	if steam.offline_notice or (steam.account_id == 0 and int(ProjectSettings.get_setting("wsf/steam/app_id", 0)) > 0):
 		return {}
@@ -806,7 +826,7 @@ func _import_demo(settings: Dictionary) -> Dictionary:
 	for key: String in source.other_slots:
 		data.other_slots[key] = _copy_demo_slot(source.other_slots[key])
 	data["achievements"] = {}
-	for id: String in DEMO_AWARDS:
+	for id: String in LEGACY_DEMO_AWARDS:
 		if source.achievements.has(id):
 			data.achievements[id] = true
 	if not data.started and data.other_slots.is_empty() and data.seen == 0 and data.record.is_empty() and data.achievements.is_empty():
@@ -828,6 +848,7 @@ func _import_demo(settings: Dictionary) -> Dictionary:
 
 func load_save() -> void:
 	developer_mode = false
+	moon_idx = -1
 	demo_imported = false
 	store.blocked.clear()
 	store.recovered = false
@@ -865,14 +886,14 @@ func load_save() -> void:
 		store.migrate_slots(_migrate_slot)
 	prefs["level"] = _saved_level()
 	prefs.session.erase("postcard")  # Retired session field from 1.6.3.
-	if not is_public_demo():
-		# Also handle a manually copied demo profile, including dormant slots.
-		prefs.session.erase("bonus_mask")
-		store.migrate_slots(func(slot: Dictionary) -> void: slot.session.erase("bonus_mask"))
+	restore_side()
+	# Also handle a manually copied demo profile, including dormant slots.
+	prefs.session.erase("bonus_mask")
+	store.migrate_slots(func(slot: Dictionary) -> void: slot.session.erase("bonus_mask"))
 	var count: int = prefs["achievements"].size()
 	_check_milestones()
 	for id: String in prefs["achievements"]:
-		if not is_public_demo() and Awards.BOOK.has(id):
+		if Awards.BOOK.has(id):
 			steam.enqueue(id)
 	if demo_imported or migrated or imported or int(saved.get("format", 0)) < Store.VERSION or store.recovered or count != prefs["achievements"].size():
 		save_progress()
@@ -889,9 +910,37 @@ func saved_chart(slot: Dictionary) -> Dictionary:
 	for field in fields:
 		if typeof(spot.get(field)) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(spot[field])) or spot[field] != int(spot[field]):
 			return {}
-	if spot.level < 0 or spot.level >= levels.size():
+	if not is_valid_stop(int(spot.level)):
 		return {}
+	if spot.get("moon") == true:
+		var stop := chart_index(int(spot.get("home", spot.level)), true)
+		if stop >= levels.size():
+			spot = spot.duplicate()
+			spot["level" if spot.zoom else "home"] = stop
+			spot.x = trail_stops[stop].x
+			spot.y = trail_stops[stop].y
 	return spot
+
+
+func restore_side() -> void:
+	var idx := int(prefs.level)
+	# Preserve previously reached shores, including an unfinished crossing
+	# or a parked puzzle in a slot that hasn't reached the ending yet.
+	var session: Dictionary = prefs.session
+	var chart := saved_chart(prefs)
+	var old_stop := -1
+	if chart.get("moon") == true:
+		old_stop = int(chart.get("home", chart.level))
+		chart.erase("moon")
+		session.chart = chart
+	var last := -1
+	for id in voyage_ids:
+		if moon_solved(id) or _parked_games().get(board_key(id, true)) is Dictionary or old_stop == chart_index(id, true) \
+				or (session.get("far") == true and session.get("level") == id and idx == id):
+			last = maxi(last, island_for(chart_index(id, true)))
+	if last >= islands.size() and not is_island_unlocked(last):
+		session["passage_to"] = last
+	moon_idx = idx if prefs.session.get("far", false) == true and prefs.session.get("level") == idx and moon_open(idx) else -1
 
 
 func slot_summaries() -> Array[Dictionary]:
@@ -902,24 +951,27 @@ func slot_summaries() -> Array[Dictionary]:
 		var record: Dictionary = slot.get("record", {})
 		var lights := 0
 		for i in levels.size():
-			if is_in_edition(i) and record.get(str(i), false):
+			if record.get(str(i), false):
 				lights += 1
+		var solved: Variant = slot.get("session", {}).get("moons")
+		if solved is Dictionary:
+			for key in voyage_ids:
+				if solved.get(str(key)) == true:
+					lights += 1
 		var chart := saved_chart(slot)
 		# The save picker identifies the suspended puzzle even when the player
 		# is inspecting a different island. Keep the chart cursor for re-entry.
 		var saved := int(slot.get("level", 0))
 		var checkpoint: Variant = slot.get("session", {}).get("level")
 		var destination: int = chart.get("level", saved)
-		if (checkpoint is int or checkpoint is float) and checkpoint == saved and is_in_edition(saved):
+		var far := destination >= levels.size()
+		if far:
+			destination = voyage_ids[destination - levels.size()]
+		if (checkpoint is int or checkpoint is float) and checkpoint == saved and is_valid_level(saved):
 			destination = saved
-		# Highlighting a locked coast does not move the player there.
-		if is_public_demo() and not is_in_edition(destination):
-			destination = int(chart.get("home", -1))
-			if not is_in_edition(destination):
-				destination = saved
-			if not is_in_edition(destination):
-				destination = 0
+			far = slot.session.get("far", false) == true
 		summaries.append({"used": not slot.is_empty(), "level": clampi(destination, 0, levels.size() - 1),
+				"far": far and moonrise.has(str(destination)),
 				"lanterns": lights, "active": idx == store.active_slot})
 	return summaries
 
@@ -935,9 +987,8 @@ func switch_slot(idx: int, fresh: bool) -> bool:
 			progress_write_failed.emit()
 		return false
 	prefs.merge(selected, true)
-	if is_public_demo():
-		prefs.level = _saved_level()
 	prefs.session.erase("postcard")
+	restore_side()
 	save_failed = false
 	return true
 
@@ -977,12 +1028,11 @@ func save_progress() -> void:
 
 
 func _unlock(id: String) -> void:
-	if developer_mode or (is_public_demo() and id not in DEMO_AWARDS):
+	if developer_mode:
 		return
 	if not prefs["achievements"].has(id):
 		prefs["achievements"][id] = true
-		if not is_public_demo():
-			steam.enqueue(id)
+		steam.enqueue(id)
 
 
 func _check_milestones() -> void:
@@ -1019,11 +1069,11 @@ func _story_bit(key: String) -> int:
 func island_story_due(id: int) -> bool:
 	# Tideport closes the prologue. Never interrupt the first playable
 	# chart, even for older slots that only have the prologue flag.
-	if id == 0 or is_public_demo() or developer_mode or story_seen("island_%d" % id) or not is_island_unlocked(id):
+	if id == 0 or id >= islands.size() or developer_mode or story_seen("island_%d" % id) or not is_island_unlocked(id):
 		return false
 	# A chart selection alone does not mean a puzzle was started. Existing
 	# players and demo imports can already have a suspended board or a win.
-	var playing: Variant = prefs.session.get("level", -1)
+	var playing: Variant = -1 if prefs.session.get("far") == true else prefs.session.get("level", -1)
 	if (playing is int or playing is float) and playing >= id * PER_ISLAND and playing < (id + 1) * PER_ISLAND:
 		return false
 	for idx in range(id * PER_ISLAND, (id + 1) * PER_ISLAND):
@@ -1040,7 +1090,7 @@ func mark_story_seen(key: String) -> void:
 	var bit := _story_bit(key)
 	if developer_mode or bit == 0 or story_seen(key):
 		return
-	if key == "prologue" and not is_public_demo():
+	if key == "prologue":
 		bit |= _story_bit("island_0")
 	prefs.seen = int(prefs.seen) | bit
 	if key == "ending":
@@ -1049,43 +1099,38 @@ func mark_story_seen(key: String) -> void:
 
 
 func ending_pending() -> bool:
-	return not is_public_demo() and not developer_mode and not story_seen("ending") and prefs.session.get("pending_ending", false) == true
+	return not developer_mode and not story_seen("ending") and prefs.session.get("pending_ending", false) == true
 
 
 # Chart travel is reversible. Only keep move logs, never nested sessions
 # or board snapshots. Each log belongs to one slot and one stable level ID.
 func _parked_games() -> Dictionary:
 	var games: Variant = prefs.session.get("parked", {})
-	return games if games is Dictionary and not is_public_demo() and not developer_mode else {}
+	return games if games is Dictionary and not developer_mode else {}
 
 
-func has_parked_game(idx: int) -> bool:
-	return _parked_games().get(str(idx)) is Dictionary and is_level_unlocked(idx)
+func has_parked_game(idx: int, far: bool = false) -> bool:
+	return _parked_games().get(board_key(idx, far)) is Dictionary and can_play(idx, far)
 
 
-func change_board(idx: int) -> Dictionary:
-	if developer_mode or is_public_demo() or not is_level_unlocked(idx):
+func change_board(idx: int, far: bool = false) -> Dictionary:
+	if not can_play(idx, far):
 		return {}
-	var parked := _parked_games()
+	moon_idx = idx if far else -1
+	if developer_mode:
+		return {}
 	var active := int(prefs.level)
 	var current: Dictionary = prefs.session
-	var leaving: bool = active != idx and current.get("level") == active and is_level_unlocked(active)
-	if leaving:
+	var was_far: bool = current.get("far", false) == true
+	var leaving: bool = (active != idx or was_far != far) and current.get("level") == active and can_play(active, was_far)
+	if leaving and not was_far:
 		# A migrated game may owe access solely to prefs.level. Keep that
 		# stop, even at step zero, without unlocking any of its children.
 		if active % PER_ISLAND != 0 and active < levels.size() - 1 and not is_cleared(active) \
 				and not route_parents(active).any(is_cleared):
 			prefs.reopen[str(active)] = true
 		prefs.seen = int(prefs.seen) | _story_bit("island_%d" % island_for(active))
-	if leaving and current.get("moves") is String and not current.moves.is_empty():
-		var logbook := {}
-		for key: String in ["level", "layout", "moves", "single_landing", "overflight"]:
-			if current.has(key):
-				logbook[key] = current[key]
-		parked[str(active)] = logbook
-		current["parked"] = parked
-	var saved: Variant = parked.get(str(idx))
-	return Store.restore(idx, get_level(idx), saved) if saved is Dictionary else {}
+	return {}
 
 
 # The last move, undo and retry can all save before the film finishes.
@@ -1093,28 +1138,32 @@ func change_board(idx: int) -> Dictionary:
 func _set_session(checkpoint: Dictionary, first_finale: bool = false) -> void:
 	if (first_finale and not story_seen("ending")) or ending_pending():
 		checkpoint["pending_ending"] = true
-	if _bonus_mask() != 0:
-		checkpoint["bonus_mask"] = _bonus_mask()
-	var parked := _parked_games()
-	parked.erase(str(int(prefs.level)))
-	if not parked.is_empty():
-		checkpoint["parked"] = parked
+	if prefs.session.has("passage_to"):
+		checkpoint["passage_to"] = prefs.session.passage_to
+	if moon_idx == int(prefs.level):
+		checkpoint["offshore"] = true
+	var flags: Variant = prefs.session.get("moons", {})
+	if flags is Dictionary and not flags.is_empty():
+		checkpoint["moons"] = flags
 	prefs.session = checkpoint
 
 
 func save_session(idx: int, history: Array[Dictionary]) -> void:
-	if not is_in_edition(idx):
+	if not is_valid_level(idx):
 		return
 	prefs["started"] = true
 	prefs["level"] = idx
-	_set_session(Store.checkpoint(idx, get_level(idx), history))
+	var snapshot := Store.checkpoint(idx, play_board(idx), history)
+	if idx == moon_idx:
+		snapshot["far"] = true
+	_set_session(snapshot)
 	save_progress()
 
 
 func restore_session(idx: int) -> Dictionary:
-	if not prefs["started"] or not is_in_edition(idx) or idx != int(prefs["level"]):
+	if not prefs["started"] or not is_valid_level(idx) or idx != int(prefs["level"]):
 		return {}
-	return Store.restore(idx, get_level(idx), prefs["session"])
+	return Store.restore(idx, play_board(idx), prefs["session"])
 
 
 func is_en() -> bool:
@@ -1177,8 +1226,6 @@ func _text(section: String, index: int, field: String, column: int) -> String:
 	if prefs.lang == "zh":
 		return source.get(field + "_zh", "")
 	if not is_en():
-		if section == "levels" and is_bonus(index) and _bonus_text.has(prefs.lang):
-			return _bonus_text[prefs.lang][index - BONUS_BASE][field]
 		var rows: Array = _catalogue(prefs.lang).get(section, [])
 		if index >= 0 and index < rows.size() and rows[index] is Array and rows[index].size() > column:
 			return rows[index][column]
@@ -1186,8 +1233,6 @@ func _text(section: String, index: int, field: String, column: int) -> String:
 
 
 func get_level(idx: int) -> Dictionary:
-	if is_bonus(idx):
-		return bonus_levels[idx - BONUS_BASE]
 	if levels.is_empty():
 		return {}
 	return levels[clampi(idx, 0, levels.size() - 1)]
@@ -1196,15 +1241,17 @@ func get_level(idx: int) -> Dictionary:
 func get_island(island_idx: int) -> Dictionary:
 	if islands.is_empty():
 		return {}
-	return islands[clampi(island_idx, 0, islands.size() - 1)]
+	return islands[clampi(style_for(island_idx), 0, islands.size() - 1)]
 
 
 func level_name(idx: int) -> String:
+	if idx >= levels.size() and is_valid_stop(idx):
+		return voyage.titles[prefs.lang][idx - levels.size()]
 	return _text("levels", idx, "name", 0)
 
 
 func lesson_for(idx: int) -> int:
-	return idx if get_level(idx).get("teach", false) else -1
+	return idx if idx != moon_idx and get_level(idx).get("teach", false) else -1
 
 
 func level_cue(idx: int) -> String:
@@ -1214,7 +1261,9 @@ func level_cue(idx: int) -> String:
 # Optional rules for routes that can bypass the original lesson. IDs are
 # persistent board indices (the bridge chapter is 18–26), never map labels.
 func missed_lesson(idx: int) -> String:
-	if is_cleared(idx) or not is_in_edition(idx):
+	if moon_open(idx) and moon_idx == idx:
+		return ""
+	if is_cleared(idx) or not is_valid_level(idx):
 		return ""
 	var source := -1
 	match idx:
@@ -1230,10 +1279,12 @@ func missed_lesson(idx: int) -> String:
 			source = 11
 		50: # Carry the shadow through a ring
 			source = 31
-	return level_cue(source) if is_in_edition(source) and not is_cleared(source) else ""
+	return level_cue(source) if is_valid_level(source) and not is_cleared(source) else ""
 
 
 func level_nudge(idx: int) -> String:
+	if idx == moon_idx and moon_open(idx):
+		return play_board(idx)["nudge_" + String(prefs.lang)]
 	return _text("levels", idx, "nudge", 2)
 
 
@@ -1242,20 +1293,24 @@ func level_hint(idx: int) -> String:
 
 
 func island_name(idx: int) -> String:
+	if idx >= islands.size() and idx < CHART_ORDER.size():
+		return voyage.islands[prefs.lang][idx - islands.size()]
 	return _text("islands", idx, "name", 0)
 
 
 func island_motif(idx: int) -> String:
-	return _text("islands", idx, "motif", 1)
+	return _text("islands", style_for(idx), "motif", 1)
 
 
 func island_resident(idx: int) -> String:
-	return _text("islands", idx, "resident", 2)
+	return _text("islands", style_for(idx), "resident", 2)
 
 
 func is_cleared(idx: int) -> bool:
+	if idx >= levels.size() and is_valid_stop(idx):
+		return moon_solved(voyage_ids[idx - levels.size()])
 	var rec: Dictionary = prefs["record"]
-	return is_in_edition(idx) and bool(rec.get(str(idx), false))
+	return is_valid_level(idx) and bool(rec.get(str(idx), false))
 
 
 func cleared_count() -> int:
@@ -1269,7 +1324,7 @@ func cleared_count() -> int:
 func island_cleared_count(island_idx: int) -> int:
 	var count: int = 0
 	var start_idx: int = island_idx * PER_ISLAND
-	var end_idx: int = mini(levels.size(), start_idx + PER_ISLAND)
+	var end_idx: int = mini(trail_stops.size(), start_idx + PER_ISLAND)
 	for i in range(start_idx, end_idx):
 		if is_cleared(i):
 			count += 1
@@ -1277,7 +1332,16 @@ func island_cleared_count(island_idx: int) -> int:
 
 
 func record_win(idx: int, steps: int) -> Dictionary:
-	if not is_level_unlocked(idx):
+	if not can_play(idx, idx == moon_idx):
+		return {"steps": steps, "homecoming": false}
+	if idx == moon_idx and moon_open(idx):
+		if not prefs.session.get("moons") is Dictionary:
+			prefs.session["moons"] = {}
+		prefs.session.moons[str(idx)] = true
+		var stop := chart_index(idx, true)
+		var at := trail_stops[stop]
+		_set_session({"chart": {"level": stop, "zoom": true, "x": at.x, "y": at.y}})
+		save_progress()
 		return {"steps": steps, "homecoming": false}
 	var first := not is_cleared(idx)
 	var homecoming := first and island_cleared_count(island_for(idx)) == PER_ISLAND - 1
@@ -1292,8 +1356,37 @@ func record_win(idx: int, steps: int) -> Dictionary:
 	return {"steps": steps, "homecoming": homecoming}
 
 
+func prepare_rescues() -> void:
+	if _rescues.is_empty():
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/rescues.json"))
+		if data is Dictionary:
+			_rescues = data
+
+
+## The clue page and the height lesson use the same proof. A missing route,
+## an unexplored position or a changed board never counts as a dead end.
+func rescue_distance(idx: int, history: Array[Dictionary]) -> int:
+	if history.is_empty() or not is_valid_level(idx):
+		return 0
+	prepare_rescues()
+	var entry: Dictionary = _rescues.get(board_key(idx, idx == moon_idx), {})
+	if entry.is_empty() or entry.layout != Store.signature(play_board(idx)):
+		return 0
+	var crossings: Dictionary = entry.moves
+	if crossings.is_empty():
+		return 0
+	# History contains the checkpoint BEFORE each accepted world command.
+	# Only a crossing out of a known solvable position can qualify.
+	for i in range(history.size() - 1, -1, -1):
+		var prior := history[i]
+		var keys: String = crossings.get(PuzzleEngine.position_key(prior), "")
+		if not keys.is_empty() and String(prior._command) in keys:
+			return history.size() - i
+	return 0
+
+
 func get_optimal_hint(g: Dictionary, idx: int) -> String:
-	if not is_in_edition(idx) or idx >= routes_raw.size():
+	if not is_valid_level(idx) or idx >= routes_raw.size():
 		return ""
 	return PuzzleEngine.advice_from_routes(g, routes_raw[idx], _route_caches[idx])
 

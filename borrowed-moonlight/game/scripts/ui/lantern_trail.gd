@@ -2,14 +2,15 @@ extends RefCounted
 
 # North and south routes fan out from Sunwake and rejoin at Frostglass.
 const HARBOURS: Array[Vector2] = [
-	Vector2(76, 182), Vector2(169, 89), Vector2(228, 175), Vector2(179, 269),
-	Vector2(338, 69), Vector2(327, 284), Vector2(495, 84), Vector2(479, 267),
-	Vector2(563, 177)
+	Vector2(64, 180), Vector2(135, 88), Vector2(189, 180), Vector2(135, 271),
+	Vector2(265, 68), Vector2(265, 286), Vector2(398, 79), Vector2(396, 267),
+	Vector2(440, 180), Vector2(530, 78), Vector2(576, 179), Vector2(530, 275)
 ]
 const CHANNELS: Array[Vector2i] = [
 	Vector2i(0,1), Vector2i(0,2), Vector2i(0,3), Vector2i(1,2), Vector2i(2,3),
 	Vector2i(2,4), Vector2i(2,5), Vector2i(1,4), Vector2i(3,5), Vector2i(4,5),
-	Vector2i(4,6), Vector2i(5,7), Vector2i(6,7), Vector2i(6,8), Vector2i(7,8)
+	Vector2i(4,6), Vector2i(5,7), Vector2i(6,7), Vector2i(6,8), Vector2i(7,8),
+	Vector2i(8,9), Vector2i(9,10), Vector2i(10,11)
 ]
 
 ## Both the walkable squares and the bedrock below them use this grid.
@@ -20,6 +21,7 @@ const PAWS := Vector3(-1.10, 0.0, 0.77)
 var path: Array[Vector2i] = []
 var stops := PackedVector3Array()
 var cells: Dictionary[Vector2i, Vector3] = {}
+var old_piers: Dictionary[Vector2i, Vector2i] = {}
 # The same channel has two landing sites, each keyed by the opposite island.
 var wharves: Dictionary[int, Vector2i] = {}
 var _bearings: Dictionary[int, Vector2i] = {}
@@ -61,6 +63,12 @@ func _lay_jetty(id: int, target: int) -> void:
 		if absf(delta.x) < 0.25 * absf(delta.y):
 			column = 2 if id in [4, 5] else -2
 		start = Vector2i(column, 0 if direction.y < 0 else 4)
+		# Keep the three relocated jetties and migrate earlier chart positions.
+		# Old charts stored the first plank, never the departure trigger.
+		if station(start) in [28, 65, 74]:
+			var corner := Vector2i(-6, start.y)
+			old_piers[start + direction] = corner + direction
+			start = corner
 	assert(cells.has(start), "Landing must be connected to the island trail")
 	_bearings[target] = direction
 	wharves[target] = start + direction * 2
@@ -106,3 +114,7 @@ func _add_cell(at: Vector2i, id: int) -> void:
 func station(at: Vector2i) -> int:
 	var stop := path.find(at)
 	return first + stop if stop >= 0 else -1
+
+
+func connected(a: Vector2i, b: Vector2i) -> bool:
+	return (a - b).length_squared() == 1 and cells.has(a) and cells.has(b)

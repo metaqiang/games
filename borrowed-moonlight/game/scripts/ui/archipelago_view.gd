@@ -9,7 +9,7 @@ const LANTERN := preload("res://assets/models/quay_lantern.glb")
 const LENS := Model.SUMMIT + Vector3(0, 12.9, 3.1)
 const BEACON := preload("res://assets/models/sunwake_beacon.glb")
 const SLATE := preload("res://shaders/moon_slate.gdshader")
-const OVERVIEW := 1.10
+const OVERVIEW := 0.92
 const CLOSE := 4.82
 
 var eye := Camera3D.new()

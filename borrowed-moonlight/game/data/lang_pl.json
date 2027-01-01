@@ -8,21 +8,21 @@
     ],
     [
       "Akwedukt",
-      "Popchnij rząd płomieni w turkusowy cień kryształu.",
-      "Po lewej stronie płomieni jest miejsce w sam raz dla kota.",
+      "Turkusowe pole to cień wody. Popchnij na nie cały rząd płomieni.",
+      "Stań po lewej stronie płomieni. Czy możesz popchnąć oba naraz?",
       "Idź dwa pola w górę, dwa w lewo i jedno w górę. Pchnij dwa razy w prawo, aż pierwszy płomień dotknie cienia wody."
     ],
     [
       "Zmiana orbity",
-      "Gdy obracasz planszę, światło księżyca nie zmienia kierunku.",
+      "Światło księżyca pada stale w tę samą stronę. Obróć planszę, by ogień trafił w cień.",
       "Pchnij kryształ na prawy skraj półki. W których dwóch kierunkach ogień jest o dwa pola od niego?",
       "Idź o pole w górę i pchnij kryształ o pole w prawo. Obróć planszę dwa razy w prawo. Po każdym obrocie cień padnie na inne ognisko."
     ],
     [
       "Spadek ciśnienia",
-      "Każdy poziom różnicy wysokości między kryształem a celem wydłuża cień o jedno pole.",
-      "Zanim zepchniesz kryształ niżej, zgaś cieniem ogień odległy o dwa pola.",
-      "Zacznij od dalekich płomieni. Przesuń kryształ wzdłuż grani i zepchnij o stopień niżej. Cień zbliży się o jedno pole."
+      "Z wysokości dwóch stopni cień sięga do 2 pól. Stopień niżej już tylko do 1 pola.",
+      "Światło opada o stopień na każde pole i zatrzymuje się, gdy trafi na półkę.",
+      "Przesuń kryształ wzdłuż grani. Obróć planszę tak, by cień trafił w ogień dwa pola dalej. Zepchnij kryształ o stopień i obróć planszę, by dosięgnąć ognia na sąsiednim polu. Jeśli spadł za wcześnie, cofnij ten ruch."
     ],
     [
       "Zbieg linii",
@@ -230,9 +230,9 @@
     ],
     [
       "Bocznica towarowa",
-      "Przesuń dziedziniec, załaduj płomień i przewieź go pod cień wody.",
-      "Gdzie ustawić dwa zewnętrzne płomienie, by połączyć ogień na dziedzińcu?",
-      "Przesuń dziedziniec o dwa pola w prawo, za cień. Stań pod parą płomieni i pchnij trzy razy w górę. Od środka pchnij lewą ścianę, by wrócić w cień."
+      "Jak zejdziesz po przesunięciu kryształu?",
+      "Dziedziniec zasłania drogę powrotną.",
+      "Przesuń dziedziniec o pole w prawo. Przejdź przez most i pchnij kryształ do końca w prawo. Zejdź i przesuń dziedziniec o kolejne pole w prawo. Wepchnij oba płomienie od dołu, wejdź do środka i pchnij lewą ścianę."
     ],
     [
       "Potrójny dopływ",
@@ -242,9 +242,9 @@
     ],
     [
       "Wyjście z chłodni",
-      "Pchnij płomień po lodzie, by wypadł przez boczną bramę.",
-      "Czy możesz przesunąć bramę do pierścienia, gdy płomień czeka w progu?",
-      "Przejdź przez pierścień i wejdź prawą bramą. Obejdź płomień od góry i pchnij go po lodzie w prawo do bramy. Wejdź na lód, pchnij dolną ścianę w dół, wróć wyżej i wypchnij płomień do pierścienia."
+      "Gdzie znika most, gdy stoisz na pierścieniu?",
+      "Zejdź z pierścienia. O ile pól przesunięty jest lodowy tor?",
+      "Zejdź z pierścienia w prawo i przejdź przez most na dziedziniec. Pchnij górną ścianę dwa razy, by prawa brama zrównała się z pierścieniem. Stań po lewej stronie płomienia, pchnij go po lodzie i wypchnij za bramę."
     ],
     [
       "Dwa odpływy",
@@ -272,8 +272,8 @@
     ],
     [
       "Pamięć optyczna",
+      "Na którym polu po obrocie zostaje woda?",
       "Obrót zostawia tylko pierwszy cień wody na ziemi. Przesuń kryształ, by go usunąć.",
-      "Niech cień ognia dotknie śladu.",
       "Najpierw wybierz pole na ślad wody."
     ],
     [
@@ -398,9 +398,9 @@
     ],
     [
       "Zamarznięty lont",
-      "Każdy lodowy tor prowadzi do innej części stopnia.",
-      "Które pola mają być na tym samym poziomie przy ostatnim pchnięciu kryształu do pierścienia?",
-      "Przesuń bombę o pole w prawo i pchnij w dół po prawym torze, by obniżyć pierścień i dojście do niego. Pchnij kryształ w górę i obróć planszę, by złapać cień ognia. Pchnij go jeszcze raz w górę, a potem z lewej strony do pierścienia."
+      "Trzy lodowe tory, trzy miejsca lądowania.",
+      "Który stopień przy wyrwie trzeba obniżyć razem z kryształem?",
+      "Puść bombę prawym torem. Stań nad wyrwą i obróć planszę tak, by cień ognia dotknął kryształu w chwili pojawienia się mostu. Przejdź przez most, wepchnij kryształ z powrotem na lód, a potem do pierścienia."
     ],
     [
       "Ostatni ładunek",
@@ -434,15 +434,15 @@
     ],
     [
       "Księżycowy hamulec",
+      "Przy obrocie obserwuj sierpy księżyca na lodzie.",
       "Obrót zmienia księżycowy lód. Jasny daje poślizg, ciemny zatrzymuje.",
-      "Kryształ musi skręcić na rozwidleniu. Który półksiężyc go tam zatrzyma?",
       "Pchnij kryształ w górę do lodowej ścieżki. Przyciemnij lód i poślij kryształ do rozwidlenia. Obróć planszę z powrotem, by złapać cień ognia. Pchnij kryształ w dół przez jasny półksiężyc i obróć planszę raz w lewo."
     ],
     [
       "Jedna zmiana toru",
-      "Obróć planszę, by zmienić księżycowy lód.",
-      "Dwa tory spotykają się na zakręcie. Gdzie trzeba drobnych kroków, a gdzie jednego długiego ślizgu?",
-      "Przepraw się przez fioletowy pierścień. Przyciemnij zakręt i przepchnij kryształ obok pierwszego ognia. Rozświetl prosty tor na powrót."
+      "Kto ma przejść przez pierścień?",
+      "Do których dwóch miejsc sięga cień kryształu zatrzymanego tuż przed pierścieniem?",
+      "Przyciemnij księżycowy lód i pchnij kryształ tuż przed pierścień. Cieniem zgaś płomień, a potem zbuduj most. Przeprowadź kota przez most i pierścień. Przesuń kryształ na start i puść go po jasnym torze."
     ],
     [
       "Zegar stanął",
@@ -684,9 +684,12 @@
     "从此，水晶的影子里有了潮声。": "Od tej pory w cieniu kryształu słychać szum fal.",
     "天亮了。下城的月光账单上，写着零元。": "O świcie rachunek za światło księżyca dla dolnego miasta wyniósł zero.",
     "本关线索": "Wskazówka",
+    "这条路走不通了。可以退回到走错的那一步之前。": "To ślepy zaułek. Możesz wrócić do rozwidlenia.",
+    "回到分岔处（撤销 %d 步）": "Wróć do rozwidlenia  ·  -%d",
     "以开局时的方向为准": "Kierunki odnoszą się do widoku początkowego.",
     "按住 %s 前进": "Przytrzymaj %s, by iść",
     "下一关": "Następna zagadka",
-    "撤销重玩": "Cofnij restart"
+    "撤销重玩": "Cofnij restart",
+    "再想一步": "Kolejna wskazówka"
   }
 }

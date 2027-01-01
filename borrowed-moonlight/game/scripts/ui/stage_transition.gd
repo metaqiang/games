@@ -2,7 +2,7 @@ class_name StageTransition
 extends Control
 
 ## One clock drives the cover and both scene hand-offs. The board is only
-## rebuilt behind opaque black. There are no deferred timers to outlive a retry.
+## rebuilt behind the island illustration. No timers outlive a retry.
 enum Phase { IDLE, INTRO, CLEAR }
 enum Event { NONE, LOAD_BOARD, OPEN_MAP, FINISHED }
 
@@ -25,6 +25,8 @@ const DROP := [
 var phase := Phase.IDLE
 var index := 0
 var heading := ""
+var far_side := false
+var _stop := 0
 var caption := ""
 var elapsed := 0.0
 var handoff := 0.0
@@ -38,34 +40,55 @@ var _font: Font
 var _lamps: Array[bool] = []
 var _new_light: bool = false
 var _notice: String = ""
+var _shores := {}
+var paint_shore: Callable
+
+
+# Share the story's pixel plates. Render each shore only once, on separate
+# frames while the studio mark is at rest. Keep the text at UI resolution.
+func prepare_shore(shore: int) -> void:
+	if _shores.has(shore) or not paint_shore.is_valid() or DisplayServer.get_name() == "headless":
+		return
+	var view := SubViewport.new()
+	view.size = Vector2i(768, 432)
+	view.disable_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	view.gui_disable_input = true
+	add_child(view)
+	var paper := Control.new()
+	paper.size = view.size
+	paper.draw.connect(paint_shore.bind(paper, shore, 2.65))
+	view.add_child(paper)
+	_shores[shore] = view.get_texture()
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture_filter = TEXTURE_FILTER_NEAREST
 	mouse_filter = MOUSE_FILTER_STOP
-	_font = UITheme.get_font()
+	_font = UITheme.get_font(true)
 	hide()
 
 
-func _begin(kind: Phase, level: int) -> void:
+func _begin(kind: Phase, level: int, offshore: bool) -> void:
+	far_side = offshore
+	_stop = GameData.chart_index(level, offshore)
 	index = level
 	phase = kind
 	elapsed = 0.0
 	changed = false
 	_fast = false
 	_still = GameData.prefs.reduced
-	_light = Color(String(GameData.get_island(GameData.island_for(level)).highlight))
+	_light = Color(String(GameData.get_island(GameData.island_for(_stop)).highlight))
 	show()
 	queue_redraw()
 
 
-func introduce(level: int) -> void:
-	_begin(Phase.INTRO, level)
-	heading = GameData.level_name(level)
-	caption = GameData.loc("第 %02d 关", "LEVEL %02d") % GameData.level_number(level)
-	if GameData.is_bonus(level):
-		caption = GameData.demo_copy("future") + "   ·   " + GameData.puzzle_label(level)
+func introduce(level: int, far: bool = false) -> void:
+	_begin(Phase.INTRO, level, far)
+	prepare_shore(GameData.board_style(level, far))
+	heading = GameData.level_name(_stop)
+	caption = GameData.loc("第 %02d 关", "LEVEL %02d") % GameData.level_number(_stop)
 	_title_size = 72
 	while _title_size > 36 and _width(heading, _title_size, _tracking()) > 880:
 		_title_size -= 12
@@ -75,59 +98,49 @@ func introduce(level: int) -> void:
 
 
 func celebrate(level: int, homecoming: bool, new_light: bool = false) -> void:
-	_begin(Phase.CLEAR, level)
+	_begin(Phase.CLEAR, level, GameData.moon_idx == level)
 	# The chart branches. Capture the actual stops on this shore after
 	# record_win, before the map can take over or a profile changes.
-	var shore: int = GameData.island_for(level)
+	var shore: int = GameData.island_for(_stop)
 	_lamps.clear()
 	for stop: int in GameData.PER_ISLAND:
 		_lamps.append(GameData.is_cleared(shore * GameData.PER_ISLAND + stop))
-	_new_light = new_light and _lamps[level % GameData.PER_ISLAND]
+	_new_light = new_light and _lamps[_stop % GameData.PER_ISLAND]
 	heading = GameData.island_name(shore)
-	caption = GameData.level_name(level) + "   ·   " + GameData.loc("通过", "CLEAR")
+	caption = GameData.level_name(_stop) + "   ·   " + GameData.loc("通过", "CLEAR")
 	_notice = ""
 	var lights := GameData.cleared_count()
-	var total := GameData.edition_level_count()
-	# The last lamp on the second shore can precede a skipped side path.
-	# Celebrate each milestone once, including when both happen together.
-	var demo_end := _new_light and GameData.is_public_demo() and (GameData.level_number(level) == total or lights == total)
+	var total := GameData.levels.size()
 	if homecoming:
 		_notice = GameData.loc("%s回来了", "%s has returned") % GameData.island_resident(shore)
-		if lights == total and not GameData.is_public_demo():
-			heading = GameData.loc("全部通过", "ALL CLEAR")
+	if _new_light and lights + GameData.moon_total() == GameData.trail_stops.size():
+		heading = GameData.loc("全部通过", "ALL CLEAR")
 	var opened: bool = false
-	if demo_end:
-		heading = GameData.demo_complete_text()
-		caption = GameData.loc("海灯 %d/%d", "Lanterns %d/%d") % [lights, total]
-		if lights == total:
-			caption = GameData.loc("全部通过", "ALL CLEAR") + "   ·   " + caption
+	if far_side:
+		var count := GameData.island_cleared_count(shore)
+		if _new_light:
+			caption = GameData.loc("海灯 %d/%d", "Lanterns %d/%d") % [count, GameData.PER_ISLAND]
+		if _new_light and count == GameData.CROSSING_LIGHTS and shore + 1 < GameData.CHART_ORDER.size():
+			opened = true
+			caption += GameData.loc("   ·   %s已开放", "   ·   %s is open") % GameData.island_name(shore + 1)
 	elif _new_light:
 		caption = GameData.loc("点亮第 %d 盏海灯", "Lantern %d lit") % lights
 		var shores: PackedStringArray = PackedStringArray()
 		for island: int in GameData.islands.size():
-			if GameData.is_in_edition(island * GameData.PER_ISLAND) and GameData.just_opened_island(island, level):
+			if GameData.just_opened_island(island, level):
 				shores.append(GameData.island_name(island))
-		opened = not shores.is_empty() or (not GameData.is_public_demo() and GameData.just_opened_finale(level))
+		opened = not shores.is_empty() or GameData.just_opened_finale(level)
 		if not shores.is_empty():
 			var suffix: String = GameData.loc("   ·   %s已开放", "   ·   %s is open" if shores.size() == 1 else "   ·   %s are open")
 			caption += suffix % GameData.loc("和", " & ").join(shores)
 		elif opened:
 			caption += GameData.loc("   ·   第 %d 关已开放", "   ·   Level %d is open") % total
-	if GameData.is_bonus(level):
-		heading = GameData.demo_copy("future")
-		_lamps.clear()
-		for i in GameData.bonus_levels.size():
-			_lamps.append(GameData.bonus_cleared(i))
-	elif _new_light and GameData.is_public_demo() and lights == GameData.BONUS_UNLOCK:
-		var key := InputGlyphs.glyph("hint") if InputGlyphs.using_gamepad else "T"
-		_notice = key + "   ·   " + GameData.demo_copy("future")
-		opened = true
-	if not demo_end and not opened and not _notice.is_empty():
+	if not opened and not _notice.is_empty():
 		caption += "   ·   " + _notice
 		_notice = ""
 	_title_size = 48 if _width(heading, 48, _tracking()) < 640 else 36
 	accessibility_name = (heading + "  " + caption + "  " + _notice).strip_edges()
-	handoff = 2.35 if demo_end else (1.95 if opened else (1.68 if homecoming else 1.36))
+	handoff = 1.95 if opened else (1.68 if homecoming else 1.36)
 	duration = handoff + (0.12 if _still else 0.26)
 
 
@@ -236,13 +249,13 @@ func _intro(centre: Vector2) -> void:
 func _lamp_strength(stop: int) -> float:
 	if not _lamps[stop]:
 		return 0.0
-	if _still or not _new_light or stop != index % GameData.PER_ISLAND:
+	if _still or not _new_light or stop != _stop % GameData.PER_ISLAND:
 		return 1.0
 	return smoothstep(0.48, 0.65, elapsed)
 
 
 func _sea_lamp(at: Vector2, stop: int, a: float) -> void:
-	var current: bool = stop == index % GameData.PER_ISLAND
+	var current: bool = stop == _stop % GameData.PER_ISLAND
 	var strength: float = _lamp_strength(stop)
 	var glow: float = strength * a
 	var rim: Color = Color("#6688a5").lerp(GOLD, strength)
@@ -308,8 +321,20 @@ func _clear(centre: Vector2) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(Color.BLACK if phase == Phase.INTRO else INK, cover()))
+	var screen := Rect2(Vector2.ZERO, size)
+	var alpha := cover()
 	if phase == Phase.INTRO:
+		var coast: Texture2D = _shores.get(GameData.board_style(index, far_side))
+		if coast != null:
+			var frame := coast.get_size()
+			var extent := frame * maxf(size.x / frame.x, size.y / frame.y)
+			draw_texture_rect(coast, Rect2(((size - extent) * 0.5).floor(), extent.ceil()), false, Color(Color.WHITE, alpha))
+		var tint := INK.lerp(_light, 0.045)
+		draw_rect(screen, Color(tint, alpha * (0.60 if coast != null else 1.0)))
+		# Keep the shore lights at the sides, with quiet water under the lettering.
+		for i in 10:
+			_dash(size * 0.5, 720 + i * 50, 216 + i * 24, Color(INK, 0.080 * alpha))
 		_intro((size * 0.5).round())
 	elif phase == Phase.CLEAR:
+		draw_rect(screen, Color(INK, alpha))
 		_clear((size * 0.5).round())
