@@ -1,0 +1,596 @@
+@font-face {
+  font-family:BellSilk; src:url("./fonts/silk.ttf") format("truetype");
+  font-display:swap;
+}
+@font-face {
+  font-family:BellPixel; src:url("./fonts/ark.ttf") format("truetype");
+  font-weight:100 900; font-display:swap;
+}
+@font-face {
+  font-family:BellCounter; src:url("./fonts/counter.ttf") format("truetype");
+  font-weight:100 900; font-display:swap;
+  unicode-range:U+0021,U+0023-0025,U+002B-003A,U+003F,U+00D7,U+2212;
+}
+@font-face {
+  font-family:BellSans; src:url("./fonts/sans.ttf") format("truetype");
+  font-weight:100 900; font-display:swap;
+}
+@font-face {
+  font-family:BellKorean; src:url("./fonts/kr.ttf") format("truetype");
+  font-weight:200 900; font-display:swap;
+}
+:root {
+  color-scheme: dark;
+  --gold:#ffcb71; --ivory:#fff6df; --dark:#101e39;
+  --mint:#60f9cc; --rose:#ff7162; --up:var(--rose); --down:var(--mint);
+  --brass:#d99b5c; --dim:#c8dce8; --rule:#f9bc746f;
+  --copy:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC",BellSans,BellKorean,sans-serif;
+  --display:BellPixel,BellSans,BellKorean,sans-serif;
+  --digits:BellCounter,var(--display);
+  --shadow:0 .09em #0b1933;
+  font-family:var(--display); font-synthesis:none;
+  font-size:clamp(13px,min(4.1vw,2.3vh),24px);
+  background:#101e39; color:var(--ivory);
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none }
+body,h1,h2,h3,p { margin:0 }
+body {
+  position:fixed; inset:0; height:100vh; height:100dvh; overflow:hidden;
+  display:flex; justify-content:center; touch-action:pan-y;
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#mat,#field,#rain { pointer-events:none; position:fixed; inset:0; width:100%; height:100% }
+#mat { background:#06122d; overflow:hidden }
+#rain { bottom:auto }
+[hidden] { display:none !important }
+button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.4em;
+  background:none; border:none; color:inherit; padding:0; font:inherit; cursor:pointer;
+  border-radius:0; touch-action:pan-y; -webkit-appearance:none; appearance:none;
+}
+button:disabled { cursor:default }
+button:focus-visible { outline:2px solid var(--ivory); outline-offset:1px }
+svg { display:block; flex-shrink:0 }
+button>svg { width:1.2em; height:1.2em; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linejoin:round; stroke-linecap:round }
+i,em { font-style:normal }
+em { color:var(--gold) }
+small { font-size:.78rem; color:var(--dim) }
+b { font-weight:650 }
+#game {
+  width:100%; height:100%; position:relative; isolation:isolate;
+  display:grid; grid-template-rows:calc(18.7% + env(safe-area-inset-top)) minmax(0,1fr);
+}
+body.study #game { visibility:hidden }
+body.green { --up:var(--mint); --down:var(--rose) }
+#scene {
+  min-height:0; padding:calc(env(safe-area-inset-top) + .84rem) 1.12rem .66rem;
+  display:grid; grid-template-columns:1fr auto; grid-template-rows:minmax(0,1fr) auto;
+  align-items:center; gap:.52rem;
+}
+.brand { position:relative; width:60%; height:100%; min-height:0 }
+.brand svg {
+  position:absolute; inset:0; width:100%; height:100%; font:400 1rem BellSilk,monospace;
+  filter:drop-shadow(0 .11rem 0 #071328);
+}
+.brand rect { animation:cursor 1.5s steps(1,end) infinite }
+@keyframes cursor { 75% { opacity:.25 } }
+.still .brand rect,.sleeping .brand rect { animation:none }
+#menu { width:2.55rem; height:2.46rem }
+#menu svg { width:1.32rem; height:1.32rem; stroke-width:2 }
+#account {
+  grid-column:1/-1; display:grid; grid-template-columns:auto minmax(0,1fr);
+  align-items:center; gap:.13rem .5rem; text-align:right;
+  font-family:var(--digits); text-shadow:var(--shadow);
+}
+#account .night { font-size:.9rem; font-weight:650; letter-spacing:.025em; color:var(--ivory) }
+#account .night i { color:#cbdbe5; font-weight:500 }
+#capital {
+  grid-column:1; grid-row:1/3; font:700 2.72rem/1.03 var(--digits); color:var(--gold);
+  letter-spacing:-.018em; text-shadow:0 .064em #9a5836,0 .11em #0b1832;
+}
+#account small { font-size:.87rem; color:#ffebb8 }
+#desk { position:relative; min-height:0; padding:0 1.02rem 1.03rem; display:flex; flex-direction:column }
+#trade {
+  flex:1; min-height:0; display:grid; grid-template-rows:3.45rem minmax(0,1fr) 3.3rem minmax(0,min(22vh,12.2rem)) 8.5rem;
+}
+.mission {
+  margin:0 -.32rem; padding:0 .32rem; border-block:1px solid var(--rule);
+  display:flex; align-items:center; justify-content:space-between; gap:.35rem;
+  background:linear-gradient(90deg,#10253b34,#10253b8c,#10253b34);
+}
+.mission aside { display:grid; gap:.15rem; text-align:left; line-height:1.1 }
+.mission b { font:700 1.07rem var(--display); color:var(--gold); white-space:nowrap }
+.mission small { color:#e2ceaf; font-size:.77rem; line-height:1.12 }
+.mission strong { font:700 1.27rem var(--digits); color:var(--gold); white-space:nowrap }
+.mission .steps { display:flex; align-items:center; gap:.65rem }
+.steps i { color:#c1b9a3; font:600 1.3rem var(--digits) }
+.steps small { font:500 .83rem var(--digits); white-space:nowrap }
+.steps .active { color:var(--gold) }
+.steps .done { color:var(--mint) }
+@keyframes chime { 20% { transform:rotate(-14deg) } 50% { transform:rotate(10deg) } 70% { transform:rotate(-5deg) } }
+.contract { display:flex; align-items:center; gap:.4rem; padding:.43rem .72rem; font-size:.88rem }
+.mission .fees { margin-left:auto; display:grid; font:bold .93rem var(--digits); text-align:right; margin-right:.26rem; gap:.17rem; color:var(--mint) }
+.loss,.fees i { color:var(--rose) }
+.gain { color:var(--mint) }
+#plot { position:relative; display:flex; flex-direction:column; justify-content:stretch; min-height:0 }
+.market-info {
+  display:flex; align-items:center; gap:.6rem; min-height:2.3rem; font-size:.78rem; color:var(--dim);
+}
+.market-info b { font:700 1.48rem var(--digits); margin-left:.3rem; vertical-align:-.08em }
+.market-info .right { margin-left:auto; display:flex; gap:.55rem; align-items:center }
+.market-info .urgent { color:var(--rose) }
+#bars {
+  position:relative; margin:0 .2rem 0 1.44rem; flex:1;
+  background:repeating-linear-gradient(0deg,#bbd8ed20 0 1px,transparent 1px 25%),#08193053;
+  display:flex; align-items:stretch;
+}
+.mark {
+  position:absolute; width:100%; border-top:1px dashed #d5d8af70; pointer-events:none;
+}
+.stop { border-color:#f165568a }
+#bars .mark span {
+  position:absolute; left:-.14rem; transform:translate(-100%,-52%); font:600 .8rem var(--digits); color:var(--dim);
+}
+#bars .stop span { color:var(--rose) }
+.bar {
+  flex:1; height:100%; min-width:0; position:relative; color:var(--up); border-right:1px solid #90bfd210;
+  --wick:var(--up); align-items:flex-start;
+}
+.bar:first-of-type { border-left:1px solid #90bfd210 }
+.bar.down { --wick:var(--down); color:var(--down) }
+.bar.gone { opacity:.5 }
+.bar.hit { background:#ed604022; box-shadow:inset 0 -2px var(--rose) }
+.bar i {
+  position:absolute; top:var(--hi); height:var(--length); width:46%; min-height:3px; max-width:2.3rem;
+  background:var(--wick); border-radius:1.5px; box-shadow:0 2px 3px #0814264f,inset 0 1px #fff9d577;
+}
+.bar i::after {
+  content:""; position:absolute; left:50%; transform:translateX(-50%); top:-.38rem; bottom:-.38rem;
+  width:2px; background:var(--wick); z-index:-1;
+}
+.bar.down i { background:repeating-linear-gradient(165deg,#0c1d3555 0 2px,transparent 2px 5px),var(--wick) }
+.bar b { position:absolute; font:700 1.26rem/1 var(--digits); top:calc(var(--hi) - 1.7rem); text-shadow:var(--shadow) }
+.bar.down b { top:calc(var(--hi) + var(--length) + .45rem) }
+.bar.target { background:linear-gradient(0deg,#ecb85545,#ffe88115); box-shadow:inset 0 -2px var(--gold) }
+.bar.aim { background:#f4d58914; box-shadow:inset 0 -1px #f5c78745 }
+.bar.aim:active,.bar.aim:focus-visible,.bar.over { background:#f1ce8948 }
+.bar.changed i,.bar.tick i { animation:pulse .38s ease-out }
+.bar.tick { background:linear-gradient(0deg,#dc973637,#e1bc8326) }
+@keyframes pulse { 0% { filter:brightness(1.9); transform:scaleX(1.16) } }
+.deal .bar i { transform-origin:center bottom; animation:grow .25s ease-out var(--delay) backwards }
+.deal .bar.down i { transform-origin:center top }
+.deal .card .plate { animation:print .38s ease-out backwards }
+.deal .card:nth-child(2) .plate { animation-delay:.05s }
+.deal .card:nth-child(3) .plate { animation-delay:.1s }
+@keyframes grow { from { transform:scaleY(.14) } }
+@keyframes print { from { opacity:.6; transform:translateY(.48rem) } }
+#rail {
+  display:flex; justify-content:space-between; align-items:center; font-size:.83rem; color:var(--gold);
+}
+#rail button { gap:.25rem; height:72%; padding-inline:.44rem; white-space:nowrap }
+#hint { font-weight:600; font-size:.88rem; line-height:1.16; text-align:center; color:var(--ivory) }
+#hint .tip { color:#ffe198 }
+#rail button#hint { display:block; background:none; border:none; box-shadow:none; height:95%; color:inherit }
+#rail button#hint small { text-decoration:underline; text-underline-offset:.16em; color:var(--gold) }
+#hint small { display:block; font-size:.79rem; line-height:1.15; margin-top:.13rem; font-weight:450; color:#d0e1ec }
+#trade[data-focus=undo] [data-cmd=undo],#trade[data-focus=contract] [data-cmd=contract],
+#trade[data-focus=one] [data-cmd=one],#trade[data-focus=long] [data-cmd=long],
+#trade[data-focus=short] [data-cmd=short] { --rim:var(--gold); --ink:var(--gold) }
+
+.hand { display:grid; gap:.55rem; grid-template-columns:repeat(3,minmax(0,1fr)); min-height:0; padding:.24rem 0 .3rem }
+.card {
+  position:relative; isolation:isolate; flex-direction:column; align-items:stretch; gap:0; padding:.28rem;
+  min-width:0; min-height:0; border-radius:.4rem;
+  --paper:#fff8e9; --border:#b48a57; --print:#70512f;
+  background:linear-gradient(106deg,#ffcb7108,#fff7 33%,transparent 58%,#e9b16819),
+    repeating-linear-gradient(128deg,#94551508 0 1px,transparent 1px 5px),var(--paper);
+  color:#162c44; box-shadow:0 2px #bd975d,0 4px 6px #05163162,inset 0 1px #fff;
+  transition:transform .12s ease-out,box-shadow .12s ease-out;
+}
+.card::before {
+  content:""; position:absolute; inset:.16rem; border:1px solid var(--border); border-radius:.25rem; pointer-events:none;
+}
+.stub {
+  display:flex; justify-content:space-between; align-items:center; margin:0 .22rem .04rem;
+  font:650 .68rem/1 var(--digits); letter-spacing:.04em; color:var(--print);
+  height:1.07rem; border-bottom:1px dashed var(--border); flex-shrink:0;
+}
+.stub::after {
+  content:""; height:56%; width:47%;
+  background:repeating-linear-gradient(90deg,currentColor 0 .11em,transparent .11em .24em,
+    currentColor .24em .48em,transparent .48em .61em,currentColor .61em .73em,
+    transparent .73em .82em,currentColor .82em .96em,transparent .96em 1.24em);
+}
+.card .plate {
+  position:relative; min-height:0; flex:1; margin:.14rem; display:flex; align-items:center; justify-content:center;
+  container-type:size; background:#0a2022; border-radius:.14rem; overflow:hidden;
+}
+.skill {
+  display:block; width:100%; aspect-ratio:1; max-height:100%; flex:none;
+  background-image:url("./skills.png"); background-position-y:0%; background-repeat:no-repeat;
+  image-rendering:pixelated;
+}
+.green .skill { background-position-y:100% }
+@supports (width:1cqh) {
+  .plate .skill,.plate .relic { width:min(100cqw,100cqh); height:min(100cqw,100cqh) }
+}
+.card b { font:800 1.24rem/1.27 var(--display); letter-spacing:.075em; margin:.12rem 0 .08rem; text-shadow:0 .064em #c5b5a3 }
+.card small { display:flex; justify-content:center; align-items:center; color:#344051; font-size:.78rem; line-height:1.18; height:2.05rem; white-space:pre-line; padding-bottom:.18rem }
+.card.foil,.card.used {
+  --border:#c78c50; --print:#ffda96;
+  color:#ffdf97; box-shadow:0 2px #976437,0 4px 6px #05163162,inset 0 1px #ffe19e;
+  background:linear-gradient(138deg,#816044 -20%,#273957 31%,#111e3b 73%,#374258);
+}
+.card.foil b { text-shadow:var(--shadow) }
+.card.foil small { color:#fff4d6 }
+.card.foil .plate { background:#100d1b }
+.card.used {
+  --print:#c79e69; --border:#a98258;
+  background:linear-gradient(126deg,#253b54,#12253d 48%,#183954);
+  color:#d6ad70; justify-content:flex-start;
+}
+.card.used .back { width:77%; height:73%; margin:auto; stroke-linejoin:miter; stroke-width:1.35 }
+.card.dim { opacity:.64 }
+.card.guide,.card.picked {
+  transform:translateY(-.24rem);
+  box-shadow:0 0 0 2px #ffca56,0 4px #ac7533,0 .4rem .65rem #030e2266;
+}
+.card.pressing { transform:translateY(2px); transition-duration:25ms; box-shadow:0 1px 2px #0a16264d }
+.card.guide { animation:breathe 2.5s ease-in-out infinite }
+@keyframes breathe { 50% { filter:brightness(1.045) } }
+#ticket { display:grid; grid-template-rows:1fr 1.15fr; gap:.73rem; padding-top:.74rem }
+.row { display:flex; gap:.67rem; min-height:0 }
+.segment { display:flex; flex:1; gap:.35rem; min-height:0; min-width:0 }
+.segment button { flex:1; min-width:0; font-size:.96rem; font-weight:650; white-space:nowrap }
+.secondary,.primary { flex:1; font-weight:650; font-size:.99rem; line-height:1.12 }
+.primary { letter-spacing:.06em; font-size:1.15rem; font-family:var(--display); font-weight:850 }
+.primary svg { width:1.55rem; height:1.55rem }
+#ticket .primary { font-size:1.32rem }
+.skip svg { animation:chime .45s ease-out infinite }
+/* The raised face and its lower edge share the same continuous radius.
+   The dark lip gets shorter by exactly the key's travel on contact. */
+.primary,.secondary,.segment button,.contract,#menu,#rail button,#quiet .q-cover button,
+#quiet nav button,#quiet .q-tools button,#sheet .top button {
+  --light:#345568; --shade:#1b3654; --rim:#80a6c897; --foot:#081629;
+  --ink:var(--ivory); --reflex:#ddefff38; --height:2px; --travel:0px;
+  color:var(--ink); border-radius:.55rem;
+  border:1px solid var(--rim);
+  background:linear-gradient(var(--light),var(--shade));
+  box-shadow:inset 0 1px var(--reflex),0 calc(var(--height) - var(--travel)) 0 var(--foot),0 3px 4px #06132755;
+  transform:translateY(var(--travel));
+  transition:transform 90ms ease-out,box-shadow 90ms ease-out;
+}
+.primary {
+  --height:3px; --light:#fff2c6; --shade:#ffcb71; --rim:#ffd78f;
+  --foot:#ab6635; --ink:#382813; --reflex:#ffffe4;
+  text-shadow:0 .08em #fff8cf;
+}
+.secondary,.contract { --ink:#ffe2a0; --rim:#c3af6f99; --light:#2e4e67; --shade:#182f4c }
+.segment button { --ink:#dfecf7; --light:#23425d; --shade:#132942 }
+.segment .current,.contract.taken { --light:#497888; --shade:#295675; --rim:#a1d0e8; --ink:#fff6df }
+.segment .up { --ink:var(--up) }
+.segment .down { --ink:var(--down) }
+.segment .up.current,.segment .down.current {
+  --light:var(--base); --shade:var(--base); --ink:#191f1a; --rim:#fff5d84d; --reflex:#fff5d88c;
+  background:linear-gradient(#fff7d524,#0000 82%),var(--base);
+}
+.segment .up.current { --base:var(--up); --foot:#aa4637 }
+.segment .down.current { --base:var(--down); --foot:#22816a }
+.green .segment .up.current { --foot:#22816a }
+.green .segment .down.current { --foot:#aa4637 }
+#menu,#rail button,#quiet .q-cover button,#quiet nav button,#quiet .q-tools button {
+  --ink:#fce9b4; --light:#2d5068; --shade:#1c354e; --rim:#9bb6d781;
+}
+.primary.pressing,.secondary.pressing,.contract.pressing,.segment .pressing,
+#menu.pressing,#rail .pressing,#quiet button.pressing:not(.card),#sheet .top .pressing {
+  --travel:var(--height); --reflex:#101d3618; transition-duration:25ms; filter:brightness(.96);
+}
+.result .pressing,.draft .row .pressing,#sheet .toggle.pressing {
+  transform:translateY(1px); color:var(--gold); background:#fff4c50a;
+}
+button.secondary:disabled,#rail button:disabled,#quiet nav button:disabled,#quiet .q-tools button:disabled,.contract:disabled {
+  --height:1px; --reflex:#ffffff0d; --ink:#9dabbc; --rim:#b0cbe542;
+  --light:#203c55; --shade:#1b334b; color:var(--ink);
+}
+/* The payout and the next night's audit share one continuous sheet. */
+.settled { flex:1; min-height:0; display:flex; flex-direction:column; gap:.67rem; text-align:center; justify-content:space-evenly }
+.result { display:grid; gap:.32rem; border-top:1px solid var(--rule); padding-top:.8rem }
+.result h2 { font:800 1.22rem var(--display); letter-spacing:.1em; color:var(--gold) }
+.result .sum { font:700 2.45rem/1.05 var(--digits) }
+.result button { min-height:2.25rem; color:var(--dim); font-size:.9rem; gap:.46rem }
+.result .audit { font-size:.9rem; line-height:1.5; color:#dfbd85; padding:.4rem 0; border-block:1px solid var(--rule) }
+.draft { flex:1; display:flex; flex-direction:column; min-height:0; justify-content:center; gap:.63rem }
+.draft .row { justify-content:space-between; align-items:center; font-size:.85rem; min-height:1.4rem }
+.draft .row span { display:flex; align-items:center }
+.draft .row button { min-height:2.45rem; padding-inline:.34rem; color:var(--gold) }
+.draft .hand { flex:1; min-height:0; max-height:13.8rem }
+.catalog .relic,.plate .relic {
+  display:inline-block; aspect-ratio:1; max-height:100%; max-width:100%; background-image:url("./relics.png"); background-size:400% 400%; image-rendering:pixelated;
+}
+.offer { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; font-size:.79rem; color:var(--gold) }
+.offer .treasure { color:var(--mint) }
+.offer small { display:block; margin-top:.12rem; line-height:1.1; font-size:.72rem }
+.bets { display:grid; gap:.45rem; border-top:1px solid var(--rule); padding-top:.52rem; margin-bottom:.1rem }
+.bets .row { height:2.85rem }
+.bets small { line-height:1.2; color:#d0dfeb }
+.points { display:flex; align-items:center; gap:.75rem; justify-content:space-between }
+.points b { color:var(--gold); font-size:.91rem; white-space:nowrap }
+.points i { font:bold 1.2rem var(--digits); margin-left:.16rem }
+.points small { text-align:right }
+.explain { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.67rem }
+.explain small { font-size:.75rem; text-wrap:balance }
+.ending h2 { font-size:2rem }
+.ending .result { gap:1rem }
+.ending .row { min-height:3.2rem }
+.ending p { font:600 1.04rem/1.7 var(--display); letter-spacing:.08em }
+.ledger { display:flex; flex-wrap:wrap; justify-content:space-between; row-gap:.46rem; border-bottom:1px solid var(--rule); padding-bottom:.69rem }
+.ledger svg { width:100%; max-height:10vh }
+#shade { position:fixed; inset:0; z-index:3; display:flex; justify-content:center; align-items:center;
+  background:#02080e50; padding:calc(.7rem + env(safe-area-inset-top)) .77rem calc(.7rem + env(safe-area-inset-bottom)); }
+body.lobby #game { visibility:hidden }
+#sheet {
+  max-height:100%; overflow:auto; width:min(100%,25rem); padding:.6rem 1.15rem 1.2rem;
+  background:linear-gradient(128deg,#233e59,#142a44 45%,#112038);
+  border:1px solid #c69565; border-radius:.58rem; box-shadow:0 .35rem 1rem #06132984;
+}
+#sheet .top { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--rule); margin-bottom:.77rem }
+#sheet .top button { font-size:1.4rem; color:var(--gold); width:2.1rem; height:2.1rem; margin:.15rem -.42rem .65rem 0 }
+#sheet h2 { font:800 1.42rem var(--display); color:var(--gold) }
+#sheet h3 { font:700 1.12rem var(--display); margin:.9rem 0 .35rem; color:var(--gold) }
+#sheet p { color:#dae4ea; font-size:.9rem; line-height:1.65; margin:.52rem 0 }
+#sheet .row { min-height:2.85rem; margin-top:.68rem }
+#sheet small { display:block; line-height:1.5; margin-top:.7rem; text-align:center }
+#sheet .toggle,#sheet .entry {
+  display:flex; justify-content:space-between; align-items:center; min-height:2.8rem;
+  font-size:.95rem; border-bottom:1px solid var(--rule); width:100%;
+}
+#sheet .entry:last-child { border-bottom:none }
+#sheet .entry strong { font:700 1.2rem var(--digits) }
+#sheet .toggle span:last-child { color:var(--gold) }
+#sheet .toggle.off span:last-child { color:var(--dim) }
+#sheet .share-row { display:flex; align-items:stretch; gap:.55rem; margin:.45rem 0 }
+#sheet .share-row button { flex:0 0 auto; padding-inline:.78rem }
+#run-code,#run-seed {
+  min-width:0; width:100%; border:1px solid var(--rule); color:var(--ivory); background:#08182a;
+  font:500 max(16px,1rem) var(--display); border-radius:.38rem; padding:.5rem .62rem; min-height:2.7rem;
+  -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; touch-action:auto;
+}
+#run-code { font:600 .9rem ui-monospace,monospace; color:var(--gold) }
+#run-seed::placeholder { color:var(--dim) }
+#run-seed:focus,#run-code:focus { outline:1px solid var(--gold) }
+#run-seed[aria-invalid] { outline:1px solid #ffa694 }
+#sheet #seed-error { color:#ffb6a3; text-align:left }
+#sheet .languages { display:grid; grid-template-columns:1fr 1fr; gap:.48rem }
+#sheet .languages button { min-height:3rem; font-size:.94rem; padding:.24rem; letter-spacing:normal; font-family:inherit }
+#sheet .catalog { white-space:normal }
+#sheet .catalog .entry { min-height:3.1rem; gap:.5rem }
+.catalog .relic,.catalog .icon { width:2.5rem; height:2.5rem }
+.catalog b { font:700 1rem var(--display); color:var(--gold) }
+#sheet .catalog small { flex:1; margin:0; text-align:right; color:#ccdae7 }
+#toast { position:fixed; pointer-events:none; left:50%; transform:translateX(-50%); top:calc(14% + env(safe-area-inset-top));
+  z-index:4; font-size:.9rem; color:var(--ivory); padding:.64rem .84rem; width:max-content; max-width:88%; text-align:center;
+  background:#0a131ef5; border-radius:.25rem; opacity:0; transition:opacity .18s }
+#toast.show { opacity:1 }
+/* Preserve hard grid edges in the display face; small multi-line text uses
+   a reading face so that all stroke counters survive at phone sizes. */
+button,.mission b,.mission .fees,.mission strong,.steps i,.market-info b,
+.result h2,.result .sum,.points i,#hint .tip,#sheet h2,#sheet h3,.draft .row {
+  text-shadow:var(--shadow);
+}
+.primary,.segment .up.current,.segment .down.current { text-shadow:0 .07em #fff8cf88 }
+.card { text-shadow:none }
+.card small,.mission small,.market-info,.result .audit,.points small,.explain small,
+.offer small,#sheet p,#sheet small,.catalog small,#hint small,#toast,.ending>small {
+  font-family:var(--copy); text-shadow:none;
+}
+.segment button,.offer em,.bets button,.result button,.ledger small,#sheet .entry strong {
+  font-family:var(--digits);
+}
+#hint .tip,.card b,.mission b,#ticket .primary,#sheet h2,.result h2 {
+  -webkit-text-stroke:.017em currentColor;
+}
+#ticket .primary { font-size:1.38rem }
+body.wide #ticket .primary { font-size:1.19rem }
+body.wide .primary,body.wide .secondary { letter-spacing:normal; font-size:.89rem }
+body.wide .card b { font-size:.94rem; letter-spacing:normal; white-space:nowrap }
+body.wide .card small { font-size:.71rem; line-height:1.04; height:2.48rem; white-space:normal; overflow-wrap:anywhere }
+body.wide #hint { font-size:.78rem; padding-inline:.35rem }
+body.wide #hint small { font-size:.73rem }
+body.wide .points small,body.wide .explain small { font-size:.7rem }
+body.wide .points b { font-size:.83rem }
+body.wide #rail button { font-size:.73rem }
+body.wide .mission small { font-size:.73rem }
+body.wide .mission .steps { gap:.3rem }
+body.wide .mission .steps small { white-space:normal; text-align:center; text-wrap:balance; max-width:6.7rem }
+body.wide .mission b { font-size:.92rem }
+body.wide .contract { font-size:.77rem; padding:.45rem; white-space:nowrap }
+body.wide .segment button { font-size:.85rem }
+body.wide #sheet .segment button { white-space:normal; line-height:1.05; padding-inline:.12rem }
+body.wide .market-info { font-size:.69rem; gap:.4rem }
+body.wide .market-info b { font-size:1.18rem }
+body.wide .market-info .right { text-align:center; gap:.45rem }
+body.wide .market-info span:first-child { white-space:nowrap }
+body.wide .market-info .right span { flex-shrink:0 }
+body.wide .q-plot + .q-tools { font-size:.76rem }
+body.wide #quiet .q-note { font:500 .78rem/1.22 var(--copy) }
+body.wide #quiet h2 { font-size:1.8rem; letter-spacing:.01em }
+body.wide #quiet .q-score span { font-size:.74rem }
+body.wide #quiet .q-tools button { font-size:.78rem }
+body.wide .draft .row { font-size:.78rem }
+body.wide .draft .offer { font-size:.72rem }
+body.wide .result button { font-size:.78rem }
+body.wide .ledger small { font-size:.71rem }
+body.wide .ending p { letter-spacing:normal }
+.still *,.sleeping * { animation-play-state:paused !important }
+.still * { animation:none !important; transition:none !important }
+@media (max-height:700px) {
+  #scene { padding-top:calc(env(safe-area-inset-top) + .67rem); padding-bottom:.49rem }
+  #capital { font-size:2rem }
+  #trade { grid-template-rows:3.31rem minmax(0,1fr) 3.07rem minmax(0,22.2vh) 7.55rem }
+  #desk { padding-bottom:.66rem }
+  #ticket { gap:.54rem; padding-top:.54rem }
+  .market-info { min-height:2.05rem }
+  .card small { height:1.91rem }
+  .stub { height:.91rem; font-size:.61rem }
+  .card b { font-size:1.09rem; margin-top:0 }
+  .settled,.result,.draft { gap:.37rem }
+}
+@media (max-height:550px) {
+  #game { width:100%; grid-template-rows:20% minmax(0,1fr) }
+  #scene { gap:.26rem; padding-top:calc(env(safe-area-inset-top) + .45rem) }
+  #account { gap:.04rem .36rem }
+  #account .night,#account small { font-size:.8rem; letter-spacing:.01em }
+  #capital { font-size:2rem }
+  #trade { grid-template-rows:3rem minmax(0,1fr) 2.85rem minmax(0,21.4vh) 6.8rem }
+  .market-info { min-height:1.62rem }
+  .bar b { font-size:1rem; top:calc(var(--hi) - 1.33rem) }
+  .card small { font-size:.74rem }
+  .stub { height:.82rem; font-size:.59rem }
+  .result .sum { font-size:1.88rem }
+  .result button { min-height:1.45rem }
+  .result { padding-top:.33rem }
+  .bets { gap:.22rem; padding-top:.24rem }
+  .bets .row { height:2.48rem }
+  .draft .row button { min-height:1.9rem }
+  .result .audit { padding:.08rem 0; line-height:1.2 }
+  .settled,.draft { gap:.3rem }
+}
+/* A short phone leaves no room for a separate line above the illustration.
+   Stamp its margins, preserving at least the source grid of a 32px plate. */
+@media (max-height:550px) and (max-aspect-ratio:1/1) {
+  #trade .card .plate,#quiet .card .plate { margin-inline:1.28rem }
+  #trade .card .stub,#quiet .card .stub {
+    position:absolute; left:.4rem; right:.4rem; top:.49rem;
+    margin:0; border:none; font-size:.6rem; height:.7rem;
+  }
+  #trade .stub::after,#quiet .stub::after { width:.94rem; height:.61rem }
+  #quiet .card small { height:1.85rem }
+  body.wide #quiet .card small { height:2.18rem }
+}
+/* Larger portrait tablets get a horizontal masthead and the full screen
+   width. The phone keeps the taller two-row account display. */
+@media (min-aspect-ratio: 13/20) and (min-width:540px),
+       (min-aspect-ratio: 6/5) {
+  #game {
+    padding:calc(1.5vh + env(safe-area-inset-top)) 3.1vw 3.2vh;
+    grid-template-rows:13% minmax(0,1fr); row-gap:1.8vh;
+  }
+  #scene {
+    padding:0; grid-template-columns:minmax(0,1fr) minmax(0,1.85fr) auto;
+    grid-template-rows:100%; column-gap:2vw;
+  }
+  #menu { grid-column:3; grid-row:1 }
+  #account { grid-column:2; grid-row:1; gap:.16rem .4rem }
+  #capital { font-size:2.2rem }
+  #account .night { font-size:.91rem }
+  #account small { font-size:.82rem }
+  #desk { min-height:0; padding:0 }
+  #trade { grid-template-rows:3.41rem minmax(0,1fr) 3.14rem min(27vh,38vw) 7.58rem }
+  .brand { width:59% }
+  .bar b { font-size:1.08rem; top:calc(var(--hi) - 1.45rem) }
+  .bar.down b { top:calc(var(--hi) + var(--length) + .45rem) }
+  #trade .hand,.draft .hand { gap:1rem }
+  .card b { font-size:1.24rem }
+  .card small { font-size:.9rem; height:2.24rem }
+  .draft .hand { max-height:30vh }
+  .bar i { max-width:3.2rem }
+  #sheet { width:min(100%,32rem) }
+  #shade {
+    padding-inline:calc(.77rem + env(safe-area-inset-left)) calc(.77rem + env(safe-area-inset-right));
+  }
+}
+/* The tape and the playable hand share a row in landscape. They keep the
+   same DOM order, touch coordinates and vertical feed gestures as portrait. */
+@media (min-aspect-ratio: 6/5) {
+  :root { font-size:clamp(10px,min(2.92vh,1.85vw),50px) }
+  #game { grid-template-rows:16% minmax(0,1fr); row-gap:2.45vh }
+  #scene { grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr) auto }
+  .brand { width:61% }
+  #account { gap:.13rem .55rem }
+  #capital { font-size:2.8rem }
+  #account .night { font-size:1.07rem }
+  #account small { font-size:.97rem }
+  #menu { width:2.87rem; height:2.72rem }
+  #menu svg { width:1.48rem; height:1.48rem }
+  #trade {
+    min-width:0; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+    grid-template-rows:3.85rem minmax(0,1fr) 8.4rem;
+    grid-template-areas:"mission rail" "plot hand" "plot ticket"; column-gap:3.55vw;
+  }
+  .mission { grid-area:mission; margin:0; padding:0 .08rem }
+  #plot { grid-area:plot }
+  .market-info { min-height:3.45rem; font-size:.86rem }
+  .market-info b { font-size:1.72rem }
+  .bar b { font-size:1.54rem; line-height:1.16; top:calc(var(--hi) - 2.27rem) }
+  .bar.down b { top:calc(var(--hi) + var(--length) + .54rem) }
+  #rail { grid-area:rail; padding-bottom:.5rem }
+  #rail button { height:2.4rem }
+  #hint { font-size:.96rem }
+  #trade>.hand { grid-area:hand; align-self:center; height:min(100%,24vw); gap:.69rem }
+  .card b { font-size:1.18rem }
+  .card small { font-size:.81rem; height:2.1rem }
+  #ticket { grid-area:ticket; padding-top:.82rem }
+  .settled {
+    display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1.16fr) minmax(0,.65fr) minmax(0,1fr);
+    grid-template-areas:"summary draft" "forecast draft" "bets draft";
+    gap:.56rem 4vw; align-items:center;
+  }
+  .settled .result:first-child { grid-area:summary; align-self:stretch; align-content:center }
+  .settled .result:nth-child(2) { grid-area:forecast }
+  .result .sum { font-size:3.1rem }
+  .result h2 { font-size:1.43rem }
+  .result button { min-height:2.18rem }
+  .result .audit { border:none; padding:0; line-height:1.28 }
+  .draft { grid-area:draft; height:100%; gap:.6rem }
+  .draft .hand { gap:.69rem; max-height:25vw }
+  .draft .row { font-size:.95rem }
+  .offer { font-size:.9rem; gap:.69rem }
+  .offer small { font-size:.8rem }
+  .bets { grid-area:bets; align-self:end; gap:.52rem; padding-top:.7rem; margin:0 }
+  .bets .row { height:3rem }
+  .ending {
+    grid-template-areas:"summary ledger" "summary recap" "summary advice" "actions actions";
+    grid-template-rows:minmax(0,1fr) auto auto 3.45rem;
+  }
+  .ending .ledger { grid-area:ledger }
+  .ending .ledger svg { max-height:29vh }
+  .ending p { grid-area:recap }
+  .ending>small { grid-area:advice }
+  .ending .row { grid-area:actions; width:min(65%,35rem); height:100%; justify-self:center }
+  #sheet { width:min(100%,30rem) }
+}
+@media (min-aspect-ratio: 6/5) and (max-aspect-ratio: 3/2) {
+  #trade { grid-template-columns:minmax(0,.95fr) minmax(0,1fr); grid-template-rows:4.65rem minmax(0,1fr) 10rem }
+  #trade>.hand { height:min(100%,26vw) }
+  #scene { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) auto }
+  #rail button { height:2.72rem }
+}
+@media (min-aspect-ratio: 6/5) and (max-height:550px) {
+  #game { padding-inline:2.4vw; padding-bottom:max(3vh,9px) }
+  #trade { column-gap:2.9vw }
+  #trade>.hand,.draft .hand { gap:.52rem }
+  .card b { font-size:1.14rem; margin-top:.09rem }
+  .result h2 { font-size:1.27rem }
+  .result .sum { font-size:2.7rem }
+  .result button { min-height:1.95rem }
+}
+
+
+/* The archive uses the same skill and relic engravings as the current hand. */
+#sheet .top [data-cmd^="moon"] { margin-left:auto; margin-right:.6rem; background:none; border:none; box-shadow:none }
+#sheet .top [data-cmd^="moon"] svg { width:1.3rem; height:1.3rem }
+#sheet .arc-tabs button { flex-direction:column; gap:.2rem; white-space:normal; font-size:.88rem; padding:.4rem .1rem }
+#sheet .arc-tabs i { font-size:.76rem }
+.arc-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:.35rem; margin:1rem 0 }
+.arc-grid button,.arc-mark {
+  display:flex; align-items:center; justify-content:center; background:#0b1c32; border:1px solid #2e4c66; color:#7794aa;
+  aspect-ratio:1; padding:.22rem; border-radius:.3rem; font-size:1.22rem;
+}
+.arc-grid .found,.arc-mark { color:var(--gold) }
+.arc-grid [aria-pressed=true] { box-shadow:0 0 0 2px #80d6ec }
+#arc-detail { display:flex; align-items:center; gap:1rem; border-top:1px solid var(--rule); padding-top:.9rem; min-height:5.8rem }
+.arc-mark { flex:0 0 4.65rem; font-size:2rem }
+#arc-detail .relic,.arc-grid .relic { width:100%; height:auto }
+#sheet #arc-detail p { margin:.18rem 0; line-height:1.4 }
+#arc-detail b { font-size:1.2rem; color:var(--gold) }
