@@ -15,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 GAME = ROOT / "game"
 sys.path.insert(0, str(HERE.parent))
-from campaign_order import in_play_order
+from campaign_order import in_play_order, with_voyage
 
 
 def godot(project, *args):
@@ -35,14 +35,16 @@ def build(cache, jobs):
     with tempfile.TemporaryDirectory(prefix="moon-atlas-") as temp:
         project = Path(temp)
         (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="Atlas QA"\n')
-        for path in ["scripts/core/puzzle_engine.gd", "data/levels.json"]:
-            (project / path).parent.mkdir(parents=True)
-            shutil.copyfile(GAME / path, project / path)
+        engine = Path("scripts/core/puzzle_engine.gd")
+        (project / engine).parent.mkdir(parents=True)
+        shutil.copyfile(GAME / engine, project / engine)
+        book = with_voyage(json.loads((GAME / "data/levels.json").read_text()))
+        (project / "data").mkdir()
+        (project / "data/levels.json").write_text(json.dumps(book, ensure_ascii=False))
         for script in HERE.glob("*.gd"):
             shutil.copyfile(script, project / script.name)
             godot(project, "--check-only", "--script", script.name)
-        book = json.loads((project / "data/levels.json").read_text())
-        prefix = (project / "scripts/core/puzzle_engine.gd").read_bytes() + (project / "shortest.gd").read_bytes()
+        prefix = (project / engine).read_bytes() + (project / "shortest.gd").read_bytes()
         signatures = [hashlib.sha256(prefix + json.dumps(level, sort_keys=True).encode()).hexdigest()
                       for level in book["levels"]]
         cache.mkdir(exist_ok=True, parents=True)
@@ -200,10 +202,12 @@ def verify_projections(record):
 def island_charts(chapters):
     """Keep the play order used by the game and read the actual walkable paths."""
     source = (GAME / "scripts/core/game_data.gd").read_text()
-    block = re.search(r"^const ISLAND_TRAILS := \[(.*?)^\]", source, re.M | re.S)
-    if not block:
-        raise ValueError("Missing ISLAND_TRAILS in game_data.gd")
-    trails = json.loads("[" + block[1].rstrip().removesuffix(",") + "]")
+    trails = []
+    for name in ("ISLAND_TRAILS", "OUTER_TRAILS"):
+        block = re.search(rf"^const {name} := \[(.*?)^\]", source, re.M | re.S)
+        if not block:
+            raise ValueError(f"Missing {name} in game_data.gd")
+        trails.extend(json.loads("[" + block[1].rstrip().removesuffix(",") + "]"))
     if len(trails) != len(chapters):
         raise ValueError("The atlas needs one trail per island")
     charts = []
@@ -218,9 +222,10 @@ def island_charts(chapters):
 
 def render(book, solved, records, profiles):
     notes = [row.split("|") for row in (HERE / "notes.txt").read_text().splitlines()]
-    assert len(notes) == len(records) == len(solved) == 81
+    assert len(notes) == len(records) == len(solved) == 108
     for i, (level, proof, record, note) in enumerate(zip(book["levels"], solved, records, notes), 1):
         assert i == int(note[0]) == level["id"] + 1
+        assert len(proof["route"]) == len(level["solution"]), f"Nonoptimal demo for board {i}"
         assert proof["turns"] == record["keys"].count("Q") + record["keys"].count("E")
         assert len(record["keys"]) == len(record["states"]) - 1 and not record["states"][-1]["remaining"]
         record.update(id=i, name=level["name_zh"], island=level["island"], turns=proof["turns"],

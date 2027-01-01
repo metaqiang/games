@@ -16,9 +16,11 @@ const PROBES := {
 	0: 0,
 	1: Evidence.HIT | Evidence.ROW_PUSH,
 	2: Evidence.HIT | Evidence.ROTATE | Evidence.NORTH | Evidence.EAST,
+	3: Evidence.WATER,
 	4: Evidence.ROTATE | Evidence.ROW_PUSH | Evidence.HIT,
 	5: Evidence.BLUE_SLIDE | Evidence.RIGHT_SLIDE | Evidence.DOWN_SLIDE,
 	6: Evidence.RED_SLIDE | Evidence.UP_SLIDE | Evidence.RIGHT_SLIDE,
+	7: Evidence.WATER | Evidence.FIRE,
 	18: Evidence.BLUE_PUSH | Evidence.CROSSING | Evidence.ROTATE,
 	21: Evidence.BLUE_PUSH | Evidence.CROSSING | Evidence.RED_PUSH | Evidence.WATER | Evidence.FIRE,
 	8: Evidence.ROTATE | Evidence.BLUE_PUSH | Evidence.RED_PUSH | Evidence.WATER | Evidence.FIRE,
@@ -47,14 +49,16 @@ func _initialize() -> void:
 	quit()
 
 
-func _evidence(idx: int, before: Dictionary, op: Dictionary) -> int:
+func _evidence(idx: int, before: Dictionary, op: Dictionary, prior_hits: int) -> int:
 	var room: Dictionary = before.worlds[0]
 	var seen: int = Evidence.ROTATE if op.type == "orbit" else 0
 	if room.bridge >= 0 and room.p == room.bridge:
 		seen |= Evidence.CROSSING
 		# Last Delivery: both fires must be lined up before walking back
 		# off the bridge onto the crystal bank. The outbound trip cannot count.
-		if idx == 26 and op.state.worlds[0].p == Rules.neighbor(room, room.bridge, 3) \
+		# The newly quenched north tile and the west steps both belong
+		# to the crystal bank. The ice track is on the east bank.
+		if idx == 26 and op.state.worlds[0].p in [Rules.neighbor(room, room.bridge, 3), Rules.neighbor(room, room.bridge, 0)] \
 				and room.c[6] > 0 and room.c[15] > 0:
 			seen |= Evidence.RETURN_CROSSING
 	if op.moves.size() >= 2:
@@ -102,6 +106,27 @@ func _evidence(idx: int, before: Dictionary, op: Dictionary) -> int:
 			if beams != 1 or Rules.remaining(op.state) != 0:
 				seen |= Evidence.WRONG_SOURCE
 		var first: Dictionary = op.auto.frames[0].waves[0]
+		if idx == 3:
+			# Require two distinct initiating hits, in order. Merely displaying
+			# a two-tile beam before a direct quench does not teach the drop.
+			var expected := 2 - prior_hits
+			for ray: Dictionary in op.auto.shadows_by_layer[0]:
+				if first.shadow and ray.i == op.arrived.worlds[0].b and ray.i == first.from \
+						and ray.j == first.to and ray.span == expected:
+					return Evidence.WATER
+			return Evidence.WRONG_SOURCE
+		if idx == 7:
+			# A turn can make both shadows connect at once. Check every
+			# actual contact, without requiring the demo's fire-first order.
+			for frame: Dictionary in op.auto.frames:
+				for wave: Dictionary in frame.waves:
+					if not wave.shadow or wave.from != op.arrived.worlds[0].b:
+						continue
+					for ray: Dictionary in op.auto.shadows_by_layer[0]:
+						if ray.i == wave.from and ray.j == wave.to:
+							seen |= Evidence.WATER
+						elif ray.i == wave.to and ray.j == wave.from:
+							seen |= Evidence.FIRE
 		if first.shadow:
 			seen |= Evidence.HIT
 		if idx in [8, 21] and first.shadow:
@@ -144,11 +169,11 @@ func _probe(level: Dictionary) -> Dictionary:
 				continue
 			var after: Dictionary = op.state
 			var mask: int = PROBES[idx] | Evidence.WRONG_SOURCE
-			var seen: int = int(node.seen) | (_evidence(idx, before, op) & mask)
-			var hits: int = int(node.hits) + int(Rules.remaining(after) < Rules.remaining(before))
+			var seen: int = int(node.seen) | (_evidence(idx, before, op, node.hits) & mask)
+			var hits: int = 0 if idx == 7 else int(node.hits) + int(Rules.remaining(after) < Rules.remaining(before))
 			if Rules.remaining(after) == 0:
 				wins += 1
-				if seen != PROBES[idx] or (idx in [0, 2, 4, 8, 21] and hits != 2):
+				if seen != PROBES[idx] or (idx in [0, 2, 3, 4, 8, 21] and hits != 2):
 					return {}
 			else:
 				queue.append({"board": after, "hits": hits, "seen": seen})

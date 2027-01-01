@@ -22,15 +22,34 @@ nav button:hover{background:#172335;color:white}nav button[aria-pressed=true]{bo
 .filterbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.field{background:#101b2a;border:1px solid #2b3d55;border-radius:7px;padding:9px 10px;font-size:13px;outline:none;min-height:39px}.field:hover{border-color:#476682}.find{flex:1;min-width:150px;display:flex;align-items:center;gap:9px;padding-left:12px}.find:focus-within{border-color:var(--tint)}.find input{width:100%;min-width:0;background:none;border:0;outline:none;padding:0}.find input::placeholder{color:#8499b3}.reset{color:var(--tint);font-size:13px;padding:8px}.reset:hover{text-decoration:underline}#total{font-size:13px;color:var(--dim)}
 .legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;color:#aebfd9;font-size:12px}.legend span{display:flex;align-items:center;gap:5px}.legend svg{width:20px;height:20px}
 main>.legend{padding:13px 0;border-bottom:1px solid var(--stroke)}
-#trails{border-bottom:1px solid var(--stroke)}
-#trails summary{display:flex;align-items:center;gap:9px;cursor:pointer;padding:11px 2px;list-style:none;color:#cce3f4;font-size:13px}
-#trails summary::-webkit-details-marker{display:none}
-#trails summary svg,#trails summary:hover{color:var(--tint)}
-#trails summary:after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:-3px 5px 0 auto}
-#trails[open] summary:after{transform:rotate(225deg);margin-top:3px}
-#trails summary small{font-size:12px}
-#trails p{font-size:13px;color:var(--dim);padding:0 2px 12px}
+.overview{border-bottom:1px solid var(--stroke)}
+.overview summary{display:flex;align-items:center;gap:9px;cursor:pointer;padding:11px 2px;list-style:none;color:#cce3f4;font-size:13px}
+.overview summary::-webkit-details-marker{display:none}
+.overview summary svg,.overview summary:hover{color:var(--tint)}
+.overview summary:after{content:"";width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:-3px 5px 0 auto}
+.overview[open] summary:after{transform:rotate(225deg);margin-top:3px}
+.overview summary small{font-size:12px}
+.overview p{font-size:13px;color:var(--dim);padding:0 2px 12px}
 #charts{padding-bottom:16px}
+@media(min-width:1221px){aside{max-height:calc(100vh - 30px);overflow:auto}}
+#curve table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:12px;font-size:13px}
+#curve th{color:var(--dim);text-align:left;font-weight:500}
+#curve th,#curve td{padding:5px 9px}
+#curve th:first-child{width:21%}
+#curve tr+tr{border-top:1px solid var(--stroke)}
+#curve tbody tr:hover{background:#122338}
+#curve td span{display:block;position:relative;font:13px var(--mono);padding:4px 7px}
+#curve td span:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--size);border-left:2px solid;opacity:.22;background:currentColor}
+#curve td:nth-child(2){color:var(--tint)}
+#curve td:nth-child(3){color:#99c5ff}
+#curve td:nth-child(4){color:var(--gold)}
+#curve label{display:flex;align-items:center;gap:6px;font-size:13px;margin:2px 0 10px}
+#curve input{accent-color:var(--tint)}
+#curve tbody button{text-align:left;color:var(--txt)}
+#curve tbody button:hover{color:var(--tint);text-decoration:underline}
+#curve td:last-child{width:25%}
+@media(max-width:600px){#curve th,#curve td{padding:4px 2px;font-size:12px}#curve th:first-child{width:25%}#curve td span{padding:4px}.overview summary small{display:none}}
+.lamp.wide span{font-size:10px;letter-spacing:-.5px}
 .trail{margin:0;border:1px solid var(--stroke);border-radius:10px;overflow:hidden}
 .trail figcaption{padding:11px 14px 0;font-size:14px}
 .trail .num{font-size:12px;color:var(--tint);margin-right:8px}
@@ -90,7 +109,7 @@ dialog .legend{padding:14px 22px;border-top:1px solid var(--stroke)}#guide{width
     <svg width="55" height="55" viewBox="0 0 55 55" aria-hidden="true"><path fill="#80f1da" d="M21 2H35V6H26V10H21V15H17V26H21V31H26V35H39V31H45V26H49V19H53V35H49V41H43V46H37V50H22V46H14V42H9V36H5V29H2V17H6V11H11V6H21Z"/><path fill="#ffdb92" d="M38 5h4v7h7v4h-7v7h-4v-7h-7v-4h7Z"/><path fill="#265970" d="M0 40h11v4H0Zm10 10h14v3H10ZM33 45h21v3H33Z"/></svg>
     <div><div class="brand">BORROWED MOONLIGHT</div><h1>借月<span>/</span>关卡图鉴</h1></div>
   </div>
-  <div class="ver"><span class="ok">81 关最短解已验证</span><button class="help" id="how">光路与图例</button></div>
+  <div class="ver"><span class="ok">108 关最短解已验证</span><button class="help" id="how">光路与图例</button></div>
 </header>
 <div class="shelf">
   <aside>
@@ -108,9 +127,18 @@ dialog .legend{padding:14px 22px;border-top:1px solid var(--stroke)}#guide{width
       <span id="total" aria-live="polite"></span>
     </section>
     <div class="legend" id="quick"></div>
-    <details id="trails">
-      <summary><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 11V4H19V11M11 4V11"/><path stroke="#fcd38b" d="M1 11H5V15H1ZM9 11H13V15H9ZM17 11H21V15H17Z"/></svg><b>九岛步道</b><small>点选海灯查看关卡回放</small></summary>
-      <p>虚线标出白猫能走的栈道。遇到分岔可任选一条路，解开任一侧的前一关就能在汇合处继续。第 81 关另有通行条件。</p>
+    <details class="overview" id="curve">
+      <summary><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 14h5V9h6V5h7"/><circle cx="20" cy="5" r="1.8" fill="#fcd38b" stroke="none"/></svg><b>棋盘与难度</b><small>对比十二岛的面积、可走格和最短步数</small></summary>
+      <p>各列为每关均值。面积按外场宽高计算，可走格含金院内地面。点岛名查看棋面。</p>
+      <label><input type="checkbox" id="triples"> 每三关分一组</label>
+      <table aria-label="群岛难度变化">
+        <thead><tr><th>岛屿</th><th>棋盘面积</th><th>可走格</th><th>最短步数</th></tr></thead>
+        <tbody id="averages"></tbody>
+      </table>
+    </details>
+    <details class="overview" id="trails">
+      <summary><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M3 11V4H19V11M11 4V11"/><path stroke="#fcd38b" d="M1 11H5V15H1ZM9 11H13V15H9ZM17 11H21V15H17Z"/></svg><b>十二岛步道</b><small>点选海灯查看关卡回放</small></summary>
+      <p>虚线标出白猫能走的栈道。遇到分岔可任选一条路，解开任一侧的前一关就能在汇合处继续。第 81 关另有通行条件。归航后，外海每座岛的九关可以任选，前两岛各点亮三盏灯便能继续航行。</p>
       <div id="charts" class="cards"></div>
     </details>
     <div id="grid"></div>
@@ -340,8 +368,32 @@ function mapOf(l,tick,contact=false){
   const frame=contact?l.states[tick].contact:l.states[tick];
   return l.boards.map((m,j)=>plane(l,frame,j)).join('');
 }
+const terrain=l=>l.boards.reduce((sum,m)=>sum+m.w*m.h-m.holes.length,0);
+function showCurve(){
+  const size=$('triples').checked?3:9;
+  const rows=[];
+  for(let i=0;i<levels.length;i+=size){
+    const group=levels.slice(i,i+size);
+    const mean=f=>group.reduce((a,l)=>a+f(l),0)/size;
+    rows.push({start:i,island:group[0].island,values:[mean(l=>l.boards[0].w*l.boards[0].h),mean(terrain),mean(l=>l.keys.length)]});
+  }
+  const maxima=[0,1,2].map(k=>Math.max(...rows.map(r=>r.values[k])));
+  $('averages').replaceChildren(...rows.map(({start,island,values})=>{
+    const tr=document.createElement('tr');
+    const label=islands[island].name+(size===3?' '+pad(start+1)+'–'+pad(start+size):'');
+    tr.innerHTML='<th scope="row"><button>'+label+'</button></th>'+values.map((v,k)=>
+      '<td><span style="--size:'+(100*v/maxima[k])+'%">'+v.toFixed(1)+'</span></td>').join('');
+    tr.querySelector('button').onclick=()=>{
+      reset();selected=island;filter();$('curve').open=false;
+      cards[start].scrollIntoView({block:'center'});
+    };
+    return tr;
+  }));
+}
+$('triples').onchange=showCurve;
+showCurve();
 function summary(l){
-  return '<div class="stats"><span><b>'+l.keys.length+'</b>最短步数</span><span><b>'+l.turns+'</b>旋转</span><span><b>'+l.pushes+'</b>推动</span></div><div class="tags">'+l.tags.map(t=>'<span>'+t+'</span>').join('')+'</div><div class="notes"><p><b>作用</b>'+l.purpose+'</p><p><b>巧思</b>'+l.idea+'</p></div>';
+  return '<div class="stats"><span><b>'+l.keys.length+'</b>最短步数</span><span><b>'+l.turns+'</b>旋转</span><span><b>'+l.pushes+'</b>推动</span></div><div class="tags"><span>'+l.boards[0].w+' × '+l.boards[0].h+'</span><span>'+terrain(l)+' 可走格</span>'+l.tags.map(t=>'<span>'+t+'</span>').join('')+'</div><div class="notes"><p><b>作用</b>'+l.purpose+'</p><p><b>巧思</b>'+l.idea+'</p></div>';
 }
 const cards=levels.map(l=>{
   const card=document.createElement('article');card.className='card';
@@ -374,7 +426,7 @@ function islandChart(island,index){
   resetLabel();
   lamps.forEach(([x,y],local)=>{
     const level=levels[index*9+local],lamp=document.createElement('button');
-    lamp.className='lamp';
+    lamp.className=level.id>=100?'lamp wide':'lamp';
     lamp.style.gridArea=(y+1)+' / '+(x+1);
     lamp.innerHTML='<span>'+pad(level.id)+'</span>';
     lamp.setAttribute('aria-label','回放 '+pad(level.id)+' '+level.name);
@@ -387,7 +439,7 @@ function islandChart(island,index){
 }
 $('charts').replaceChildren(...islands.map(islandChart));
 const nav=$('chapters');
-nav.innerHTML=['全部关卡',...islands.map(i=>i.name)].map((label,i)=>'<button data-id="'+(i-1)+'"><span class="num">'+(i?pad(i):'∷')+'</span>'+label+'<span class="range num">'+(i?pad((i-1)*9+1)+'–'+pad(i*9):'81')+'</span></button>').join('');
+nav.innerHTML=['全部关卡',...islands.map(i=>i.name)].map((label,i)=>'<button data-id="'+(i-1)+'"><span class="num">'+(i?pad(i):'∷')+'</span>'+label+'<span class="range num">'+(i?pad((i-1)*9+1)+'–'+pad(i*9):levels.length)+'</span></button>').join('');
 nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{selected=+b.dataset.id;filter();scrollTo(0,0)});
 ['金院',...new Set(levels.flatMap(l=>l.tags))].sort((a,b)=>a.localeCompare(b,'zh-CN')).forEach(t=>$('mechanism').add(new Option(t,t)));
 function filter(){
@@ -479,15 +531,15 @@ const variations={
   16:'第一座桥消失时，第二座才出现。上岸后，两块错开的火要先排到一起，才能用一次转向收尾。',
   19:'第一次穿过占一格的房间，学会在里面绕到物体另一侧。',
   20:'第 19 关把火推出去，这里反而要把火留在内部。只移动院内物体就能解开。',
-  21:'火块留在院里。推墙能让院心对准水影。',
+  21:'推一次右墙，再把第二团火接到院心旁。下一次推墙就能一起送到水影下。',
   22:'这次金院可以留在原地。水晶从左门进，下门出，接住两座塔的火影。',
   23:'先看两处泊位的高低。金院能下台阶，回头却推不上去，高处的火要先处理。',
   24:'把火送进院心后，留意门内外隔开的两团火。把其中一块留在门槛上，水就有路可走。',
   25:'院心接到第一束火影时，右门也对准了冰道。接下来要让水晶离开金院，独自滑向对岸。',
   26:'先让水晶守在右门清路。拐过弯后从外侧回到这扇门，就能把水晶推回院心。',
-  27:'金院下行前先收进一块火。到了低处，先前装货的上门刚好能把水引到岸上。',
+  27:'先收进一块火，再让上排和院心连起来。到达低处后，刚才收火的上门恰好能把水引到岸上。',
   28:'水晶先穿环，再从出口投下水影。第 29 关反过来，从对岸送火回来。第 32 关才需要让光穿环。',
-  29:'白猫过去，火块回来。两块火排在同一条线上，就能从同一个紫环先后送回水晶旁。',
+  29:'白猫过去，火块回来。先向下推，再从右侧推。两团火从不同方向进入同一个环口，落在同一格水影上。',
   37:'以菱镜为中心，水晶向左，倒影就向右。换到上下方向也一样。最后一处火要靠水晶本身接光。',
   38:'水晶这次留在原地。院门收进第一块火，院墙将另一块推到倒影上。卸货时再用水影。',
   39:'金院第一次经过水影时，里面的火还没连起来。先越过落点，装进两块火，再沿原路回来。',
@@ -598,7 +650,7 @@ function inspectLevel(n){
   if(level.interception||level.turn_examples)$('comparison').scrollIntoView({block:'nearest'});
 }
 $('roof').onclick=()=>inspectLevel(55);
-if(/^#\d{1,2}$/.test(location.hash))inspectLevel(Number(location.hash.slice(1)));
+if(/^#\d{1,3}$/.test(location.hash))inspectLevel(Number(location.hash.slice(1)));
 document.querySelectorAll('dialog').forEach(d=>{
   d.querySelector('.close').onclick=()=>d.close();
   d.addEventListener('click',e=>{if(e.target===d){const a=d.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)d.close()}});
