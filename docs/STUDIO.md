@@ -14,11 +14,11 @@ godot --path borrowed-moonlight/game
 
 ## 试玩进度与关卡
 
-《借月》由 Metaqiang 开发。全图 9 座岛，每岛 9 关。首通每关点亮一盏海灯，重玩或撤销后再次过关都不重复计数。首通岛尾或补齐本岛海灯时，自动前往下一座有可玩谜题的岛，停在海灯旁等待确认。重玩不换岛。第 6 关引入冰面，第 10 关引入普通影桥，第 19 关引入金院。金院中的方块不能向外投影。第 55 关在极光礁引入能载猫转向的金边影桥。终关要求 58 盏海灯和至少 4 道霜镜岛试炼。详见[群岛关卡设计](../borrowed-moonlight/docs/ISLANDS.md)。
+《借月》由 Metaqiang 开发。全图 12 座岛，每岛 9 关。第 81 关归航后开放外海三岛的第一站栖潮洲。栖潮洲和沉钟湾各解任意三题即可前往下一岛。首通每关点亮一盏海灯，重玩或撤销后再次过关都不重复计数。主线首通岛尾或补齐本岛海灯时，自动前往下一座有可玩谜题的岛，停在海灯旁等待确认。重玩不换岛。第 6 关引入冰面，第 10 关引入普通影桥，第 19 关引入金院。金院中的方块不能向外投影。第 55 关在极光礁引入能载猫转向的金边影桥。主线终关要求 58 盏海灯和至少 4 道霜镜岛试炼。详见[群岛关卡设计](../borrowed-moonlight/docs/ISLANDS.md)。
 
 第 3 关说明月光方向固定，第 4 关通过水晶降层展示影长变化。光每前进一格下降一层，低台可提前接影，遇到挡光的方块就截停。第 5 关把两团火一同推向水影。有教学的关卡始终在画面下方显示同一条提示。序章和第 81 关归航剧情均为手动翻页的 2D 像素画，空格或回车继续，Esc 跳过。每个存档槽独立记录，体验时关闭开发者模式。
 
-编辑器、Demo 和正式版每次启动都默认关闭开发者模式。暂停菜单没有公开开关。在暂停菜单依次按 `M O O N` 或手柄肩键 `LB RB RB LB`，相邻按键间隔不超过 2 秒。右下角的鱼标变金表示开启，重复输入即可关闭。关闭时关内的 H 和手柄上方面键无效，底部自动教学保留。暂停时可选择「本关线索」看一条观察提示。打开后仅临时开放本版关卡（Demo 两岛 18 关和三道独立挑战，正式版 81 关），进入任意关按 H 或手柄上方面键直接播放解法。回放用当前关卡的真实棋盘与动画，底部显示屏幕方向与进度。空格或手柄确认键暂停和继续，R 重播，Esc 返回原棋局。测试进度不会覆盖正常存档或上传成就。关闭模式后直接恢复原来的进度。
+编辑器和正式版每次启动都默认关闭开发者模式。暂停菜单没有公开开关。在暂停菜单依次按 `M O O N` 或手柄肩键 `LB RB RB LB`，相邻按键间隔不超过 2 秒。右下角的鱼标变金表示开启，重复输入即可关闭。关闭时关内的 H 和手柄上方面键无效，底部自动教学保留。暂停时可选择「本关线索」看一条观察提示。打开后临时开放 108 关，进入任意关按 H 或手柄上方面键直接播放解法。回放用当前关卡的真实棋盘与动画，底部显示屏幕方向与进度。空格或手柄确认键暂停和继续，R 重播，Esc 返回原棋局。测试进度不会覆盖正常存档或上传成就。关闭模式后直接恢复原来的进度。
 
 每关只保存是否解开。每次 Q/E 转动与成功移动各计 1 步，Z 依次回退朝向或移动，独立观察与缩放不计步。旧档的通关记录按所属版本转换。可在[存档迁移](../borrowed-moonlight/docs/STEAM_SETUP.md)中查看升级细节。
 
@@ -91,31 +91,23 @@ blender -b --factory-startup -t 6 --python-exit-code 1 -P borrowed-moonlight/too
 python3 borrowed-moonlight/tools/export.py
 ```
 
-脚本默认使用 `--platform steam --release --target all`，可加 `--target macos` 或 `--target windows` 只导出单端。加 `--demo` 或兼容参数 `--playtest` 导出试玩版。脚本只在临时副本中启用 `playtest`，仓库中的正式预设保持不变。
+脚本默认使用 `--platform steam --release --target all`，可加 `--target macos` 或 `--target windows` 只导出单端。桌面版仅维护 12 岛 108 关的正式版。
 
-| 本地分类 | Demo | 正式版 |
-| --- | --- | --- |
-| `--platform steam` | `borrowed-moonlight/build/steam/<版本>-demo/` | `borrowed-moonlight/build/steam/<版本>/` |
-| `--platform taptap-play`（预留） | `borrowed-moonlight/build/taptap-play/<版本>-demo/` | `borrowed-moonlight/build/taptap-play/<版本>/` |
+| 本地分类 | 正式版 |
+| --- | --- |
+| `--platform steam` | `borrowed-moonlight/build/steam/<版本>/` |
+| `--platform taptap-play`（预留） | `borrowed-moonlight/build/taptap-play/<版本>/` |
 
-`--platform` 只决定本地输出目录。脚本不接入平台 SDK，也不会上传游戏。各版本目录只存放 macOS 的 `.app` 和带版本号的两端 `.zip`。完整说明见[《借月》项目首页](../README.md)。
+`--platform` 只决定本地输出目录。脚本不接入平台 SDK，也不会上传游戏。各版本目录只存放 macOS 的 `.app` 和带版本号的两端 `.zip`。可用 `python3 borrowed-moonlight/tools/prepare_steam.py --release --verify-only` 在本地复验。正式版保留同机旧试玩档的一次性导入，已有正式存档优先。
 
-```sh
-python3 borrowed-moonlight/tools/export.py --demo
-```
+TapTap H5 独立运行 `python3 borrowed-moonlight/tools/export_h5.py`。剧情短片保存在 `borrowed-moonlight/media/prologue.mp4`，关卡图鉴保存在 `borrowed-moonlight/docs/level_atlas.html`。
 
-公开试玩按操作系统分发 `-<版本>-Demo.zip`，仅含潮汐港和暮桥岛。双语试玩信单独分发，运行 `python3 borrowed-moonlight/tools/demo_letter.py` 生成 `borrowed-moonlight/docs/playtest/README.pdf`，需要 ReportLab 和 macOS 自带的宋体、Baskerville。剧情短片保存在 `borrowed-moonlight/media/prologue.mp4`，关卡图鉴保存在 `borrowed-moonlight/docs/level_atlas.html`。
-
-Demo 和正式版都会验证开发者模式默认关闭、暂停菜单隐藏快捷键可用、临时解锁包内全部关卡、该版本最后一关演示可用，以及关闭后恢复原进度。
-
-Demo 另验 18 关实际回放、5 盏灯开启第二岛和「未来航线」、三道挑战解法与主线恢复、试玩结算与补齐分支、七个 5 秒锁岛预览、商店按钮配置，以及 macOS 存档隔离。隔离检查还穷举挑战的所有可达局面，检查正式版首次导入和保护已有存档。
-
-macOS 压缩包只含应用程序。引擎、第三方库与字体声明随两端的游戏资源打入 `res://Notices.txt`，脚本会打印各自的 SHA-256。两端导出都用 [verify_release.gd](../borrowed-moonlight/tools/verify_release.gd) 检查解压后的资源包。正式版验证标题、暂停快捷键、两级选关、全部 81 关加载、第 2～4 关水影距离、降层撤销和水流、第 5 关成排推火、第 8 关落块、金院内外场景、通关留在原地、第 29 关穿环和第 47～51 关的留影与回声。
+macOS 压缩包只含应用程序。引擎、第三方库与字体声明随两端的游戏资源打入 `res://Notices.txt`，脚本会打印各自的 SHA-256。两端导出都用 [verify_release.gd](../borrowed-moonlight/tools/verify_release.gd) 检查解压后的资源包。正式版验证标题、暂停快捷键、两级选关、主线 81 关加载、外海 27 关索引与第 82 关演示、第 2～4 关水影距离、降层撤销和水流、第 5 关成排推火、第 8 关落块、金院内外场景、通关留在原地、第 29 关穿环和第 47～51 关的留影与回声。
 
 | 平台与模板 | 正式版压缩包 | 脚本检查范围 |
 | --- | --- | --- |
 | macOS · `macos.zip` | `Borrowed-Moonlight-macOS-<版本>.zip` | 解包检查应用名称、本地签名与 arm64、x86_64 架构，用隔离旧档无界面启动应用，覆盖旧版 80 个关卡索引到新版 81 关的迁移。 |
-| Windows x64 · `windows_release_x86_64.exe` | `Borrowed-Moonlight-Windows-x64-<版本>.zip` | 检查模板摘要、ZIP 根目录清单、CRC、PE 架构、产品信息及六种尺寸的图标。用本机无界面 Godot 打开解压出的 PCK，逐关加载 81 关。 |
+| Windows x64 · `windows_release_x86_64.exe` | `Borrowed-Moonlight-Windows-x64-<版本>.zip` | 检查模板摘要、ZIP 根目录清单、CRC、PE 架构、产品信息及六种尺寸的图标。用本机无界面 Godot 打开解压出的 PCK，逐关加载主线 81 关。 |
 
 macOS 另保留 `Borrowed Moonlight.app`，采用本地临时签名，尚未使用 Developer ID 签名或公证。导出脚本在临时模板中把图标文件名与 ICNS 内容关联，同步更新 CFBundleIconFile 后再由 Godot 签名。更换图标时递增 macOS 构建号，保留包标识和存档目录。实机开启游戏模式，检查通知、程序坞与访达显示的都是深蓝底的白猫抱月图标。
 
@@ -141,7 +133,7 @@ python3 tools/studio/native_check.py
 python3 tools/studio/native_check.py --project borrowed-moonlight --visual --output .studio-local/captures
 ```
 
-- 原生检查在临时副本中隔离进度、音频及编辑器插件。《借月》逐项核对导入、编译、81 关解法与提示、取景、拾取、撤销和回放。`test_slots.gd` 和 `test_profiles_ui.gd` 核对三存档、失败恢复和标题操作，`test_campaign.gd` 与 `test_archipelago.gd` 核对终关门槛、分支与地图输入。另用 `check_physics.gd` 检查实体占位、逐层爆破、金院和终岛分支，用 `test_pagination.gd` 检查中英分页与连续操作。`test_push_rules.gd` 检查双向落块和堵门，`test_echo_rules.gd` 检查回声延迟、穿门、连锁和存档。涉及自动加载单例的脚本以干净工程内的 `test_compile_all` 与场景测试为准。
+- 原生检查在临时副本中隔离进度、音频及编辑器插件。《借月》逐项核对导入、编译、108 关解法与提示、取景、拾取、撤销和回放。`test_slots.gd` 和 `test_profiles_ui.gd` 核对三存档、失败恢复和标题操作，`test_campaign.gd` 与 `test_archipelago.gd` 核对终关门槛、分支与地图输入。另用 `check_physics.gd` 检查实体占位、逐层爆破、金院和终岛分支，用 `test_pagination.gd` 检查中英分页与连续操作。`test_push_rules.gd` 检查双向落块和堵门，`test_echo_rules.gd` 检查回声延迟、穿门、连锁和存档。涉及自动加载单例的脚本以干净工程内的 `test_compile_all` 与场景测试为准。
 - `test_menus.gd` 检查标题、设置、选关、暂停与继续，复核历史、方向、通关标记、第三关转向提示和旧档迁移。`test_motion.gd` 检查正式操作、进出途中撤销、自动开图、原地停留和地图撤销。`test_story.gd` 检查翻页、跳过和剧情记录。运行器同时检查错误文本与成功标记。
 - `--visual` 需要可用的桌面图形会话。复核标题、选关、设置、胜利、金院、镜面和爆破，观察不同画质与减少动态效果。无界面测试、离线预览和 PCK 检查无法验证 GPU 显示、实机帧率或 Windows 原生启动。
 
