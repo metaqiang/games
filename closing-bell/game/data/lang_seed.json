@@ -1,0 +1,9 @@
+{
+  "种子或局码": ["種子或局碼", "Seed or run code", "シードか対局コード", "시드 또는 게임 코드", "Graine ou code de partie", "Seed oder Spielcode", "Semilla o código", "Seme o codice partita", "Semente ou código", "Ziarno lub kod gry", "Зерно или код игры"],
+  "种子或局码（留空随机）": ["種子或局碼（留空隨機）", "Seed or code · blank for random", "シードかコード（空欄ならランダム）", "시드 또는 코드 (빈칸은 무작위)", "Graine ou code · vide pour aléatoire", "Seed oder Code · leer für Zufall", "Semilla o código · vacío al azar", "Seme o codice · vuoto per caso", "Semente ou código · vazio para sortear", "Ziarno lub kod · puste losuje", "Зерно или код · пусто для случайной"],
+  "局码无效": ["局碼無效", "Invalid run code", "コードが無効です", "잘못된 코드", "Code invalide", "Ungültiger Spielcode", "Código no válido", "Codice non valido", "Código inválido", "Błędny kod", "Неверный код"],
+  "粘贴": ["貼上", "Paste", "貼り付け", "붙여넣기", "Coller", "Einfügen", "Pegar", "Incolla", "Colar", "Wklej", "Вставить"],
+  "请输入数字种子或本版局码": ["請輸入數字種子或本版局碼", "Enter a number or a code for this version.", "数字またはこのバージョンのコードを入力してください", "숫자나 현재 버전의 코드를 입력하세요", "Entrez un nombre ou un code de cette version.", "Zahl oder Code dieser Version eingeben.", "Introduce un número o un código de esta versión.", "Inserisci un numero o un codice di questa versione.", "Digite um número ou um código desta versão.", "Wpisz liczbę lub kod z tej wersji gry.", "Введите число или код для этой версии игры."],
+  "局码已复制": ["局碼已複製", "Run code copied", "コードをコピーしました", "게임 코드 복사 완료", "Code de partie copié", "Spielcode kopiert", "Código copiado", "Codice copiato", "Código copiado", "Kod gry skopiowany", "Код игры скопирован"],
+  "复制局码": ["複製局碼", "Copy run code", "コードをコピー", "게임 코드 복사", "Copier le code", "Code kopieren", "Copiar código", "Copia codice", "Copiar código", "Kopiuj kod", "Копировать код"]
+}

@@ -1,0 +1,8 @@
+{
+  "跳过": ["跳過","Skip","スキップ","건너뛰기","Passer","Überspringen","Omitir","Salta","Pular","Pomiń","Пропустить"],
+  "预览": ["預覽","Preview","予測","미리보기","Aperçu","Vorschau","Vista previa","Anteprima","Prévia","Podgląd","Прогноз"],
+  "新收录": ["新收錄","New entry","初入手","신규 등록","Nouvelle fiche","Neu erfasst","Nueva ficha","Nuova voce","Novo registro","Nowy wpis","Новая запись"],
+  "收盘之前": ["收盤之前", "Closing Bell", "大引け前", "장 마감 전", "Closing Bell", "Closing Bell", "Closing Bell", "Closing Bell", "Closing Bell", "Closing Bell", "Closing Bell"],
+  "手续费 ${0}": ["手續費 ${0}", "Fee ${0}", "手数料 ${0}", "수수료 ${0}", "Frais ${0}", "Gebühr ${0}", "Comisión ${0}", "Spese ${0}", "Taxa ${0}", "Opłata ${0}", "Сбор ${0}"],
+  "${0}/点": ["${0}/點", "${0}/pt", "${0}/点", "${0}/점", "${0}/pt", "${0}/Pkt.", "${0}/pto", "${0}/pt", "${0}/pt", "${0}/pkt", "${0}/пт"]
+}
