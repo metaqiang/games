@@ -1,18 +1,12 @@
 extends SceneTree
 
 ## Synthetic accounts in the studio runner's temporary HOME only.
+## Verifies retired demo saves (pre-v12 or any demo directory) are never imported.
 const Store := preload("res://scripts/core/save_store.gd")
 var game: Node
 var checks := 0
 var failures := 0
 var account := 0
-
-
-class NoWrite:
-	extends Store
-
-	func _backup(_from: String, _to: String) -> bool:
-		return false
 
 
 func _check(ok: bool, why: String) -> void:
@@ -45,145 +39,49 @@ func _slot() -> Dictionary:
 			"achievements": {"FIRST_CLEAR": true}}
 
 
-func _three_slots() -> void:
+func _reject_demo_saves() -> void:
+	# Format 10 and 11 demo saves must not be imported into v12 retail.
+	for fmt: int in [10, 11]:
+		var demo := _pair()
+		var legacy := {"format": fmt, "progression_version": 8, "started": true, "level": 5,
+				"active_slot": 0, "other_slots": {}, "record": {"0": true, "1": true, "2": true},
+				"retired": {}, "reopen": {}, "passage": 0, "seen": 1, "session": {},
+				"achievements": {"FIRST_CLEAR": true}}
+		legacy = JSON.parse_string(JSON.stringify(legacy))
+		legacy["checksum"] = JSON.stringify(legacy).sha256_text()
+		var raw := JSON.stringify(legacy)
+		var path := demo.directory.path_join(Store.PROGRESS)
+		_write(path, raw)
+		game.load_save()
+		_check(not game.demo_imported and not game.save_failed and game.cleared_count() == 0
+				and not game.store.has_progress_file(), "imported legacy format %d demo" % fmt)
+		_check(FileAccess.get_file_as_string(path) == raw, "modified demo file")
+
+	# Even a current-format demo directory stays ignored since demo import is retired.
 	var demo := _pair()
-	var current := _slot()
-	current.session = {"level": 0, "moves": "RRRR", "bonus_mask": 7,
-			"layout": Store.CHECKPOINT_UPGRADES[0].old[0]}
-	_check(demo.write(Store.PROGRESS, current), "first slot")
-	current.merge(demo.switch_slot(1, current, true), true)
-	current.level = 7
-	current.session = {"level": 7, "layout": "unknown", "moves": "Q", "bonus_mask": 3}
-	current.record = {"0": true, "1": true, "2": true}
-	current.merge(demo.switch_slot(2, current, true), true)
-	var board: Dictionary = game.get_level(26)
-	var moves := String(board.solution).left(2)
-	current.level = 26
-	current.session = {"level": 26, "layout": Store.signature(board), "moves": moves,
-			"pending_ending": true, "bonus_mask": 7,
-			"chart": {"level": 9, "home": 26, "zoom": false, "x": 6, "y": 2}}
-	for i in 81:
-		current.record[str(i)] = true
-	current.passage = 1023
-	current.seen = 1023
-	current.retired = {"80": true}
-	current.reopen = {"8": true, "80": true}
-	current.achievements = {"FIRST_CLEAR": true, "ISLAND": true, "SHADOW": true,
-			"MEETING": true, "GLIDE": true, "ALL_CLEAR": true, "INVALID": true}
-	_check(demo.write(Store.PROGRESS, current), "third slot")
+	_check(demo.write(Store.PROGRESS, _slot()), "seed demo")
 	var settings: Dictionary = game._settings()
 	settings.lang = "pl"
-	_check(demo.write(Store.SETTINGS, settings), "demo language")
+	_check(demo.write(Store.SETTINGS, settings), "seed demo settings")
 	var path := demo.directory.path_join(Store.PROGRESS)
 	var before := FileAccess.get_file_as_string(path)
-	var backup := FileAccess.get_file_as_string(path + ".bak")
-	var settings_path := demo.directory.path_join(Store.SETTINGS)
-	var before_settings := FileAccess.get_file_as_string(settings_path)
 	game.load_save()
-	_check(game.demo_imported and not game.save_failed and game.store.active_slot == 2, "first launch")
-	_check(game.prefs.lang == "pl" and game.prefs.seen == 1 and not game.ending_pending(), "language or story")
-	_check(game.cleared_count() == 18 and game.is_cleared(26) and not game.is_cleared(9), "campaign bounds")
-	_check(game.is_level_unlocked(9) and game.achievement_ids() == game.Awards.BOOK.keys(),
-			"import did not open the next island and the full achievement list")
-	_check(game.prefs.passage == 5 and game.prefs.reopen == {"8": true} and game.prefs.retired.is_empty(),
-			"granted full campaign passage")
-	_check(game.prefs.achievements.size() == 5 and game.prefs.achievements.has("MEETING")
-			and not game.prefs.achievements.has("ALL_CLEAR"), "demo awards")
-	_check(game.prefs.session.get("chart", {}).get("level") == 26 and not game.prefs.session.has("bonus_mask"),
-			"locked chart preview or bonus data leaked")
-	_check(game.restore_session(26).get("state") == PuzzleEngine.replay(board, moves).state, "active checkpoint")
-	var empty_history: Array[Dictionary] = []
-	game.save_session(81, empty_history)
-	_check(not game.is_valid_level(81) and game.restore_session(26).get("state") == PuzzleEngine.replay(board, moves).state,
-			"obsolete challenge ID replaced the campaign checkpoint")
-	_check(game.switch_slot(0, false) and game.prefs.session.get("moves") == "RR"
-			and not game.prefs.session.has("bonus_mask"), "opening layout migration or dormant bonus leak")
-	_check(game.switch_slot(1, false) and game.cleared_count() == 3 and game.prefs.session.is_empty(),
-			"unknown checkpoint erased valid lights or retained bonus data")
-	game.load_save()
-	_check(not game.demo_imported and game.store.active_slot == 1 and game.prefs.lang == "pl", "repeated import")
-	_check(FileAccess.get_file_as_string(settings_path) == before_settings and FileAccess.get_file_as_string(path) == before
-			and FileAccess.get_file_as_string(path + ".bak") == backup,
-			"demo source was changed")
+	_check(not game.demo_imported and not game.save_failed and game.cleared_count() == 0
+			and not game.store.has_progress_file(), "retired demo import unexpectedly ran")
+	_check(FileAccess.get_file_as_string(path) == before, "demo source changed")
 
-
-func _retail_priority() -> void:
-	var demo := _pair()
-	demo.write(Store.PROGRESS, _slot())
-	var existing := _slot()
-	existing.level = 9
-	existing.record = {"9": true}
-	existing.session = {"bonus_mask": 7}
-	game.store.write(Store.PROGRESS, existing)
-	var path: String = game.store.directory.path_join(Store.PROGRESS)
-	var before := FileAccess.get_file_as_string(path)
-	game.load_save()
-	_check(not game.demo_imported and game.is_cleared(9) and not game.prefs.session.has("bonus_mask")
-			and FileAccess.get_file_as_string(path) == before,
-			"replaced an existing retail profile")
-	_write(path, "{broken")
-	game.load_save()
-	_check(not game.demo_imported and game.store.recovered and game.is_cleared(9), "ignored retail backup")
+	# Damaged retail files remain blocked rather than overwritten.
 	for suffix: String in ["", ".tmp", ".bak", ".old"]:
 		demo = _pair()
 		demo.write(Store.PROGRESS, _slot())
-		path = game.store.directory.path_join(Store.PROGRESS)
-		_write(path + suffix, "{damaged")
+		var retail_path: String = game.store.directory.path_join(Store.PROGRESS)
+		_write(retail_path + suffix, "{damaged")
 		game.load_save()
 		game.save_progress()
-		_check(not game.demo_imported and game.save_failed and FileAccess.get_file_as_string(path + suffix) == "{damaged"
-				and (suffix == "" or not FileAccess.file_exists(path)), "overwrote damaged retail file " + suffix)
-
-
-func _source_and_accounts() -> void:
-	var demo := _pair()
-	demo.write(Store.PROGRESS, _slot())
-	game.steam.account_id += 1
-	game.load_save()
-	_check(not game.demo_imported and not game.store.has_progress_file(), "mismatched active account")
-	game.store.select_account(game.steam.account_id)
-	game.load_save()
-	_check(not game.demo_imported and game.cleared_count() == 0, "used a different account's progress")
-	game.steam.account_id = account
-	game.store.select_account(account)
-	game.steam.offline_notice = true
-	game.load_save()
-	_check(not game.demo_imported and not game.store.has_progress_file(), "unverified Steam session claimed progress")
-	game.steam.offline_notice = false
-	var path := demo.directory.path_join(Store.PROGRESS)
-	_write(path, '{"format":999}')
-	game.load_save()
-	_check(not game.demo_imported and not game.store.has_progress_file(), "fell back past a newer schema")
-	_write(path, "{bad")
-	var settings: Dictionary = game._settings()
-	settings.lang = "fr"
-	game.store.write(Store.SETTINGS, settings)
-	game.load_save()
-	_check(game.demo_imported and game.cleared_count() == 1 and game.prefs.lang == "fr"
-			and FileAccess.get_file_as_string(path) == "{bad", "demo backup recovery or retail language priority")
-	demo = _pair()
-	path = demo.directory.path_join(Store.PROGRESS)
-	_write(path, "{bad")
-	game.load_save()
-	_check(not game.demo_imported and not game.store.has_progress_file(), "imported a damaged demo")
-	demo = _pair()
-	var malformed := _slot()
-	malformed.session = {"level": [], "layout": {}, "arrival": "bad", "moves": 7, "bonus_mask": 7}
-	demo.write(Store.PROGRESS, malformed)
-	game.load_save()
-	_check(game.demo_imported and game.cleared_count() == 1 and game.prefs.session.is_empty(),
-			"a malformed move log affected valid progress")
-	demo = _pair()
-	demo.write(Store.PROGRESS, _slot())
-	game.store = NoWrite.new()
-	game.store.select_account(account)
-	game.load_save()
-	_check(not game.demo_imported and game.save_failed and not game.store.has_progress_file(),
-			"claimed success on a failed import")
-	game.store = Store.new()
-	game.store.select_account(account)
-	game.load_save()
-	_check(game.demo_imported and game.cleared_count() == 1, "failed import prevented retry")
+		_check(not game.demo_imported and game.save_failed
+				and FileAccess.get_file_as_string(retail_path + suffix) == "{damaged"
+				and (suffix == "" or not FileAccess.file_exists(retail_path)),
+				"overwrote damaged retail file " + suffix)
 
 
 func _init() -> void:
@@ -206,9 +104,7 @@ func _run() -> void:
 		game.prefs.lang = language
 		_check(not game.demo_import_notice().is_empty(), "missing legacy notice for " + language)
 	game.prefs.lang = previous_language
-	_three_slots()
-	_retail_priority()
-	_source_and_accounts()
+	_reject_demo_saves()
 	print("Demo import checks %d, failures %d" % [checks, failures])
 	if failures == 0:
 		print("DEMO IMPORT CHECK PASSED")

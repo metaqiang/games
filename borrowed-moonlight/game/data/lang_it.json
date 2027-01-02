@@ -8,21 +8,21 @@
     ],
     [
       "Acquedotto sospeso",
-      "La casella turchese è l’ombra d’acqua. Spingici sopra la fila di fiamme.",
+      "Spingi il fuoco nell’ombra d’acqua turchese per spegnerlo.",
       "Mettiti a sinistra delle fiamme. Puoi spingerle entrambe in una volta?",
       "Sali di due caselle, vai a sinistra di due e sali ancora di una. Spingi due volte a destra finché la prima fiamma tocca l’ombra d’acqua."
     ],
     [
       "Cambio d’orbita",
-      "La luce lunare resta fissa. Ruota la plancia per portare il fuoco nell’ombra d’acqua.",
+      "La luce lunare resta fissa. Ruota la plancia verso il fuoco.",
       "Spingi il cristallo fino al bordo destro del ripiano. In quali due direzioni vedi il fuoco a due caselle?",
       "Sali di una casella e spingi il cristallo di una a destra. Ruota la plancia due volte in senso orario. A ogni rotazione l’ombra cade su un fuoco diverso."
     ],
     [
       "Calo di pressione",
-      "Da due livelli di altezza l’ombra arriva fino a 2 caselle. Un livello più in basso, solo 1.",
+      "Cristallo più alto, ombra più lunga; abbassalo per accorciarla.",
       "La luce scende di un livello per casella e si ferma al primo ripiano che tocca.",
-      "Spingi il cristallo lungo la cresta. Ruota la plancia per far cadere l’ombra sul fuoco a due caselle. Scendi di un livello col cristallo e ruota per raggiungere il fuoco a una casella. Se è sceso troppo presto, annulla la spinta."
+      "Spingi il cristallo in alto e ruota verso il fuoco a 2 caselle. Poi abbassalo di un livello per il fuoco vicino."
     ],
     [
       "Confluenza",
@@ -32,19 +32,19 @@
     ],
     [
       "Cella frigorifera",
-      "Sul ghiaccio i blocchi scivolano. La gatta si ferma dove vuole.",
+      "Sul ghiaccio i blocchi scivolano fino in fondo, la gatta no.",
       "Il cristallo scivola, ma il gatto può svoltare a metà del ghiaccio?",
       "Spingi il cristallo a destra. Cammina sul ghiaccio e passa sopra il cristallo. Spingilo in basso e ruota a destra."
     ],
     [
       "Flusso inverso",
-      "Sul ghiaccio, una fiamma può fermarne un’altra che scivola.",
+      "Sul ghiaccio il fuoco scivola e si ferma contro un altro.",
       "Dove si fermerà la fiamma che scivola se in fondo ce n’è un’altra?",
       "Fai scivolare la fiamma in alto. Vai alla sua sinistra e spingila a destra contro l’altra."
     ],
     [
       "Circuiti paralleli",
-      "Una fiamma si spegne anche se la sua ombra rossa cade sul cristallo.",
+      "Anche l’ombra rossa del fuoco sul cristallo lo spegne.",
       "Riesci a far cadere l’ombra di una fiamma sul cristallo più in basso?",
       "Spingi la fila in alto verso sinistra per far cadere l’ombra del fuoco sul cristallo. Spingi le altre fiamme una alla volta nell’ombra dell’acqua."
     ],
@@ -52,7 +52,7 @@
       "Prima del blackout",
       "Un cristallo, fuoco su entrambe le rive.",
       "Spegni le fiamme in basso per passare. Lascia lì il cristallo. Chi potrebbe proiettare un’ombra sul cristallo dall’altra riva?",
-      "Spingi il cristallo di una casella a destra. La sua ombra spegne le fiamme in basso. Attraversa e spingi la fiamma in alto di una casella a sinistra, partendo da destra. Ruota il tabellone una volta in senso antiorario. L’ombra supererà il vuoto e cadrà sul cristallo."
+      "Spingi il cristallo a destra di uno per spegnere in basso. Attraversa, spingi il fuoco alto a sinistra e ruota in senso antiorario."
     ],
     [
       "Quartiere piegato",
@@ -68,7 +68,7 @@
     ],
     [
       "Ripetitore mobile",
-      "Spingi un muro dall’interno per spostare tutto il cortile.",
+      "Spingi un muro dall’interno per spostare il cortile.",
       "Da quale porta puoi spingere la fiamma al centro?",
       "Spingi una fiamma al centro. Dopo aver spostato una volta la parete destra, come puoi affiancarle l’altra fiamma?"
     ],
@@ -82,7 +82,7 @@
       "Capsula di scambio",
       "Tre fuochi, due punti per le loro ombre.",
       "Quali ombre raggiungono la stessa casella prima della discesa?",
-      "Entra. In alto a sinistra spingi in su, in basso a sinistra spingi a sinistra. Vai in basso a destra e ruota in senso orario. Spingi a destra, due volte in giù e a destra. Fai mezzo giro."
+      "Dentro spingi su 1, sinistra 1 e ruota in senso orario. Poi destra 1, giù 2, destra 1 e mezzo giro."
     ],
     [
       "Punto cieco",
@@ -104,7 +104,7 @@
     ],
     [
       "A pieno carico",
-      "Spingi il cortile verso la fiamma per farla entrare. Poi raccogli l’ombra dell’acqua.",
+      "Raccogli il fuoco col cortile e portalo sotto l’ombra.",
       "Quando l’ombra d’acqua arriva al centro, da quale porta può raggiungere le fiamme esterne?",
       "Quando il cortile raccoglie una fiamma, guarda la fila in alto. Come puoi collegarla al fuoco al centro?"
     ],
@@ -148,7 +148,7 @@
       "Scalo in quota",
       "Un cristallo, due varchi.",
       "Non servono entrambi i ponti allo stesso tempo. Dove puoi passare da uno all’altro?",
-      "Attraversa il primo ponte. Al secondo varco ruota in senso orario e attraversa. Spingi la fiamma più vicina di una casella in alto. Vai sotto l’altra e spingila di due caselle in alto. Quando si toccano, ruota di nuovo in senso orario."
+      "Passa il primo ponte, ruota in senso orario per il secondo. Spingi su 1 il fuoco vicino e su 2 l’altro per unirli, poi ruota in senso orario."
     ],
     [
       "Tubo di ritorno",
@@ -160,11 +160,11 @@
       "Ultima consegna",
       "Un ponte per l’andata e il ritorno.",
       "Quando i fuochi sono a posto, a chi serve ancora il ponte?",
-      "Spingi il cristallo di una casella a destra e attraversa il ponte. Spingi il fuoco superiore verso sinistra sul ghiaccio, poi quello inferiore verso l’alto. Torna indietro, spingi ancora il cristallo a destra e ruota in senso orario."
+      "Spingi il cristallo a destra per passare. Di là spingi il fuoco alto sul ghiaccio a sinistra e alza l’altro. Torna, spingi il cristallo a destra e ruota in senso orario."
     ],
     [
       "Espresso viola",
-      "Se l’uscita è libera, il gatto e i blocchi passano da un anello viola all’altro.",
+      "Se l’uscita è libera, gatta e blocchi attraversano gli anelli viola.",
       "Dal portale di fronte, chi può spegnere il fuoco oltre il canale?",
       "Lascia spazio per metterti accanto al cristallo prima di mandarlo al portale."
     ],
@@ -188,13 +188,13 @@
     ],
     [
       "Tunnel di fibra",
-      "Oltre il portale, l’ombra avanza di un’altra casella in linea retta.",
+      "Dal portale l’ombra prosegue di una casella in avanti.",
       "Osserva i due fuochi all’uscita. Da quali due direzioni deve entrare l’ombra nell’anello?",
       "Dall’alto, proietta l’ombra nell’anello a due caselle di distanza. Poi abbassa il cristallo di un livello e proietta l’ombra da un altro lato, accanto all’anello."
     ],
     [
       "Libera l’uscita",
-      "L’ombra d’acqua può fare da ponte sul vuoto. Usate il portale a turno.",
+      "Alternati con l’ombra per attraversare l’anello.",
       "L’ombra può uscire se il gatto resta sul cerchio?",
       "Dopo il passaggio, libera l’uscita dell’anello. Fin dove scivolerà la fiamma solitaria oltre il ponte?"
     ],
@@ -255,7 +255,7 @@
     [
       "Trasporto capsule",
       "Spingi una parete dall’interno per far passare tutto il cortile con il cristallo nell’anello viola.",
-      "Il cortile può passare per intero nell’anello. Se il riflesso tocca il fuoco di fronte, da quanti lati arrivano le ombre di fuoco?",
+      "L’intero cortile passa nell’anello. Quando il riflesso tocca il fuoco, quante ombre colpiscono il cristallo?",
       "Sposta il cortile due volte a sinistra per attraversare l’anello. Muovi il cristallo e poi il cortile di una casella a destra. Fai uscire il cristallo a destra e gira due volte in senso antiorario."
     ],
     [
@@ -272,8 +272,8 @@
     ],
     [
       "Cache ottica",
-      "Dopo la rotazione, su quale casella resta l’acqua?",
-      "Gira e resta solo la prima ombra d’acqua a terra. Muovi il cristallo per cancellarla.",
+      "Ruotando resta una casella d’acqua finché il cristallo non si muove.",
+      "Resta solo la prima casella libera. Può catturare prima l’ombra dall’alto?",
       "Scegli dove lasciare la traccia."
     ],
     [
@@ -290,7 +290,7 @@
     ],
     [
       "Un battito dopo",
-      "La goccia ripete il tuo ultimo passo. Le rotazioni non contano.",
+      "La goccia copia il tuo ultimo passo; le rotazioni non contano.",
       "Dove cade l’ombra che viene dall’alto?",
       "La goccia imita l'ultimo passo riuscito. Quale direzione è ancora in attesa?"
     ],
@@ -326,7 +326,7 @@
     ],
     [
       "Navetta di luce",
-      "Quando ruoti, il ponte dai bordi dorati trasporta la gatta.",
+      "Ruotando, il ponte dorato trasporta la gatta con sé.",
       "Sali sul ponte e gira verso i rivetti dorati.",
       "Attraversa e allinea la fiamma al cristallo. Gira dalla riva per proiettare l’ombra d’acqua sulla fiamma."
     ],
@@ -380,15 +380,15 @@
     ],
     [
       "Demolizione mirata",
-      "La bomba scoppia una casella prima del fuoco o del gradino. I rialzi calano.",
+      "La bomba scoppia su fuoco o gradino e abbassa i dintorni.",
       "Da dove può raggiungere entrambe le fiamme e la base del cristallo?",
       "Spingi la bomba di una casella in basso. Passa alla sua sinistra e spingila a destra tra le due fiamme. Spingi ancora per farla esplodere. Spingi il cristallo di una casella a destra e una in alto. Ruota in senso antiorario."
     ],
     [
       "Spianare con le mine",
-      "Abbassa il cristallo di un livello. La sua ombra si accorcia di una casella e può fare da ponte.",
+      "Abbassa il cristallo per accorciare l’ombra e fare ponte.",
       "Puoi abbassare il cristallo e spegnere il fuoco all’ingresso del ponte con un solo scoppio?",
-      "Spingi la bomba di una casella in alto, poi a destra contro il gradino basso. Lo scoppio in diagonale sotto il cristallo libera il ponte. Attraversalo, spingi la fiamma di una casella in alto e una a sinistra. Ruota in senso orario."
+      "Spingi la bomba su 1 poi a destra contro il gradino. Attraversa, spingi il fuoco su 1, sinistra 1 e ruota in senso orario."
     ],
     [
       "Consegna via anello",
@@ -412,7 +412,7 @@
       "Indirizzo speculare",
       "Sia il riflesso del cristallo che l’ombra d’acqua spengono il fuoco.",
       "Come puoi abbassare insieme la fiamma sopra il riflesso e i due passaggi laterali?",
-      "Spingi la bomba una volta a destra e due in basso per farla esplodere tra i muri. Spingi la fiamma scesa sul riflesso e porta quella a sinistra nella stessa colonna. Ruota per cogliere anche l’ombra di fuoco con l’ultima spinta."
+      "Spingi la bomba destra 1, giù 2 tra i muri. Porta il fuoco sceso sul riflesso, allinea il sinistro e ruota per prendere l’ombra."
     ],
     [
       "Strato per strato",
@@ -434,8 +434,8 @@
     ],
     [
       "Freno lunare",
-      "Mentre ruoti, osserva le lune sul ghiaccio.",
-      "Ruota per cambiare il ghiaccio lunare. Chiaro fa scivolare, scuro frena.",
+      "Ruotando cambia il ghiaccio lunare: chiaro scivola, scuro ferma.",
+      "Scurisci prima il ghiaccio lunare: il cristallo si ferma al bivio?",
       "Spingi il cristallo in alto fino alla pista. Oscura il ghiaccio e fai scivolare il cristallo fino al bivio. Riporta la tavola nella posizione iniziale per raccogliere l’ombra del fuoco. Spingi in basso sulla luna illuminata e ruota una volta in senso antiorario."
     ],
     [
@@ -459,31 +459,31 @@
     [
       "Blocco di fase",
       "Il cortile è un livello sotto la pista di ghiaccio.",
-      "La fiamma alla porta è a una casella dal centro. Su quale falce puoi fermare il cristallo per far arrivare lì la sua ombra?",
-      "Prova a spingere la fiamma al centro. Esci e mettiti sopra il cristallo. Prima di spingerlo, ruota la tavola per oscurare il ghiaccio lunare e dirigere l’ombra verso il cortile. Spingilo sul ghiaccio e si fermerà al bivio. Portalo sulla falce accanto al cortile. Restano due fuochi lungo la pista in alto."
+      "Su quale luna deve fermarsi il cristallo per raggiungere il centro?",
+      "Spingi il fuoco al centro. Esci sopra il cristallo, scurisci il ghiaccio verso il cortile, fermati al bivio e portalo sulla luna accanto."
     ],
     [
       "Porta bidirezionale",
-      "Una porta, due modi per passare",
+      "Una sola porta, due passaggi.",
       "L’ombra d’acqua lascia una traccia una casella a destra dell’uscita. Possono raggiungerla entrambe le ombre di fuoco?",
-      "Fai scivolare la fiamma in basso attraverso l’anello fino all’uscita. Spingi quella in alto all’estremità destra della pista di ghiaccio. Ruota una volta. La sua ombra attraversa l’anello e incontra l’altra sulla traccia d’acqua."
+      "Fai scivolare il fuoco basso nell’anello fino all’uscita e porta quello alto a destra del ghiaccio. Un giro unisce le due ombre sulla traccia."
     ],
     [
       "Taratura a quattro punti",
-      "Riflessi su una riva e ombre sull'altra",
-      "Le quattro fiamme di là rispecchiano i quattro angoli delle piste. Dove può fermarsi il cristallo tra un angolo e l'altro?",
+      "Riflessi su una riva, ombre sull’altra.",
+      "I quattro fuochi corrispondono agli angoli del ghiaccio. Dove altro può fermarsi il cristallo in mezzo?",
       "Il riflesso deve fermarsi su ogni fiamma. Le due fiamme alte guardano in direzioni opposte. Fermati sulle pietre accanto a loro prima di spingere di nuovo."
     ],
     [
       "Ricreare il ghiaccio",
-      "Un piano di ghiaccio in meno accorcia l'ombra di una casella",
-      "Lo scoppio apre un passaggio ma riduce la portata di una fiamma. A quale serve tutta l'altezza del ghiacciaio?",
+      "Abbassa il ghiaccio e l’ombra si accorcia.",
+      "Lo scoppio apre la via ma accorcia le ombre alte. Quale fuoco va spento prima?",
       "Usa il ghiaccio alto per proiettare l'ombra di una fiamma sul cristallo. Dopo la caduta controlla quali ombre arrivano a ogni sosta prima di scivolare ancora."
     ],
     [
       "Ritorna la corrente",
-      "Vale la pena tenere certi muri",
-      "Il cristallo e la bomba hanno piste separate. Il muro al loro incrocio può fermare il cristallo tra due ombre di fuoco.",
+      "Alcuni muri meritano di restare intatti.",
+      "Guarda il muro dove si incrociano i ghiacci: ferma il cristallo tra due ombre.",
       "Cattura le due ombre opposte prima di rompere la piattaforma. La fiamma che cade richiede il cristallo stesso, quelle lontane richiedono la luce."
     ]
   ],

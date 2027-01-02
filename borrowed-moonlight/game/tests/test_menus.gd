@@ -326,6 +326,8 @@ func _check_map_order() -> void:
 
 
 func _legacy_save(raw: Dictionary) -> void:
+	for suffix: String in [".bak", ".tmp", ".old"]:
+		DirAccess.remove_absolute(GameData.SAVE_PATH + suffix)
 	var file := FileAccess.open(GameData.SAVE_PATH, FileAccess.WRITE)
 	file.store_string(JSON.stringify(raw))
 	file.close()
@@ -346,10 +348,8 @@ func _check_migration(clean: Dictionary) -> void:
 	var path: String = GameData.store.directory.path_join(GameData.Store.SETTINGS)
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	_check(not saved.has("vibration") and saved.get("master_vol") == 0.35, "Legacy setting persisted or lost volume")
-	GameData.prefs = clean.duplicate(true)
-	GameData.save_progress()
-	# Simulate an actual checksummed eight-per-island save. Retained slot 04
-	# becomes 02, 03 is a zero-move win and 08 is archived, not reassigned.
+	# Pre-1.7.0 progress saves (checksummed v2/v11 and unversioned) are ignored
+	# cleanly so players begin a fresh journey, while device settings stay intact.
 	var old := {"format": 2, "progression_version": 1, "level": 3, "started": true, "legacy_island": 2,
 		"record": {"2": true, "7": true}, "bests": {"2": 0, "7": 4}, "best_stars": {"2": 3, "7": 2},
 		"session": {"level": 3, "layout": GameData.Store.signature(GameData.get_level(1)), "moves": "U"},
@@ -357,21 +357,15 @@ func _check_migration(clean: Dictionary) -> void:
 	old = JSON.parse_string(JSON.stringify(old))
 	old.checksum = JSON.stringify(old).sha256_text()
 	_legacy_save(old)
-	for attempt in 2:
-		_check(GameData.resume_level() == 1 and not GameData.restore_session(1).is_empty(), "Lost relocated checkpoint")
-		_check(GameData.is_cleared(2) and GameData.cleared_count() == 1, "Old completion not retained")
-		_check(GameData.prefs.retired.get("7", false) == true, "Removed level not archived")
-		_check(not GameData.prefs.has("bests") and not GameData.prefs.has("best_stars"), "Kept old grades")
-		GameData.load_save()
+	_check(not GameData.save_failed and GameData.cleared_count() == 0 and GameData.resume_level() == 0
+			and not GameData.prefs.started and GameData.prefs.master_vol == 0.35, "Old v2 save was not reset cleanly")
 	_legacy_save({"level": 41, "record": {"41": true}, "bests": {"41": 5}, "best_stars": {"41": 3}})
-	_check(GameData.prefs.retired.has("41") and not GameData.is_cleared(5 * GameData.PER_ISLAND + 1), "Replaced mirror solved an echo puzzle")
-	_legacy_save({"level": 9, "record": {"2": true, "50": true}, "bests": {"2": 5, "50": 1, "79": 0}})
-	_check(GameData.is_cleared(2) and not GameData.is_cleared(GameData.levels.size() - 1), "Legacy placeholder counted")
-	GameData.prefs = clean.duplicate(true)
+	_check(not GameData.save_failed and GameData.cleared_count() == 0 and GameData.prefs.master_vol == 0.35,
+			"Unversioned legacy save was not reset cleanly")
+	GameData.record_win(0, 5)
 	GameData.load_save()
-	_check(GameData.is_cleared(2), "Migration not persisted")
-	_legacy_save({"level": 48, "record": {}, "bests": {}})
-	_check(GameData.get_level(GameData.prefs.level).legacy_id == 49 and GameData.resume_level() == 0, "Legacy visit or lock lost")
+	_check(not GameData.save_failed and GameData.is_cleared(0) and GameData.cleared_count() == 1,
+			"Fresh v12 save failed after legacy reset")
 	GameData.prefs = clean.duplicate(true)
 	GameData.save_progress()
 

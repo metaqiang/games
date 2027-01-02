@@ -713,13 +713,13 @@ func _verify_courtyard(game: Node) -> bool:
 	if game.state.layer != 1 or game.state.worlds[0].gold != 15 or game.state.worlds[1].p != 1:
 		return false
 	game.start_level(17)
-	for key in "RURULULLDDDUUURD":
+	for key in "RURULDDULLLURURD":
 		game.execute_world_key(key)
 		if _settle(game) < 1:
 			return false
 	var ledge: Dictionary = game.state.duplicate(true)
 	game.execute_world_key("L")
-	return ledge.worlds[0].p == 9 and ledge.worlds[0].gold == 8 and not game._busy and game.state == ledge
+	return ledge.worlds[0].p == 13 and ledge.worlds[0].gold == 12 and not game._busy and game.state == ledge
 
 
 # Lessons stay below the board even when a shadow misses.
@@ -802,7 +802,7 @@ func _verify_shadow_lesson(game: Node) -> bool:
 			return false
 		if not rules.projections(game.state, 0).is_empty() or rules.remaining(game.state) != [4, 4, 2, 2, 2, 0][game.state.steps]:
 			return false
-		if game.state.steps == 4 and game.state.worlds[0].p != 32:
+		if game.state.steps == 4 and game.state.worlds[0].p != 12:
 			return false
 	if not game.is_win or not data.is_cleared(0) or data.prefs.achievements.has("SHADOW"):
 		return false
@@ -810,19 +810,19 @@ func _verify_shadow_lesson(game: Node) -> bool:
 	if _settle(game) < 1 or game.is_win or rules.remaining(game.state) != 2 or not _fixed_lesson(game):
 		return false
 	game.start_level(1)
-	if not _fixed_lesson(game) or not _single_water_at(game, 11, 1):
+	if not _fixed_lesson(game) or not _single_water_at(game, 9, 1):
 		return false
 	# Both fires must move as one row twice while the landing stays fixed.
 	for key: String in "UULLURR":
 		game.execute_world_key(key)
 		if _settle(game) < 1 or not _fixed_lesson(game):
 			return false
-		if not _single_water_at(game, 11, 1) or rules.remaining(game.state) != (2 if game.state.steps < 7 else 0):
+		if not _single_water_at(game, 9, 1) or rules.remaining(game.state) != (2 if game.state.steps < 7 else 0):
 			return false
 	if not game.is_win or not data.is_cleared(1) or not data.prefs.achievements.has("SHADOW"):
 		return false
 	game.undo_move()
-	if _settle(game) < 1 or not _single_water_at(game, 11, 1) or rules.remaining(game.state) != 2:
+	if _settle(game) < 1 or not _single_water_at(game, 9, 1) or rules.remaining(game.state) != 2:
 		return false
 	# Turn toward a gap, then undo. The mark vanishes and returns;
 	# the instruction must keep the same wording and position.
@@ -879,12 +879,12 @@ func _verify_shadow_lesson(game: Node) -> bool:
 	# for the final turn. No retained shadow should survive either move.
 	for key: String in "RDLLDDDRR":
 		game.execute_world_key(key)
-		if _settle(game) < 1 or not _fixed_lesson(game) or not _single_water_at(game, 41, 2):
+		if _settle(game) < 1 or not _fixed_lesson(game) or not _single_water_at(game, 35, 2):
 			return false
 		if rules.remaining(game.state) != (3 if game.state.steps < 9 else 1) or not game.state.worlds[0].trace.is_empty():
 			return false
 	var before: Dictionary = game.state.duplicate(true)
-	if before.worlds[0].c[25] <= 0 or before.worlds[0].c[40] > 0 or before.worlds[0].c[41] > 0:
+	if before.worlds[0].c[21] <= 0 or before.worlds[0].c[34] > 0 or before.worlds[0].c[35] > 0:
 		return false
 	game.execute_world_key("E")
 	var linked := false
@@ -893,14 +893,14 @@ func _verify_shadow_lesson(game: Node) -> bool:
 			break
 		if game._cur_phase.get("type") == "link":
 			var wave: Dictionary = game._cur_phase.op.frame.waves[0]
-			if wave.get("special") != null or wave.from != 27 or wave.to != 25 or wave.meet != null:
+			if wave.get("special") != null or wave.from != 23 or wave.to != 21 or wave.meet != null:
 				return false
 			linked = linked or game.board_outer._shadow_flow.multimesh.visible_instance_count > 0
 		game._process(1.0 / 60.0)
-	if not linked or not game.is_win or not data.is_cleared(4) or not _single_water_at(game, 25, 2):
+	if not linked or not game.is_win or not data.is_cleared(4) or not _single_water_at(game, 21, 2):
 		return false
 	game.undo_move()
-	return _settle(game) > 0 and game.state == before and _fixed_lesson(game) and _single_water_at(game, 41, 2)
+	return _settle(game) > 0 and game.state == before and _fixed_lesson(game) and _single_water_at(game, 35, 2)
 
 
 # Send a full gesture through the same viewport, HUD and input router as a player.
@@ -1041,15 +1041,15 @@ func _verify_low_court(game: Node) -> bool:
 		if _settle(game) < 1:
 			return false
 	var room: Dictionary = game.state.worlds[0]
-	if room.p != 28 or room.b != 31 or room.gold != 33 or not _single_water_at(game, 34, 3):
+	if room.p != 40 or room.b != 45 or room.gold != 47 or not _single_water_at(game, 48, 3):
 		return false
 	var board: Node3D = game.board_outer
 	var camera: Camera3D = game.camera_rig.camera
-	var cell: Vector3 = board.cell_to_local(room, 34)
+	var cell: Vector3 = board.cell_to_local(room, 48)
 	var point := camera.unproject_position(board.to_global(cell))
 	var origin := camera.project_ray_origin(point)
 	var direction := camera.project_ray_normal(point)
-	if board.pick_cell_from_ray(origin, direction) != 34 or board.pick_piece_top(origin, direction, 34) >= 0:
+	if board.pick_cell_from_ray(origin, direction) != 48 or board.pick_piece_top(origin, direction, 48) >= 0:
 		return false
 	for beam: MeshInstance3D in board._beam_pool:
 		var tint: Color = beam.material_override.get_shader_parameter("tint")

@@ -176,31 +176,76 @@ def check_exe(path):
             raise SystemExit(f"Wrong {side}px Windows icon in {path.name}")
 
 
-def check_native_saves(home, work, binary, run):
-    # Exercise the real legacy save location even when the storefront name changes.
-    save = home / "Library/Application Support" / USER_DIR / "shadow_flows_save.json"
-    save.parent.mkdir(parents=True, exist_ok=True)
-    book = json.loads((work / "data/levels.json").read_text())
-    levels = book["levels"]
-    coast = {a["previous_id"]: a["id"] * 9 for a in book["islands"]}
-    # Cover every old pointer, including retired puzzles and moved islands.
-    now = {lv["legacy_id"] - 1: i for i, lv in enumerate(levels) if lv["legacy_id"] not in {42, 44, 46, 48}}
-    print("Testing 80 previous save slots against the main campaign in the 108-puzzle release...", flush=True)
-    for level in range(80):
-        seed = dict(lang="en" if level % 2 else "zh", level=level,
-                    record={"0": True}, bests={"0": 2}, bgm_enabled=False, sfx_enabled=False)
-        save.write_text(json.dumps(seed))
-        run(binary, "--headless", "--audio-driver", "Dummy", "--fixed-fps", "60",
-            "--quit-after", "20", timeout=30)
-        loaded = json.loads(save.read_text())
-        settings = json.loads(save.with_name("settings.json").read_text())
-        seed["level"] = now.get(level, coast.get(level // 8, 0) + (1 if level < 8 else 0))
-        seed.pop("bests")
-        if ("anim_speed" not in settings or "lang" in loaded or "record" in settings
-                or loaded.get("progression_version") != 8 or loaded.get("format") != 11
-                or {"bests", "best_stars", "legacy_bests", "legacy_island"}.intersection(loaded)
-                or not seed.items() <= (loaded | settings).items()):
-            raise SystemExit(f"Save compatibility failed on level {level + 1}")
+def check_native_saves(home, work, binary, pack, run):
+    # Verify pre-1.7.0 saves (unversioned, v6, v11) are rejected cleanly so
+    # players begin a fresh v12 journey while retaining local settings.json.
+    save_dir = home / "Library/Application Support" / USER_DIR
+    save = save_dir / "shadow_flows_save.json"
+    settings_file = save_dir / "settings.json"
+    save_dir.mkdir(parents=True, exist_ok=True)
+    seed_settings = work.parent / "seed-settings.gd"
+    seed_settings.write_text("""extends SceneTree
+func _initialize():
+	call_deferred("_run")
+func _run():
+	var gd = root.get_node("GameData")
+	gd.prefs.lang = "en"
+	gd.prefs.master_vol = 0.4
+	gd.prefs.bgm_enabled = false
+	gd.prefs.sfx_enabled = false
+	if not gd.store.write(gd.Store.SETTINGS, gd._settings()):
+		printerr("Could not seed settings")
+		quit(2)
+		return
+	quit(0)
+""", encoding="utf-8")
+    run(GODOT, "--headless", "--audio-driver", "Dummy", "--main-pack", pack, "--script", str(seed_settings), timeout=30)
+    valid_settings = settings_file.read_text(encoding="utf-8")
+    legacy_cases = [
+        ("unversioned", dict(lang="zh", level=10, record={"0": True}, bests={"0": 2})),
+        ("v6", dict(format=6, progression_version=4, started=True, level=12,
+                    active_slot=0, other_slots={}, passage=3, record={"0": True},
+                    retired={}, achievements={"FIRST_CLEAR": True}, session={})),
+        ("v11", dict(format=11, progression_version=8, started=True, level=80,
+                     active_slot=0, other_slots={}, passage=1023, seen=1023, reopen={},
+                     record={"0": True, "80": True}, retired={},
+                     achievements={"ALL_CLEAR": True}, session={})),
+    ]
+    probe = work.parent / "probe-legacy-reset.gd"
+    probe.write_text("""extends SceneTree
+func _initialize():
+	call_deferred("_check")
+func _check():
+	var gd = root.get_node("GameData")
+	if gd.save_failed or gd.cleared_count() != 0 or gd.prefs.started or gd.prefs.lang != "en" or not is_equal_approx(float(gd.prefs.master_vol), 0.4):
+		printerr("Legacy reset failed: ", gd.save_failed, " ", gd.cleared_count(), " ", gd.prefs.started, " ", gd.prefs.lang, " ", gd.prefs.master_vol)
+		quit(2)
+		return
+	gd.record_win(0, 5)
+	if gd.save_failed or gd.cleared_count() != 1:
+		printerr("Fresh v12 write failed")
+		quit(3)
+		return
+	quit(0)
+""", encoding="utf-8")
+    print("Testing incompatible legacy saves reset cleanly to format 12 / progression_version 9...", flush=True)
+    for label, seed in legacy_cases:
+        for suffix in ("", ".bak", ".tmp", ".old"):
+            save.with_name(save.name + suffix).unlink(missing_ok=True)
+        settings_file.write_text(valid_settings, encoding="utf-8")
+        raw = json.dumps(seed, separators=(",", ":"))
+        save.write_text(raw, encoding="utf-8")
+        save.with_name(save.name + ".bak").write_text(raw, encoding="utf-8")
+        run(binary, "--headless", "--audio-driver", "Dummy", "--fixed-fps", "60", "--quit-after", "20", timeout=30)
+        run(GODOT, "--headless", "--audio-driver", "Dummy", "--main-pack", pack, "--script", str(probe), timeout=30)
+        loaded = json.loads(save.read_text(encoding="utf-8"))
+        backup = json.loads(save.with_name(save.name + ".bak").read_text(encoding="utf-8"))
+        settings = json.loads(settings_file.read_text(encoding="utf-8"))
+        if (settings.get("lang") != "en" or "lang" in loaded or "record" in settings
+                or loaded.get("format") != 12 or loaded.get("progression_version") != 9
+                or backup.get("format") != 12 or backup.get("progression_version") != 9
+                or loaded.get("record") != {"0": True} or loaded.get("other_slots") != {}):
+            raise SystemExit(f"Legacy save reset failed on {label}: {loaded}")
 
 
 def find_template(name):
@@ -298,11 +343,12 @@ def build(tmp, platform="steam", target="all"):
         binary = released_app / "Contents/MacOS" / TITLE
         if not {"arm64", "x86_64"}.issubset(run("lipo", "-archs", binary).split()):
             raise SystemExit("Release is missing a macOS architecture")
+        mac_pack = released_app / "Contents/Resources" / (TITLE + ".pck")
         mac_verify_run = make_runner(tmp, tmp / "home-mac-verify")
-        verify_pack(tmp / "verify-mac", released_app / "Contents/Resources" / (TITLE + ".pck"),
+        verify_pack(tmp / "verify-mac", mac_pack,
                     lambda *args: mac_verify_run(GODOT, *args))
         mac_save_home = tmp / "home-mac-saves"
-        check_native_saves(mac_save_home, work, binary, make_runner(tmp, mac_save_home))
+        check_native_saves(mac_save_home, work, binary, mac_pack, make_runner(tmp, mac_save_home))
 
     if want_win:
         stage_win = tmp / "stage-win"

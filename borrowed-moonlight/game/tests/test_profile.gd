@@ -86,30 +86,38 @@ func _check_bridge() -> void:
 
 
 func _check_storage() -> void:
-	# Original puzzle 11 (zero-based position 10) was at position 12 in the 100-level edition.
-	var destination := _previous_level(12)
 	GameData.store.select_account(1001)
 	var path: String = GameData.store.directory.path_join(Store.PROGRESS)
 	DirAccess.make_dir_recursive_absolute(GameData.store.directory)
+	# Keep device settings across an incompatible progress reset.
+	var device: Dictionary = GameData._settings()
+	device["lang"] = "en"
+	device["graphics_high"] = false
+	device["master_vol"] = 0.4
+	_check(GameData.store.write(Store.SETTINGS, device), "seed settings")
 	_write(path, JSON.stringify({"record": {"0": true}, "level": 10, "bests": {"0": 2},
-			"lang": "en", "graphics_high": false, "master_vol": 0.4}))
+			"lang": "zh", "graphics_high": true, "master_vol": 0.9}))
 	GameData.load_save()
+	_check(not GameData.save_failed and GameData.cleared_count() == 0 and not GameData.prefs["started"], "legacy save was not reset")
+	_check(GameData.is_en() and not GameData.prefs["graphics_high"] and GameData.prefs["master_vol"] == 0.4, "device settings lost on legacy reset")
+	GameData.record_win(0, 5)
 	var original: String = FileAccess.get_file_as_string(path)
 	var raw: Dictionary = JSON.parse_string(original)
-	_check(raw.get("format") == Store.VERSION and not raw.has("lang") and not raw.has("graphics_high"), "legacy split")
-	_check(GameData.is_en() and GameData.is_cleared(0) and GameData.cleared_count() == 1 and GameData.prefs["achievements"].has("FIRST_CLEAR"), "legacy profile")
-	GameData.prefs["level"] = 10
+	_check(raw.get("format") == Store.VERSION and raw.get("progression_version") == Store.PROGRESSION_VERSION
+			and not raw.has("lang") and not raw.has("graphics_high"), "v12 format or split")
+	_check(GameData.is_cleared(0) and GameData.cleared_count() == 1 and GameData.prefs["achievements"].has("FIRST_CLEAR"), "fresh v12 profile")
+	GameData.prefs["level"] = 1
 	GameData.save_progress()
 	_write(path, "{invalid")
 	GameData.load_save()
-	_check(GameData.store.recovered and GameData.resume_level() == destination and not GameData.save_failed, "backup")
+	_check(GameData.store.recovered and GameData.resume_level() == 0 and not GameData.save_failed, "backup")
 	_check(GameData.is_en() and not GameData.prefs["graphics_high"], "local settings")
 	_check(FileAccess.get_file_as_string(path) == original, "corrupt primary not repaired")
-	var damaged: String = original.replace('"level":%d' % destination, '"level":23')
+	var damaged: String = original.replace('"level":0', '"level":23')
 	_check(original != damaged, "tamper case did not change level")
 	_write(path, damaged)
 	GameData.load_save()
-	_check(GameData.resume_level() == destination, "digest mismatch")
+	_check(GameData.resume_level() == 0, "digest mismatch")
 	var future: String = '{"format":999}'
 	_write(path, future)
 	GameData.load_save()
@@ -122,104 +130,35 @@ func _check_storage() -> void:
 	GameData.save_progress()
 	_write(GameData.store.directory.path_join(Store.PROGRESS), original)
 	GameData.load_save()
-	_check(GameData.resume_level() == destination and GameData.is_cleared(0) and GameData.cleared_count() == 1, "cloud transfer")
+	_check(GameData.resume_level() == 0 and GameData.is_cleared(0) and GameData.cleared_count() == 1, "cloud transfer")
 	_check(GameData.prefs["master_vol"] == 0.25 and GameData.prefs["graphics_high"], "cloud overwrote device settings")
 
 
-func _check_completion_upgrade() -> void:
-	# The last 50-puzzle build used five stops per island. In particular,
-	# an echo puzzle must retain its own win even if its predecessor is archived.
-	GameData.store.select_account(1005)
-	DirAccess.make_dir_recursive_absolute(GameData.store.directory)
-	var path := GameData.store.directory.path_join(Store.PROGRESS)
-	var echo := _previous_level(51)
-	var level := GameData.get_level(echo)
-	var old := {"format": 3, "progression_version": 2, "level": 26, "started": true,
-		"record": {"26": true, "49": true, "2": true}, "bests": {"26": 17, "49": 52},
-		"best_stars": {"26": 1, "49": 1, "2": 3}, "legacy_bests": {"2": 0},
-		"retired": {"41": {"cleared": true, "best": 10, "stars": 3}},
-		"session": {"level": 26, "layout": Store.signature(level), "moves": "URQ"},
-		"achievements": {"FIRST_CLEAR": true, "ALL_STARS": true, "SHADOW": true}}
-	old = JSON.parse_string(JSON.stringify(old))
-	old.checksum = JSON.stringify(old).sha256_text()
-	_write(path, JSON.stringify(old))
-	for attempt in 2:
-		GameData.load_save()
-		var raw := GameData.store.read(Store.PROGRESS)
-		_check(not GameData.save_failed and raw.get("format") == Store.VERSION, "upgrade profile %d" % attempt)
-		_check(GameData.cleared_count() == 3 and GameData.is_cleared(echo) and GameData.is_cleared(_previous_level(99)) and GameData.is_cleared(2), "lost a win")
-		_check(GameData.story_seen("ending") and not GameData.ending_pending(), "old win repeated the ending")
-		_check(raw.get("retired") == {"41": true}, "retired record misassigned")
-		_check(raw.get("achievements", {}).has("SHADOW") and not raw.get("achievements", {}).has("ALL_STARS"), "awards migration")
-		_check(not raw.has("best_stars") and not raw.has("bests") and not raw.has("legacy_bests"), "score persisted")
-		var restored := GameData.restore_session(echo)
-		_check(restored.get("state") == PuzzleEngine.replay(level, "URQ").state and restored.history.size() == 3, "migration lost live echo")
-	var once := GameData.record_win(echo, 10000)
-	var after := GameData.store.read(Store.PROGRESS)
-	var again := GameData.record_win(echo, 2)
-	_check(once == {"steps": 10000, "homecoming": false} and again.steps == 2, "run counter escaped into rating")
-	_check(GameData.store.read(Store.PROGRESS) == after and GameData.cleared_count() == 3, "replay changed completion total")
-
-
-func _check_chart_upgrade() -> void:
-	# A real 0.7.2 household: two different live games and a brand-new third.
-	var finale := _previous_level(99)
-	var courtyard := _previous_level(31)
-	GameData.store.select_account(1006)
-	DirAccess.make_dir_recursive_absolute(GameData.store.directory)
-	var path := GameData.store.directory.path_join(Store.PROGRESS)
-	var old := {"format": 5, "progression_version": 3, "level": 49, "started": true,
-		"active_slot": 1, "record": {}, "retired": {}, "achievements": {"SHADOW": true},
-		"session": {"level": 49, "layout": Store.signature(GameData.get_level(finale)), "moves": "Q"},
-		"other_slots": {
-			"0": {"progression_version": 3, "level": 16, "started": true, "record": {"5": true, "10": true, "2": true, "4": true},
-				"session": {"level": 16, "layout": Store.signature(GameData.get_level(courtyard)), "moves": "DL"}, "retired": {}},
-			"2": {"progression_version": 3, "level": 0, "started": true, "record": {}, "session": {"arrival": true}, "retired": {}}}}
-	for i in 38:
-		old.record[str(i)] = true
-	old.record["45"] = true
-	old.record["47"] = true
-	old = JSON.parse_string(JSON.stringify(old))
-	old.checksum = JSON.stringify(old).sha256_text()
-	_write(path, JSON.stringify(old))
-	for attempt in 2:
-		GameData.load_save()
-		_check(GameData.cleared_count() == 33 and GameData.prefs.retired.size() == 7 and GameData.resume_level() == finale, "lost unlocked finale")
-		_check(GameData.restore_session(finale).get("turn") == -1 and GameData.is_cleared(_previous_level(97)), "lost existing final voyage")
-		_check(GameData.switch_slot(0, false) and GameData.resume_level() == courtyard, "inactive slot was renumbered twice")
-		_check(GameData.restore_session(courtyard).get("history", []).size() == 2
-				and GameData.prefs.retired == {"1": true} and GameData.cleared_count() == 3
-				and GameData.is_cleared(_previous_level(20)) and not GameData.is_cleared(_previous_level(5)), "wrong inactive puzzle or awards")
-		_check(GameData.switch_slot(2, false) and GameData.is_new_journey() and not GameData.is_island_unlocked(2), "fresh slot inherited access")
-		_check(GameData.switch_slot(1, false), "cannot resume upgraded slot")
-
-
-func _check_revised_lessons() -> void:
-	# These two puzzles kept their identity but have different terrain.
-	# Preserve wins, retain the old file and refuse to replay on a changed board.
-	var layouts := {
-		2: "d561e91ad71ef09bfffeec1198da425f4160f2492c0c52a5da1c6161dc145943",
-		3: "d95fa48f0ca4cac1d7e4e67ec714b4015dce479b5b360a8aadaa8878e77df1a7"
-	}
-	for previous: int in layouts:
-		GameData.store.select_account(1100 + previous)
+func _check_obsolete_resets() -> void:
+	# Every pre-1.7.0 save format must start fresh without setting save_failed.
+	var fixtures := [
+		{"format": 3, "progression_version": 2, "level": 26, "started": true, "record": {"26": true}, "achievements": {"SHADOW": true}, "session": {}},
+		{"format": 5, "progression_version": 3, "level": 49, "started": true, "active_slot": 0, "other_slots": {}, "record": {"0": true, "49": true}, "retired": {}, "achievements": {"SHADOW": true}, "session": {}},
+		{"format": 6, "progression_version": 4, "level": 12, "started": true, "active_slot": 0, "other_slots": {}, "passage": 4, "record": {"0": true}, "retired": {}, "achievements": {"FIRST_CLEAR": true}, "session": {}},
+		{"format": 10, "progression_version": 8, "level": 9, "started": true, "active_slot": 0, "other_slots": {}, "passage": 3, "seen": 1, "reopen": {}, "record": {"0": true, "9": true}, "retired": {}, "achievements": {"FIRST_CLEAR": true}, "session": {}},
+		{"format": 11, "progression_version": 8, "level": 80, "started": true, "active_slot": 0, "other_slots": {}, "passage": 511, "seen": 511, "reopen": {}, "record": {"0": true, "80": true}, "retired": {}, "achievements": {"ALL_CLEAR": true}, "session": {}},
+	]
+	for idx in fixtures.size():
+		GameData.store.select_account(1050 + idx)
 		DirAccess.make_dir_recursive_absolute(GameData.store.directory)
 		var path := GameData.store.directory.path_join(Store.PROGRESS)
-		var target := _previous_level(previous)
-		var old := {"format": 6, "progression_version": 4, "started": true, "level": previous,
-			"active_slot": 0, "other_slots": {}, "passage": 0, "achievements": {"FIRST_CLEAR": true},
-			"record": {"2": true, "3": true}, "retired": {},
-			"session": {"level": previous, "layout": layouts[previous], "moves": "Q"}}
-		old = JSON.parse_string(JSON.stringify(old))
-		old.checksum = JSON.stringify(old).sha256_text()
-		var original := JSON.stringify(old)
-		_write(path, original)
-		for attempt in 2:
-			GameData.load_save()
-			_check(not GameData.save_failed and GameData.resume_level() == target, "revised lesson lost position")
-			_check(GameData.cleared_count() == 2 and GameData.is_cleared(target)
-					and GameData.restore_session(target).is_empty(), "stale lesson checkpoint or lost completion")
-			_check(FileAccess.get_file_as_string(path + ".bak") == original, "pre-upgrade save lost")
+		var old: Dictionary = JSON.parse_string(JSON.stringify(fixtures[idx]))
+		old["checksum"] = JSON.stringify(old).sha256_text()
+		_write(path, JSON.stringify(old))
+		GameData.load_save()
+		_check(not GameData.save_failed and GameData.cleared_count() == 0 and GameData.resume_level() == 0
+				and GameData.is_new_journey() and GameData.prefs.achievements.is_empty(),
+				"obsolete format %d did not reset cleanly" % int(old.format))
+		GameData.record_win(0, 5)
+		var saved := GameData.store.read(Store.PROGRESS)
+		_check(not GameData.save_failed and saved.get("format") == Store.VERSION
+				and saved.get("progression_version") == Store.PROGRESSION_VERSION and GameData.cleared_count() == 1,
+				"fresh v12 save failed after resetting format %d" % int(old.format))
 
 
 func _check_routes() -> void:
@@ -483,9 +422,7 @@ func verify() -> int:
 	GameData.store = Store.new()
 	_check_bridge()
 	_check_storage()
-	_check_completion_upgrade()
-	_check_chart_upgrade()
-	_check_revised_lessons()
+	_check_obsolete_resets()
 	_check_routes()
 	await _check_pad()
 	GameData.store = old_store

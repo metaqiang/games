@@ -8,21 +8,21 @@
     ],
     [
       "Hochleitung",
-      "Das türkise Feld ist der Wasserschatten. Schieb die ganze Flammenreihe darauf.",
+      "Schieb das Feuer in den türkisen Wasserschatten.",
       "Stell dich links neben die Flammen. Kannst du beide auf einmal schieben?",
       "Geh zweimal hoch, zweimal nach links und einmal hoch. Schieb zweimal nach rechts, bis die erste Flamme den Wasserschatten berührt."
     ],
     [
       "Bahnwechsel",
-      "Das Mondlicht bleibt fest. Dreh das Brett, bis das Feuer im Wasserschatten steht.",
+      "Das Mondlicht bleibt fest. Dreh das Brett fürs Feuer.",
       "Schieb den Kristall ganz nach rechts auf den Vorsprung. In welchen zwei Richtungen ist das Feuer zwei Felder entfernt?",
       "Geh ein Feld nach oben und schieb den Kristall ein Feld nach rechts. Dreh das Brett zweimal im Uhrzeigersinn. Bei jeder Drehung trifft der Schatten ein anderes Feuer."
     ],
     [
       "Druckventil",
-      "In zwei Stufen Höhe reicht der Schatten bis zu 2 Felder weit. Eine Stufe tiefer nur 1.",
+      "Höherer Kristall, längerer Schatten; tiefer macht ihn kürzer.",
       "Das Licht sinkt pro Feld eine Stufe und endet auf dem ersten Absatz, den es trifft.",
-      "Schieb den Kristall am Grat entlang. Dreh das Brett, bis sein Schatten das Feuer zwei Felder weiter trifft. Schieb ihn eine Stufe hinab und dreh zum Feuer im Nachbarfeld. Fiel er zu früh, mach den Schub rückgängig."
+      "Schieb den Kristall oben weiter und dreh zum Feuer 2 Felder entfernt. Senk ihn dann um eine Stufe für das nähere Feuer."
     ],
     [
       "Netzknoten",
@@ -32,19 +32,19 @@
     ],
     [
       "Kühlhaus",
-      "Blöcke rutschen auf Eis. Die Katze kann überall anhalten.",
+      "Blöcke rutschen auf Eis bis ans Ende, die Katze nicht.",
       "Kann die Katze mitten auf dem Eis abbiegen, wenn der Kristall vorbeigeglitten ist?",
       "Schieb den Kristall nach rechts. Geh übers Eis und stell dich über ihn. Schieb ihn nach unten. Dreh einmal nach rechts."
     ],
     [
       "Rücktransport",
-      "Auf Eis gleiten Flammen, bis eine andere Flamme sie stoppt.",
+      "Auf Eis rutscht Feuer, bis ein anderes Feuer es stoppt.",
       "Wo stoppt die Flamme am Ende des Eises die andere?",
       "Schieb die Flamme nach oben. Geh links um sie herum und schieb sie nach rechts bis zur anderen."
     ],
     [
       "Parallelschaltung",
-      "Eine Flamme erlischt auch, wenn ihr roter Schatten auf den Kristall fällt.",
+      "Trifft roter Feuerschatten den Kristall, erlischt das Feuer.",
       "Kann der Schatten einer Flamme von oben auf den Kristall darunter fallen?",
       "Schieb die obere Reihe nach links, bis ein Feuerschatten auf den Kristall fällt. Schieb die übrigen Flammen nacheinander in den Wasserschatten."
     ],
@@ -52,7 +52,7 @@
       "Vor dem Stromausfall",
       "Ein Kristall, Feuer an beiden Ufern.",
       "Lösch die unteren Flammen, dann kommst du hinüber. Lass den Kristall dort. Was könnte einen Schatten zurück auf ihn werfen?",
-      "Schieb den Kristall ein Feld nach rechts. Sein Schatten löscht die unteren Flammen. Geh hinüber und schieb die obere Flamme von rechts ein Feld nach links. Dreh das Brett einmal gegen den Uhrzeigersinn. Ihr Schatten fällt über die Lücke auf den Kristall."
+      "Schieb den Kristall eins nach rechts für das untere Feuer. Geh rüber, schieb das obere Feuer nach links und dreh links herum."
     ],
     [
       "Gefalteter Block",
@@ -68,7 +68,7 @@
     ],
     [
       "Mobile Funkstation",
-      "Drück von innen gegen eine Wand, um den ganzen Hof zu verschieben.",
+      "Drück von innen gegen eine Wand, um den Hof zu bewegen.",
       "Durch welches Tor kannst du die Flamme in die Mitte schieben?",
       "Schieb eine Flamme in die Mitte. Wie bringst du die zweite daneben, nachdem du die rechte Wand einmal verschoben hast?"
     ],
@@ -82,7 +82,7 @@
       "Umstiegskapsel",
       "Drei Feuer, zwei Plätze für ihre Schatten.",
       "Welche zwei Schatten erreichen vor dem Abstieg dasselbe Feld?",
-      "Geh hinein. Schiebe oben links nach oben und unten links nach links. Geh nach rechts unten und drehe im Uhrzeigersinn. Schiebe rechts, zweimal nach unten und rechts. Drehe um 180 Grad."
+      "Drinnen 1 hoch, 1 links, dann rechts drehen. Danach 1 rechts, 2 runter, 1 rechts und halb drehen."
     ],
     [
       "Toter Winkel",
@@ -104,7 +104,7 @@
     ],
     [
       "Volle Ladung",
-      "Schieb den Hof über die Flamme, um sie aufzunehmen. Fang dann den Wasserschatten auf.",
+      "Nimm das Feuer in den Hof auf und hol den Wasserschatten.",
       "Durch welches Tor erreicht das Wasser die Feuer draußen, wenn der Wasserschatten die Mitte trifft?",
       "Sobald der Hof eine Flamme aufgenommen hat, schau nach oben. Wie verbindest du die obere Reihe mit der Mitte?"
     ],
@@ -148,7 +148,7 @@
       "Umstieg in der Luft",
       "Ein Kristall, zwei Lücken.",
       "Du brauchst die Brücken nicht gleichzeitig. Wo kannst du umsteigen?",
-      "Überquere die erste Brücke. Dreh an der zweiten Lücke im Uhrzeigersinn und geh hinüber. Schiebe das nähere Feuer einmal nach oben. Geh unter das andere und schiebe es zweimal hoch. Sobald sie sich berühren, dreh erneut im Uhrzeigersinn."
+      "Über die erste Brücke, rechts drehen und über die zweite. Nahfeuer 1 hoch, Fernfeuer 2 hoch zum Verbinden, dann rechts drehen."
     ],
     [
       "Rücklauf",
@@ -160,11 +160,11 @@
       "Letzte Lieferung",
       "Eine Brücke für Hin- und Rückweg.",
       "Wer braucht die Brücke noch, wenn beide Feuer richtig stehen?",
-      "Schieb den Kristall ein Feld nach rechts und geh über die Brücke. Schieb das obere Feuer nach links aufs Eis, dann das untere nach oben. Geh zurück, schieb den Kristall noch ein Feld nach rechts und dreh im Uhrzeigersinn."
+      "Kristall nach rechts für die Brücke. Drüben oberes Feuer links aufs Eis, unteres hoch. Zurück, Kristall eins nach rechts und rechts drehen."
     ],
     [
       "Violetter Express",
-      "Ist der Ausgang frei, kommen Katze und Blöcke von einem violetten Ring zum anderen.",
+      "Ist der Ausgang frei, passieren Katze und Blöcke die Ringe.",
       "Wer kann vom anderen Ring aus das Feuer jenseits des Wassers löschen?",
       "Lass dir Platz neben dem Kristall, bevor du ihn ins Portal schickst."
     ],
@@ -188,13 +188,13 @@
     ],
     [
       "Glasfasertunnel",
-      "Hinter dem Portal zieht der Schatten ein Feld geradeaus weiter.",
+      "Aus dem Portal reicht der Schatten ein Feld weiter.",
       "Sieh dir die beiden Feuer am Ausgang an. Aus welchen zwei Richtungen muss der Schatten in den Ring fallen?",
       "Wirf den Schatten vom hohen Absatz zwei Felder weit in den Ring. Geh eine Stufe tiefer und wirf ihn von einer anderen Seite direkt am Ring hinein."
     ],
     [
       "Ausgang freimachen",
-      "Der Wasserschatten kann eine Lücke überbrücken. Wechselt euch am Portal ab.",
+      "Katze und Schatten nutzen den Ring abwechselnd.",
       "Kommt der Schatten durch, solange die Katze im Ring steht?",
       "Gib nach dem Durchgang den Ausgang frei. Wie weit gleitet die einzelne Flamme jenseits der Brücke übers Eis?"
     ],
@@ -255,7 +255,7 @@
     [
       "Kapseltransport",
       "Schieb von innen eine Wand, um den ganzen Hof samt Kristall durch den violetten Ring zu bewegen.",
-      "Der ganze Hof passt durch den Ring. Trifft das Spiegelbild drüben das Feuer, aus wie vielen Richtungen kommen Feuerschatten?",
+      "Der ganze Hof passt durch den Ring. Wie viele Feuerschatten treffen den Kristall beim Spiegelkontakt?",
       "Fahr zweimal nach links durch den Ring. Bewege erst den Kristall, dann den Hof ein Feld nach rechts. Schieb den Kristall durch das rechte Tor. Dreh zweimal gegen den Uhrzeigersinn."
     ],
     [
@@ -272,8 +272,8 @@
     ],
     [
       "Lichtpuffer",
-      "Auf welchem Feld bleibt nach dem Drehen Wasser?",
-      "Drehen hält nur den ersten Wasserschatten am Boden fest. Beweg den Kristall zum Löschen.",
+      "Drehen lässt ein Schattenfeld zurück, bis der Kristall wandert.",
+      "Nur das erste freie Feld bleibt. Kann es zuerst den hohen Feuerschatten fangen?",
       "Wähle zuerst das Feld für die Wasserspur."
     ],
     [
@@ -290,7 +290,7 @@
     ],
     [
       "Einen Takt später",
-      "Der Tropfen wiederholt deinen letzten Schritt. Drehungen zählen nicht.",
+      "Der Tropfen folgt deinem letzten Schritt; Drehungen zählen nicht.",
       "Wohin fällt der Schatten von der Anhöhe?",
       "Der Tropfen wiederholt deinen letzten gelungenen Schritt. Welche Richtung steht noch aus?"
     ],
@@ -326,7 +326,7 @@
     ],
     [
       "Lichtshuttle",
-      "Beim Drehen nimmt die Brücke mit Goldrand die Katze mit.",
+      "Beim Drehen nimmt die goldene Brücke die Katze mit.",
       "Steig auf die Brücke und drehe zu den Goldstiften.",
       "Fahr hinüber und schieb die Flamme in eine Linie mit dem Kristall. Dreh am Ufer, damit der Wasserschatten auf sie fällt."
     ],
@@ -380,15 +380,15 @@
     ],
     [
       "Gezielte Sprengung",
-      "Bomben platzen ein Feld vor Feuer oder Stufen. Anhöhen ringsum sinken.",
+      "Bomben platzen an Feuer oder Stufen und senken das Umfeld.",
       "Von wo erreicht die Explosion beide Flammen und den Sockel des Kristalls?",
       "Schiebe die Bombe ein Feld nach unten. Geh links neben sie und schiebe sie nach rechts zwischen die Flammen. Noch ein Schub löst sie aus. Schiebe den Kristall einmal nach rechts und einmal hoch. Drehe das Brett nach links."
     ],
     [
       "Ebene sprengen",
-      "Eine Stufe tiefer wird der Schatten des Kristalls ein Feld kürzer. So entsteht eine Brücke.",
+      "Senk den Kristall ab, damit der Schatten eine Brücke bildet.",
       "Kann dieselbe Explosion den Kristall senken und das Feuer am Brückenkopf löschen?",
-      "Schiebe die Bombe einmal hoch, dann nach rechts gegen die niedrige Stufe. Die Explosion schräg unter dem Kristall räumt den Zugang frei. Überquere die Brücke. Schiebe das Feuer einmal hoch, einmal nach links und drehe das Brett nach rechts."
+      "Bombe 1 hoch, dann rechts gegen die Stufe für Kristall und Brücke. Rüber, Feuer 1 hoch, 1 links, dann rechts drehen."
     ],
     [
       "Durch den Ring",
@@ -412,7 +412,7 @@
       "Spiegeladresse",
       "Sowohl das Spiegelbild des Kristalls als auch der Wasserschatten löschen Feuer.",
       "Wie kannst du die Flamme über dem Spiegelbild und beide Wege zugleich absenken?",
-      "Schieb die Bombe einmal nach rechts und zweimal nach unten, damit sie zwischen den Mauern explodiert. Schieb die abgesenkte Flamme aufs Spiegelbild, die linke in dieselbe Spalte. Dreh das Brett, um beim letzten Schub auch den Feuerschatten aufzufangen."
+      "Bombe 1 rechts, 2 runter zwischen den Wänden. Gefallenes Feuer aufs Spiegelbild, linkes Feuer in dieselbe Spalte und für den Schatten drehen."
     ],
     [
       "Schicht für Schicht",
@@ -434,8 +434,8 @@
     ],
     [
       "Mondbremse",
-      "Achte beim Drehen auf die Mondsicheln im Eis.",
-      "Drehen wechselt das Mondeis. Hell rutscht der Block, dunkel hält er an.",
+      "Drehen schaltet Mondeis um: hell rutscht, dunkel stoppt.",
+      "Verdunkle erst das Mondeis — hält der Kristall an der Gabelung?",
       "Schiebe den Kristall nach oben zur Eisbahn. Verdunkle das Eis und lass ihn bis zur Abzweigung gleiten. Dreh das Feld zurück, um den Feuerschatten aufzufangen. Schiebe den Kristall über die helle Sichel nach unten und drehe das Feld einmal nach links."
     ],
     [
@@ -459,31 +459,31 @@
     [
       "Phasensperre",
       "Der Hof liegt eine Stufe unter der Eisbahn.",
-      "Die Flamme am Tor ist ein Feld von der Hofmitte entfernt. Von welcher Sichel aus erreicht der Kristallschatten die Mitte?",
-      "Schieb die Flamme in die Hofmitte. Geh hinaus und stell dich oberhalb des Kristalls auf. Dreh vor dem Schieben das Brett, bis das Mondeis dunkel ist und der Schatten zum Hof zeigt. Schieb den Kristall übers Eis bis zur Gabelung und von dort auf die Sichel am Hof. Oben brennt es noch an zwei Stellen."
+      "Auf welcher Sichel wirft der Kristall seinen Schatten in die Hofmitte?",
+      "Torfeuer in die Mitte. Über den Kristall gehen, Mondeis dunkel Richtung Hof drehen, zur Gabelung schieben und auf die Sichel am Hof führen."
     ],
     [
       "Zweiweg-Port",
       "Ein Tor, zwei Wege hindurch.",
       "Ein Feld rechts vom Ausgang bleibt eine Wasserspur. Können beide Feuerschatten sie erreichen?",
-      "Lass die untere Flamme durch den Ring bis zum Ausgang gleiten. Schieb die obere Flamme ans rechte Ende der Eisbahn. Dreh das Brett einmal. Ihr Schatten fällt durch den Ring und trifft den anderen Feuerschatten auf der Wasserspur."
+      "Unteres Feuer durch den Ring zum Ausgang, oberes ans rechte Eisende. Einmal drehen vereint beide Schatten auf der Wasserspur."
     ],
     [
       "Vierpunktabgleich",
-      "Hier das Spiegelbild, drüben die Schatten.",
-      "Die vier Flammen drüben spiegeln die vier Ecken der Eisbahnen. Wo kann der Kristall zwischendurch halten?",
+      "Spiegelung am einen Ufer, Schatten am anderen.",
+      "Die vier fernen Feuer passen zu den Eisecken. Wo kann der Kristall dazwischen noch halten?",
       "Das Spiegelbild muss auf jeder Flamme halten. Die beiden hohen Flammen zeigen in Gegenrichtungen. Halte vor dem Weiterschieben auf den Steinen daneben."
     ],
     [
       "Neues Eis",
-      "Sinkt das Eis, wird der Schatten kürzer.",
-      "Die Explosion öffnet den Weg, verkürzt aber einen Schatten. Welche Flamme braucht die volle Gletscherhöhe?",
+      "Sinkt das Eis um eine Stufe, schrumpft der Schatten.",
+      "Die Explosion öffnet den Weg, verkürzt aber hohe Schatten. Welches Feuer muss zuerst erlöschen?",
       "Wirf vom hohen Eis einen Feuerschatten auf den Kristall. Prüfe nach dem Sturz an jedem Halt, welche Schatten ihn vor der Weiterfahrt erreichen."
     ],
     [
       "Wieder am Netz",
-      "Manche Mauern sind wertvoll.",
-      "Kristall und Bombe haben je eine Eisbahn. Die Mauer am Schnittpunkt kann den Kristall zwischen zwei Feuerschatten stoppen.",
+      "Manche Wände sollte man erst stehen lassen.",
+      "Achte auf die Wand am Treffpunkt der Eisbahnen — sie hält den Kristall zwischen zwei Schatten.",
       "Fang beide Schatten aus entgegengesetzten Richtungen auf, bevor du die Stufe sprengst. Die fallende Flamme braucht den Kristall selbst, die fernen das Licht."
     ]
   ],

@@ -211,178 +211,39 @@ func check_finale(slide: StageTransition) -> void:
 	check(GameData.is_level_unlocked(FINAL) and GameData.resume_level() == 76, "final unlock moved cat")
 
 
-func check_hundred_migration() -> void:
-	GameData.store.directory = "user://qa-%d/" % Time.get_ticks_usec()
-	DirAccess.make_dir_recursive_absolute(GameData.store.directory)
-	var level := GameData.get_level(48)
-	var old := {"format": 6, "progression_version": 4, "level": 51, "started": true, "passage": 4,
-		"active_slot": 1, "record": {"0": true, "10": true, "37": true}, "retired": {"10": true},
-		"achievements": {"SHADOW": true}, "session": {"level": 51, "layout": GameData.Store.signature(level), "moves": "URQ"},
-		"other_slots": {
-			"0": {"progression_version": 4, "level": 99, "started": true, "record": {"99": true}, "passage": 11,
-				"session": {"pending_ending": true}, "retired": {}},
-			"2": {"progression_version": 4, "level": 0, "started": true, "record": {}, "passage": 0,
-				"session": {"arrival": true}, "retired": {}}}}
-	old = JSON.parse_string(JSON.stringify(old))
-	old.checksum = JSON.stringify(old).sha256_text()
-	var file := FileAccess.open(GameData.store.directory.path_join(GameData.Store.PROGRESS), FileAccess.WRITE)
-	file.store_string(JSON.stringify(old))
-	file.close()
-	for attempt in 2:
+func check_legacy_save_reset() -> void:
+	# Old saves from v1.6.x and earlier must reset to a fresh campaign without
+	# blocking future saves or carrying over lanterns, passages, or stories.
+	var legacy_saves := [
+		{"format": 6, "progression_version": 4, "level": 51, "started": true, "passage": 4,
+			"active_slot": 0, "record": {"0": true, "10": true}, "retired": {}, "achievements": {"SHADOW": true},
+			"session": {}, "other_slots": {}},
+		{"format": 8, "progression_version": 6, "level": 9, "started": true, "passage": 2, "seen": 3,
+			"active_slot": 0, "record": {"0": true, "1": true, "2": true, "3": true, "4": true}, "retired": {},
+			"reopen": {}, "achievements": {"SHADOW": true}, "session": {}, "other_slots": {}},
+		{"format": 11, "progression_version": 8, "level": 80, "started": true, "passage": 1023, "seen": 1023,
+			"active_slot": 0, "record": {"0": true, "80": true}, "retired": {}, "reopen": {"48": true},
+			"achievements": {"ALL_CLEAR": true}, "session": {"moons": {"4": true}}, "other_slots": {}},
+	]
+	for entry: Dictionary in legacy_saves:
+		GameData.store.directory = "user://qa-reset-%d/" % Time.get_ticks_usec()
+		DirAccess.make_dir_recursive_absolute(GameData.store.directory)
+		var old: Dictionary = JSON.parse_string(JSON.stringify(entry))
+		old["checksum"] = JSON.stringify(old).sha256_text()
+		var file := FileAccess.open(GameData.store.directory.path_join(GameData.Store.PROGRESS), FileAccess.WRITE)
+		file.store_string(JSON.stringify(old))
+		file.close()
 		GameData.load_save()
-		check(not GameData.save_failed and GameData.store.active_slot == 1, "100-level migration failed")
-		check(GameData.cleared_count() == 2 and GameData.is_cleared(0) and GameData.is_cleared(14), "misidentified retained wins")
-		check(GameData.prefs.retired == {"10": true, "110": true}, "retired wins collided")
-		check(GameData.is_island_unlocked(3) and not GameData.is_island_unlocked(4), "island access not remapped")
-		check(GameData.resume_level() == 48 and GameData.restore_session(48).get("history", []).size() == 3, "lost live echo")
-		check(GameData.story_seen("prologue") and not GameData.story_seen("ending"), "legacy playback status lost")
-		check(GameData.switch_slot(0, false) and GameData.ending_pending() and GameData.is_cleared(FINAL), "lost dormant finale")
-		check(GameData.story_seen("prologue") and not GameData.story_seen("ending"), "pending story marked complete")
-		check(GameData.is_island_unlocked(7) and GameData.prefs.achievements.has("SHADOW"), "lost passage or award")
-		check(GameData.switch_slot(2, false) and GameData.is_new_journey() and not GameData.is_island_unlocked(1), "fresh slot inherited passage")
-		check(not GameData.story_seen("prologue"), "fresh legacy slot inherited prologue")
-		check(GameData.switch_slot(1, false), "failed to resume migrated slot")
-	GameData.change_board(0)
-	GameData.save_session(0, [])
-	GameData.load_save()
-	check(GameData.is_level_unlocked(48) and not GameData.has_parked_game(48) and not GameData.island_story_due(5),
-			"legacy stop locked again or kept stale parked state")
-	check(GameData.change_board(48).is_empty(), "entering legacy stop should start fresh")
-	GameData.save_session(48, [])
-	GameData.prefs.reopen.erase("48")
-	GameData.change_board(0)
-	GameData.save_session(0, [])
-	GameData.load_save()
-	check(GameData.is_level_unlocked(48) and not GameData.has_parked_game(48), "zero-step legacy detour")
-	check(not GameData.is_level_unlocked(49) and not GameData.is_cleared(48), "detour opened a successor")
-
-
-func check_mirrorbloom_migration() -> void:
-	# Three v1.4.5 slots: a live echo with all late-island prerequisites,
-	# a player between lessons, and a solved replacement with a stale walk.
-	GameData.store.directory = "user://qa-%d/" % Time.get_ticks_usec()
-	DirAccess.make_dir_recursive_absolute(GameData.store.directory)
-	var old := {"format": 7, "progression_version": 5, "level": 46, "started": true, "passage": 0,
-		"active_slot": 0, "record": {}, "retired": {"115": true}, "seen": 35,
-		"achievements": {"SHADOW": true}, "session": {"level": 46, "moves": "URQ",
-			"layout": "a7fc9972e6dcf4c1cedacd6f5ba7c21dfd1b81fbadaf1e03daba26b7049c4923",
-			"chart": {"level": 0, "home": 46, "zoom": false, "x": -4, "y": 0}},
-		"other_slots": {
-			"1": {"progression_version": 5, "level": 47, "started": true, "record": {"45": true, "46": true},
-				"passage": 32, "seen": 32, "retired": {}, "session": {"level": 47, "moves": "QD",
-					"layout": "3ce63f2cc86248dabf830be67bfc4b566fe7591769d096ec7afcd395cd8d7f74",
-					"chart": {"level": 47, "zoom": true, "x": -4, "y": 2}}},
-			"2": {"progression_version": 5, "level": 52, "started": true, "record": {"48": true, "49": true, "52": true},
-				"passage": 32, "seen": 0, "retired": {}, "session": {"level": 52, "moves": "RR",
-					"layout": "8ea687efb6f2ffc2cbe82e7644905d8fbd61b357b1fbbbdaabc98260d0a34b18"}}}}
-	for i in 47:
-		old.record[str(i)] = true
-	for i in [54, 63]:
-		old.record[str(i)] = true
-	old = JSON.parse_string(JSON.stringify(old))
-	old.checksum = JSON.stringify(old).sha256_text()
-	var file := FileAccess.open(GameData.store.directory.path_join(GameData.Store.PROGRESS), FileAccess.WRITE)
-	file.store_string(JSON.stringify(old))
-	file.close()
-	for attempt in 2:
+		check(not GameData.save_failed and GameData.cleared_count() == 0 and GameData.moon_total() == 0,
+				"legacy format %d retained progress" % int(entry.format))
+		check(GameData.is_new_journey() and not GameData.is_island_unlocked(2) and not GameData.is_island_unlocked(9),
+				"legacy format %d retained island passage" % int(entry.format))
+		check(not GameData.story_seen("prologue") and GameData.prefs.achievements.is_empty(),
+				"legacy format %d retained story or achievements" % int(entry.format))
+		GameData.record_win(0, 5)
 		GameData.load_save()
-		check(not GameData.save_failed and GameData.store.active_slot == 0, "mirrorbloom migration failed")
-		check(GameData.cleared_count() == 49 and GameData.is_cleared(48) and not GameData.is_cleared(46)
-				and GameData.is_island_unlocked(8), "earned final island locked by moved echo")
-		check(GameData.prefs.seen == 35 and GameData.prefs.retired == {"115": true}
-				and GameData.prefs.achievements.has("SHADOW"), "lost story or awards")
-		check(GameData.resume_level() == 48 and GameData.restore_session(48).get("history", []).size() == 3,
-				"moved echo lost undo history")
-		var chart := GameData.saved_chart(GameData.prefs)
-		check(chart.level == 0 and chart.home == 48 and Vector2i(chart.x, chart.y) == GameData.trail_stops[48], "moved home lamp lost")
-		check(GameData.switch_slot(1, false) and GameData.resume_level() == 46
-				and GameData.restore_session(46).get("history", []).size() == 2, "moved bridge lost history")
-		chart = GameData.saved_chart(GameData.prefs)
-		check(chart.level == 46 and Vector2i(chart.x, chart.y) == GameData.trail_stops[46] and chart.zoom, "moved chart lamp lost")
-		check(GameData.is_level_unlocked(49) and not GameData.is_cleared(49) and GameData.cleared_count() == 2,
-				"earned gate should not count as a win")
-		check(GameData.switch_slot(2, false) and GameData.resume_level() == 52
-				and GameData.is_cleared(47) and GameData.is_cleared(49) and GameData.is_cleared(52)
-				and GameData.cleared_count() == 3 and GameData.restore_session(52).is_empty(), "replacement migration")
-		check(GameData.is_level_unlocked(50) and GameData.is_level_unlocked(51)
-				and GameData.prefs.passage == 32 and GameData.prefs.seen == 0, "lost original fork access")
-		check(GameData.switch_slot(0, false), "cannot return to original slot")
-	check(GameData.switch_slot(1, true) and GameData.prefs.reopen.is_empty(), "fresh slot inherited a gate")
-	GameData.prefs.passage = 32
-	GameData.prefs.record = {"45": true}
-	check(GameData.is_level_unlocked(46) and not GameData.is_level_unlocked(48), "fresh slot bypassed L47–48")
-
-
-func check_chapter_migration() -> void:
-	# The previous release opened the court at five lights. A live puzzle
-	# and an inactive slot must retain that permission independently.
-	GameData.store.directory = "user://qa-%d/" % Time.get_ticks_usec()
-	DirAccess.make_dir_recursive_absolute(GameData.store.directory)
-	var court := GameData.get_level(9)
-	var moves := String(court.solution).left(2)
-	var old := {"format": 8, "progression_version": 6, "level": 9, "started": true,
-		"active_slot": 0, "record": {"0": true, "1": true, "2": true, "3": true, "4": true},
-		"retired": {}, "seen": 3, "passage": 0, "reopen": {}, "achievements": {"SHADOW": true},
-		"session": {"level": 9, "moves": moves, "layout": GameData.Store.signature(court)},
-		"other_slots": {
-			"1": {"progression_version": 6, "level": 4, "started": true, "retired": {}, "session": {},
-				"passage": 0, "seen": 1, "reopen": {}, "record": {"0": true, "1": true, "2": true, "3": true}},
-			"2": {"progression_version": 6, "level": 9, "started": true, "retired": {}, "session": {},
-				"passage": 0, "seen": 3, "reopen": {}, "record": {"0": true, "1": true, "2": true, "3": true, "9": true}}}}
-	old = JSON.parse_string(JSON.stringify(old))
-	old.checksum = JSON.stringify(old).sha256_text()
-	var file := FileAccess.open(GameData.store.directory.path_join(GameData.Store.PROGRESS), FileAccess.WRITE)
-	file.store_string(JSON.stringify(old))
-	file.close()
-	for attempt in 2:
-		GameData.load_save()
-		check(not GameData.save_failed and GameData.resume_level() == 9 and GameData.level_number(9) == 19,
-				"previous court checkpoint changed island")
-		check(GameData.restore_session(9).get("state") == PuzzleEngine.replay(court, moves).state
-				and GameData.cleared_count() == 5 and GameData.is_level_unlocked(9) and GameData.is_level_unlocked(18),
-				"previous five-light passage or live board lost")
-		check(GameData.story_seen("prologue") and not GameData.story_seen("ending"), "old opening lost")
-		var saved := GameData.store.read(GameData.Store.PROGRESS)
-		check(saved.get("format") == GameData.Store.VERSION and saved.get("progression_version") == 8, "new save version missing")
-		check(GameData.switch_slot(1, false) and not GameData.is_island_unlocked(1)
-				and not GameData.is_island_unlocked(2), "passage leaked into a four-light slot")
-		check(GameData.switch_slot(2, false) and GameData.is_level_unlocked(10)
-				and GameData.is_cleared(9) and not GameData.is_cleared(18), "dormant court win moved to bridge")
-		check(GameData.switch_slot(0, false), "could not resume the original court")
-
-
-func check_trail_migration() -> void:
-	# Old L37 opened L38 and L39 together. The new shipyard splits at L38.
-	GameData.store.directory = "user://qa-%d/" % Time.get_ticks_usec()
-	DirAccess.make_dir_recursive_absolute(GameData.store.directory)
-	var old := {"format": 9, "progression_version": 7, "level": 36, "started": true, "active_slot": 0,
-		"record": {"36": true}, "retired": {}, "seen": 0, "passage": 16, "reopen": {}, "achievements": {},
-		"session": {"chart": {"level": 37, "x": -4, "y": 0, "zoom": true}},
-		"other_slots": {"1": {"progression_version": 7, "level": 13, "started": true,
-			"record": {"13": true}, "retired": {}, "seen": 0, "passage": 2, "reopen": {},
-			"session": {"chart": {"level": 0, "home": 15, "x": 2, "y": 4, "zoom": false}}}}}
-	var earlier: Dictionary = old.other_slots["1"].record
-	for idx in 33:
-		earlier[str(idx)] = true
-	earlier["45"] = true
-	old = JSON.parse_string(JSON.stringify(old))
-	old.checksum = JSON.stringify(old).sha256_text()
-	var file := FileAccess.open(GameData.store.directory.path_join(GameData.Store.PROGRESS), FileAccess.WRITE)
-	file.store_string(JSON.stringify(old))
-	file.close()
-	for attempt in 2:
-		GameData.load_save()
-		var chart := GameData.saved_chart(GameData.prefs)
-		check(chart.get("level") == 37 and Vector2i(chart.x, chart.y) == GameData.trail_stops[37], "old lamp lost")
-		check(GameData.cleared_count() == 1 and GameData.is_level_unlocked(38)
-				and not GameData.is_level_unlocked(40), "lost fork or unearned unlock")
-		check(GameData.switch_slot(1, false) and GameData.is_level_unlocked(15), "dormant fork lost")
-		check(GameData.is_island_unlocked(7) and not GameData.is_cleared(36)
-				and GameData.cleared_count() == 34, "earned foundry access revoked or converted to a clear")
-		chart = GameData.saved_chart(GameData.prefs)
-		check(chart.get("home") == 15 and chart.level == 0 and Vector2i(chart.x, chart.y) == GameData.trail_stops[15],
-				"overview and home lamp desynchronised")
-		check(GameData.switch_slot(0, false), "old chart slot lost")
+		check(not GameData.save_failed and GameData.cleared_count() == 1 and GameData.is_cleared(0),
+				"could not save fresh v12 progress over format %d" % int(entry.format))
 
 
 func check_story_slots() -> void:
@@ -1024,10 +885,7 @@ func _ready() -> void:
 	check_island_gates()
 	check_landings(slide)
 	check_finale(slide)
-	check_hundred_migration()
-	check_mirrorbloom_migration()
-	check_chapter_migration()
-	check_trail_migration()
+	check_legacy_save_reset()
 	check_voyage_gates()
 	check_voyage_migration()
 	check_story_slots()

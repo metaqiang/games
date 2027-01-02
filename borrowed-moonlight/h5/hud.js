@@ -578,12 +578,7 @@
         n===2?(st.mouse?'按 Q / E 旋转，月光方向不变':'点左转或右转，月光方向不变'):level.teach?level.cue_zh:'';
       const size=short?15:sw>550?21:18;
       const textWidth=sw-(L.split?292:0);
-      if(n===3){
-        if(short)word(level.cue_zh,mid,hint,size,white,textWidth-18);
-        else level.cue_zh.split('。').filter(Boolean).forEach((s,i)=>{
-          word(s,mid,hint-11+22*i,size,white,textWidth-22);
-        });
-      }else if(n===2&&!short){
+      if(n===2&&!short){
         word(cue,mid,hint-11,size,white,textWidth-22);
         word('把火转到水影里',mid,hint+11,size,white,textWidth-22);
       }else if(cue)word(cue,mid,hint,size,st.lesson?gold:white,textWidth-22);

@@ -8,21 +8,21 @@
     ],
     [
       "Aqueduto elevado",
-      "A casa turquesa é a sombra da água. Empurre a fila de chamas até ela.",
+      "Empurre o fogo até a sombra de água turquesa para apagá-lo.",
       "Fique à esquerda das chamas. Consegue empurrar as duas de uma só vez?",
       "Suba duas casas, vá duas para a esquerda e suba mais uma. Empurre duas vezes para a direita até a primeira chama tocar a sombra da água."
     ],
     [
       "Desvio orbital",
-      "A luz da lua fica fixa. Gire o tabuleiro para levar o fogo até a sombra da água.",
+      "A luz da lua fica fixa. Gire o tabuleiro até o fogo.",
       "Empurre o cristal até a borda direita da plataforma. Em quais duas direções há fogo a duas casas dele?",
       "Suba uma casa e empurre o cristal uma casa para a direita. Gire duas vezes no sentido horário. A cada giro, a sombra cai sobre um foco de fogo diferente."
     ],
     [
       "Queda de pressão",
-      "Do alto de dois níveis, a sombra alcança até 2 casas. Um nível abaixo, só 1.",
+      "Cristal mais alto, sombra mais longa; baixe-o para encurtar.",
       "A luz desce um nível por casa e para ao tocar uma superfície.",
-      "Empurre o cristal ao longo da crista. Gire o tabuleiro para a sombra cair no fogo a duas casas. Desça o cristal um nível e gire para alcançar o fogo a uma casa. Se o cristal caiu cedo demais, desfaça o empurrão."
+      "Empurre o cristal no alto e gire para o fogo a 2 casas. Depois desça um nível para o fogo mais perto."
     ],
     [
       "Convergência",
@@ -32,19 +32,19 @@
     ],
     [
       "Câmara fria",
-      "Os blocos deslizam no gelo. A gata pode parar onde quiser.",
+      "No gelo os blocos deslizam até o fim; a gata não.",
       "O cristal desliza, mas o gato pode virar no meio do gelo?",
       "Empurre o cristal à direita. Ande sobre o gelo e fique acima do cristal. Empurre-o para baixo e gire uma vez à direita."
     ],
     [
       "Fluxo inverso",
-      "No gelo, uma chama pode parar outra que está deslizando.",
+      "No gelo o fogo desliza e para ao bater em outro.",
       "Onde a chama no fim do gelo vai parar a outra?",
       "Deslize a chama para cima. Vá para a esquerda dela e empurre-a à direita até a outra chama."
     ],
     [
       "Circuitos paralelos",
-      "A chama também se apaga se a sombra vermelha dela cair no cristal.",
+      "A sombra vermelha do fogo no cristal também o apaga.",
       "Dá para fazer a sombra de uma chama cair sobre o cristal lá embaixo?",
       "Empurre a fileira de cima para a esquerda até a sombra do fogo cair sobre o cristal. Leve as outras chamas até a sombra da água, uma de cada vez."
     ],
@@ -52,7 +52,7 @@
       "Antes do apagão",
       "Um cristal, fogo nas duas margens.",
       "Apague as chamas de baixo para atravessar. Deixe o cristal lá. O que pode projetar uma sombra sobre ele da outra margem?",
-      "Empurre o cristal uma casa para a direita. A sombra de água apaga as chamas de baixo. Atravesse, fique à direita da chama de cima e empurre-a uma casa para a esquerda. Gire o tabuleiro uma vez no sentido anti-horário. A sombra vai cruzar o vão e cair no cristal."
+      "Empurre o cristal uma casa à direita para apagar embaixo. Atravesse, empurre o fogo alto à esquerda e gire no sentido anti-horário."
     ],
     [
       "Quarteirão dobrado",
@@ -68,7 +68,7 @@
     ],
     [
       "Repetidor móvel",
-      "Empurre uma parede por dentro para mover o pátio inteiro.",
+      "Empurre uma parede por dentro para mover o pátio.",
       "Por qual portão dá para empurrar a chama até o centro?",
       "Empurre uma chama até o centro. Depois de mover a parede direita uma vez, como colocar a outra chama ao lado dela?"
     ],
@@ -82,7 +82,7 @@
       "Cápsula de conexão",
       "Três focos de fogo, dois pontos para captar as sombras.",
       "Quais sombras alcançam a mesma casa antes da descida?",
-      "Entre, empurre para cima no canto superior esquerdo e para a esquerda no inferior esquerdo. Vá ao canto inferior direito e gire no sentido horário. Empurre para a direita, duas vezes para baixo e para a direita. Dê meia-volta."
+      "Dentro, empurre cima 1, esquerda 1 e gire no sentido horário. Depois direita 1, baixo 2, direita 1 e meia volta."
     ],
     [
       "Ponto cego",
@@ -104,7 +104,7 @@
     ],
     [
       "Carga completa",
-      "Empurre o pátio na direção da chama para recolhê-la. Depois, receba a sombra da água.",
+      "Recolha o fogo com o pátio e leve-o até a sombra.",
       "Quando a sombra da água chega ao centro, por qual portão a água pode alcançar as chamas lá fora?",
       "Quando o pátio recolher uma chama, olhe a fileira de cima. Como ligar essa fileira ao fogo do centro?"
     ],
@@ -146,9 +146,9 @@
     ],
     [
       "Conexão aérea",
-      "Um cristal, dois vãos.",
+      "Um cristal, duas fendas.",
       "As pontes não precisam existir ao mesmo tempo. Onde dá para passar de uma para a outra?",
-      "Atravesse a primeira ponte. No segundo vão, gire no sentido horário e atravesse. Empurre a chama mais próxima uma casa para cima. Vá até a parte de baixo da outra chama e empurre-a duas casas para cima. Quando se tocarem, gire novamente no sentido horário."
+      "Cruze a primeira ponte, gire no sentido horário para a segunda. Suba o fogo perto 1 e o outro 2 para uni-los e gire no sentido horário."
     ],
     [
       "Tubo de retorno",
@@ -160,11 +160,11 @@
       "Última entrega",
       "Uma ponte para a ida e a volta.",
       "Com os dois fogos no lugar, quem ainda vai precisar da ponte?",
-      "Empurre o cristal uma casa para a direita e atravesse. Empurre o fogo de cima para a esquerda, sobre o gelo, e o de baixo para cima. Volte pela ponte, empurre o cristal mais uma casa para a direita e gire no sentido horário."
+      "Empurre o cristal à direita para cruzar. Empurre o fogo alto ao gelo à esquerda e suba o outro. Volte, empurre o cristal à direita e gire no sentido horário."
     ],
     [
       "Expresso violeta",
-      "Com a saída livre, o gato e os blocos passam de um aro roxo para o outro.",
+      "Com a saída livre, gata e blocos passam pelos aros roxos.",
       "Do outro portal, quem consegue apagar o fogo do outro lado da água?",
       "Deixe espaço para ficar ao lado do cristal antes de mandá-lo ao portal."
     ],
@@ -188,13 +188,13 @@
     ],
     [
       "Túnel de fibra",
-      "Depois do portal, a sombra avança mais uma casa em linha reta.",
+      "A sombra sai do portal uma casa adiante.",
       "Veja os dois focos de fogo perto da saída. De quais direções a sombra deve entrar no aro?",
       "Do alto, projete a sombra no aro a duas casas de distância. Desça o cristal um nível e mire de outra direção, com o cristal junto ao aro."
     ],
     [
       "Libere a saída",
-      "A sombra da água forma uma ponte sobre o vão. Reveze com ela a passagem pelo portal.",
+      "Alterne com a sombra para passar pelo aro.",
       "A sombra consegue sair se o gato ficar no anel?",
       "Depois de atravessar o aro, libere a saída. Até onde a chama isolada do outro lado da ponte vai deslizar no gelo?"
     ],
@@ -255,7 +255,7 @@
     [
       "Transporte de cápsula",
       "Empurre uma parede por dentro para que o pátio inteiro atravesse o anel roxo com o cristal.",
-      "O pátio inteiro pode atravessar um aro. Quando o reflexo toca o fogo do outro lado, de quantas direções o cristal pode captar sombras de fogo?",
+      "O pátio todo passa pelo aro. Quando o reflexo toca o fogo, quantas sombras atingem o cristal?",
       "Mova o pátio duas vezes para a esquerda para atravessar o anel. Desloque o cristal e depois o pátio uma casa para a direita. Empurre o cristal para fora pela direita e gire duas vezes no sentido anti-horário."
     ],
     [
@@ -272,8 +272,8 @@
     ],
     [
       "Cache óptico",
-      "Em que casa ainda há água depois de girar?",
-      "Ao girar, só a primeira sombra de água numa casa livre permanece até o cristal se mover.",
+      "Girar deixa uma sombra de água até o cristal se mover.",
+      "Só fica a primeira casa livre. Ela pode pegar primeiro a sombra alta?",
       "Escolha a casa onde deixar o rastro."
     ],
     [
@@ -290,7 +290,7 @@
     ],
     [
       "Um pulso depois",
-      "A gota repete seu último passo. Giros não contam.",
+      "A gota copia seu último passo; giros não contam.",
       "Onde cai a sombra que vem do alto?",
       "A gota repete o último passo que você conseguiu dar. Que direção está na espera?"
     ],
@@ -326,7 +326,7 @@
     ],
     [
       "Nave de luz",
-      "Ao girar o tabuleiro, a ponte de bordas douradas leva a gata.",
+      "Ao girar, a ponte dourada leva a gata junto.",
       "Suba na ponte e gire em direção aos rebites dourados.",
       "Atravesse e alinhe a chama com o cristal. Gire na margem para projetar a sombra de água sobre a chama."
     ],
@@ -380,15 +380,15 @@
     ],
     [
       "Explosão controlada",
-      "A bomba explode uma casa antes do fogo ou degrau. As plataformas baixam.",
+      "A bomba explode no fogo ou degrau e baixa o entorno.",
       "Onde a explosão alcança as duas chamas e a base do cristal?",
       "Empurre a bomba uma casa para baixo. Vá para a esquerda dela e empurre à direita até ficar entre as chamas. Empurre de novo para detonar. Mova o cristal uma casa à direita e uma para cima. Gire no sentido anti-horário."
     ],
     [
       "Nivelar com explosivos",
-      "Baixe o cristal um nível. A sombra encurta uma casa e pode formar uma ponte.",
+      "Baixe o cristal para encurtar a sombra e formar ponte.",
       "Dá para baixar o cristal e apagar o fogo na entrada da ponte com uma só explosão?",
-      "Empurre a bomba uma casa para cima e depois à direita contra o degrau baixo. A explosão na diagonal abaixo do cristal libera a ponte. Atravesse e empurre o fogo uma casa para cima e outra à esquerda. Gire no sentido horário."
+      "Empurre a bomba cima 1 e direita no degrau. Cruze, empurre o fogo cima 1, esquerda 1 e gire no sentido horário."
     ],
     [
       "Entrega pelo anel",
@@ -412,7 +412,7 @@
       "Endereço espelhado",
       "O reflexo do cristal e a sombra de água apagam o fogo.",
       "Como baixar a chama acima do reflexo e as duas passagens de uma só vez?",
-      "Empurre a bomba uma vez à direita e duas para baixo para explodir entre os muros. Mande a chama que desceu até o reflexo e leve a da esquerda à mesma coluna. Gire para captar também a sombra de fogo no último empurrão."
+      "Empurre a bomba direita 1 e baixo 2 entre paredes. Leve o fogo baixo ao reflexo, alinhe o da esquerda e gire para pegar a sombra."
     ],
     [
       "Camada por camada",
@@ -434,8 +434,8 @@
     ],
     [
       "Freio lunar",
-      "Ao girar, observe as luas no gelo.",
-      "Girar muda o gelo lunar. Na luz, os blocos deslizam. No escuro, param.",
+      "Girar alterna o gelo lunar: claro desliza, escuro para.",
+      "Escureça antes o gelo lunar: o cristal para na bifurcação?",
       "Empurre o cristal para cima até a pista de gelo. Escureça o gelo e deslize o cristal até a bifurcação. Gire o tabuleiro de volta para receber a sombra do fogo. Empurre para baixo sobre a lua iluminada e gire uma vez no sentido anti-horário."
     ],
     [
@@ -459,31 +459,31 @@
     [
       "Trava de fase",
       "O pátio fica um nível abaixo da pista de gelo.",
-      "A chama no portão está a uma casa do centro. Em qual meia-lua o cristal pode parar para que a sombra chegue lá?",
-      "Experimente empurrar a chama até o centro. Saia e fique acima do cristal. Antes de empurrar, gire o tabuleiro para escurecer o gelo lunar e apontar a sombra para o pátio. Empurre o cristal pelo gelo e ele vai parar na bifurcação. Leve-o até a meia-lua ao lado do pátio. Ainda há dois focos de fogo na pista de cima."
+      "Em qual lua o cristal deve parar para iluminar o centro do pátio?",
+      "Empurre o fogo ao centro. Saia acima do cristal, escureça o gelo para o pátio, deslize à bifurcação e leve-o à lua ao lado."
     ],
     [
       "Porta bidirecional",
-      "Uma porta, duas formas de passar",
+      "Uma porta, duas passagens.",
       "A sombra de água deixa um rastro uma casa à direita da saída. Será que as duas sombras de fogo chegam até lá?",
-      "Deslize a chama de baixo pelo aro até ela parar na saída. Empurre a de cima até a ponta direita da pista de gelo. Gire uma vez. A sombra dela atravessa o aro e encontra a outra no rastro de água."
+      "Deslize o fogo baixo pelo aro até a saída e leve o alto ao fim direito do gelo. Um giro reúne ambas as sombras na marca."
     ],
     [
       "Ajuste em quatro pontos",
-      "Reflexos de um lado, sombras do outro",
-      "As quatro chamas do outro lado espelham os quatro cantos das pistas. Onde mais o cristal pode parar entre os cantos?",
+      "Reflexos numa margem, sombras na outra.",
+      "Os quatro fogos correspondem aos cantos do gelo. Onde mais o cristal pode parar entre eles?",
       "O reflexo deve parar em cada chama. As duas chamas altas ficam em direções opostas. Pare nas pedras ao lado delas antes de empurrar de novo."
     ],
     [
       "Reconstruir o gelo",
-      "Um andar a menos de gelo, uma casa a menos de sombra",
-      "A explosão abre caminho, mas reduz o alcance de uma chama. Qual precisa da altura total da geleira?",
+      "Baixe o gelo e a sombra encurta.",
+      "A explosão abre caminho mas encurta sombras altas. Qual fogo apagar antes?",
       "Use o gelo alto para projetar a sombra de uma chama no cristal. Após a queda, confira que sombras alcançam cada parada antes de continuar deslizando."
     ],
     [
       "A luz voltou",
-      "Vale a pena preservar alguns muros",
-      "O cristal e a bomba têm pistas próprias. O muro no encontro das pistas pode parar o cristal entre duas sombras de fogo.",
+      "Algumas paredes merecem ficar de pé antes.",
+      "Repare na parede onde os gelos se cruzam: ela para o cristal entre duas sombras.",
       "Pegue as duas sombras opostas antes de quebrar a plataforma. A chama que cai precisa do próprio cristal e as distantes precisam da luz."
     ]
   ],

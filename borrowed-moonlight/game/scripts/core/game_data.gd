@@ -40,19 +40,6 @@ const INTRODUCTIONS := [18, 9, 10, 27]
 const AURORA_INTRODUCTIONS := INTRODUCTIONS + [45]
 const FOUNDRY_INTRODUCTIONS := AURORA_INTRODUCTIONS + [36]
 const FINAL_INTRODUCTIONS := FOUNDRY_INTRODUCTIONS + [48, 54, 63]
-## Zero-based stops in the first 81-puzzle campaign, before the echo lessons moved.
-const MIRRORBLOOM_REORDER := {46: 48, 47: 46, 48: 49, 49: 47}
-const MIRRORBLOOM_LAMPS := {
-	46: Vector2i(-4, 0), 47: Vector2i(-4, 2), 48: Vector2i(-2, 2), 49: Vector2i(0, 2)
-}
-# Stable puzzle identities, in the order used by the 50-level release.
-const FIFTY_ORDER := [
-	1, 4, 3, 5, 6, 2, 7, 11, 12, 14, 15, 18, 20, 22, 24,
-	25, 26, 28, 31, 32, 33, 34, 37, 38, 40, 41, 42, 44, 46, 48,
-	49, 50, 53, 55, 56, 57, 59, 60, 62, 64, 65, 67, 69, 70, 72, 73, 74, 77, 79, 80
-]
-const FIFTY_GATES := [0, 0, 4, 4, 12, 12, 21, 21, 29, 36]
-const HUNDRED_GATES := [0, 0, 6, 6, 16, 16, 30, 30, 46, 59]
 var _normal_profile: Dictionary = {}
 var developer_mode: bool:
 	get:
@@ -67,8 +54,6 @@ var developer_mode: bool:
 			_normal_profile = {}
 			prefs.merge(local, true)
 
-# These original mirror puzzles were replaced by unrelated echo puzzles.
-const REPLACED_LEGACY_IDS := [42, 44, 46, 48]
 const LEVELS_PATH: String = "res://data/levels.json"
 const ROUTES_PATH: String = "res://data/routes.json"
 const SAVE_PATH: String = "user://shadow_flows_save.json"
@@ -537,28 +522,6 @@ func _saved_level() -> int:
 	return 0
 
 
-# Progression revisions 0/1 stored 80 positions, revisions 2/3 stored
-# 50, and revision 4 stored 100. Never identify a puzzle by its new index.
-func _previous_index(level: Dictionary, revision: int) -> int:
-	if revision == 4:
-		return int(level.get("previous_id", -1))
-	var legacy := int(level.legacy_id)
-	if revision < 2:
-		return -1 if legacy in REPLACED_LEGACY_IDS else legacy - 1
-	return FIFTY_ORDER.find(legacy)
-
-
-func _retired_key(index: int, revision: int) -> String:
-	# Existing archive keys 0–79 belong to the original 80 puzzles.
-	# Keep unrelated replacements and later additions in separate ranges.
-	if revision == 4:
-		return str(100 + index)
-	if revision < 2:
-		return str(index)
-	var legacy: int = FIFTY_ORDER[index]
-	return str(200 + index) if legacy in REPLACED_LEGACY_IDS else str(legacy - 1)
-
-
 func _island_from_previous(previous: int) -> int:
 	for island in islands.size():
 		if int(islands[island].previous_id) == previous:
@@ -566,284 +529,9 @@ func _island_from_previous(previous: int) -> int:
 	return -1
 
 
-func _replacement_start(island: int, completed: Dictionary) -> int:
-	if island < 0:
-		return 0
-	var first := island * PER_ISLAND
-	for idx in range(first, first + PER_ISLAND):
-		if not completed.get(str(idx), false):
-			return idx
-	return first
-
-
-func _migrated_passage(saved: Dictionary, revision: int, wins: int, trials: int) -> int:
-	if revision < 2 or (wins == 0 and int(saved.level) == 0 and saved.get("passage", 0) == 0
-			and not saved.get("session", {}).has("level")):
-		return 0
-	var hundred := revision == 4
-	var gates := HUNDRED_GATES if hundred else FIFTY_GATES
-	var old_passage := int(saved.get("passage", 0))
-	var passage := 0
-	for island in islands.size():
-		var old := int(islands[island].previous_id)
-		if old >= 0 and (old < old_passage or wins >= gates[old]):
-			passage |= 1 << island
-	if old_passage == 11 or (wins >= (72 if hundred else 40) and trials >= (4 if hundred else 2)):
-		passage |= 1 << islands.size()
-	return passage
-
-
-func _move_mirrorbloom_stop(index: int) -> int:
-	return MIRRORBLOOM_REORDER.get(index, index)
-
-
-func _migrate_mirrorbloom(slot: Dictionary) -> void:
-	var previous := int(slot.level)
-	slot.level = _move_mirrorbloom_stop(previous)
-	if slot.session.get("level") == previous:
-		slot.session.level = slot.level
-	var chart := saved_chart(slot)
-	if not chart.is_empty():
-		# A chart can highlight another island while the cat is at home.
-		# Move the cat only if it was standing on the relocated lamp.
-		var home := int(chart.get("home", chart.level))
-		if MIRRORBLOOM_LAMPS.get(home) == Vector2i(int(chart.x), int(chart.y)):
-			var at: Vector2i = MIRRORBLOOM_LAMPS[_move_mirrorbloom_stop(home)]
-			chart.x = at.x
-			chart.y = at.y
-		chart.level = _move_mirrorbloom_stop(int(chart.level))
-		if chart.has("home"):
-			chart.home = _move_mirrorbloom_stop(home)
-
-	# A previously reachable puzzle stays open without counting as a win.
-	# Include the two branches after the five linear lessons, whose common
-	# predecessor changed as well. Keep all passage and story bits verbatim.
-	for old in range(46, 52):
-		var parent := mini(old - 1, 49)
-		if slot.record.get(str(parent), false) and not slot.record.get(str(old), false):
-			slot.reopen[str(_move_mirrorbloom_stop(old))] = true
-	if slot.started and (MIRRORBLOOM_REORDER.has(previous) or previous in [52, 53, 74]):
-		slot.reopen[str(slot.level)] = true
-	var completed := {}
-	for key: String in slot.record:
-		completed[str(_move_mirrorbloom_stop(int(key)))] = slot.record[key]
-	slot.record = completed
-
-
-# Before the shipyard taught mirrors, the foundry opened alongside
-# Aurora Reef. Keep that right for an existing slot, including a player
-# who had earned the trip but not visited either shore.
-func _keep_foundry_access(slot: Dictionary) -> void:
-	var record: Dictionary = slot.record
-	if record.get("36", false):
-		return
-	for lesson: int in AURORA_INTRODUCTIONS:
-		if not record.get(str(lesson), false):
-			return
-	var count := 0
-	for idx in levels.size():
-		if record.get(str(idx), false):
-			count += 1
-	if count >= LANTERNS[7]:
-		slot.passage = int(slot.passage) | (1 << 7)
-
-
-# The previous chart used two identical loops, except for the three
-# islands with a linear introduction. Keep any earned but unplayed fork
-# open without granting a clear or unlocking its descendants.
-func _migrate_trails(slot: Dictionary) -> void:
-	const OLD_PARENTS := [[], [0], [0], [1, 2], [3], [4], [4], [5, 6], [7]]
-	for idx in range(1, levels.size() - 1):
-		if slot.record.get(str(idx), false):
-			continue
-		var stop := idx % PER_ISLAND
-		var earlier: Array = OLD_PARENTS[stop]
-		if stop in [2, 3] and island_for(idx) in [0, 1, 5]:
-			earlier = [stop - 1]
-		for offset: int in earlier:
-			var parent := idx - stop + offset
-			if parent not in route_parents(idx) and slot.record.get(str(parent), false):
-				slot.reopen[str(idx)] = true
-	var chart := saved_chart(slot)
-	if chart.is_empty():
-		return
-	var home := int(chart.get("home", chart.level))
-	if home < 0 or home >= levels.size():
-		return
-	var at := Vector2i(int(chart.x), int(chart.y))
-	var island := island_for(home)
-	var old_lamps := [Vector2i(-6, 2), Vector2i(-4, 0), Vector2i(-4, 4), Vector2i(-2, 2),
-			Vector2i(0, 2), Vector2i(2, 0), Vector2i(2, 4), Vector2i(4, 2), Vector2i(6, 2)]
-	if island in [0, 1, 5]:
-		old_lamps[0] = Vector2i(-6, 0)
-		old_lamps[2] = Vector2i(-4, 2)
-	# Keep an existing plain tile or safe plank. A moved lamp and a
-	# vanished footpath both return to the player's last visited lamp.
-	if at == old_lamps[home % PER_ISLAND] or (abs(at.x) <= 6 and at.y >= 0 and at.y <= 4
-			and trail_cells[island].get(at, home) != -1):
-		chart.x = trail_stops[home].x
-		chart.y = trail_stops[home].y
-
-
-func _migrate_slot(slot: Dictionary) -> void:
-	var revision := int(slot.get("progression_version", 0))
-	if revision == Store.PROGRESSION_VERSION:
-		return
-	if revision in [5, 6, 7]:
-		if revision == 5:
-			slot["reopen"] = {}
-			_migrate_mirrorbloom(slot)
-		# Gold used to open at five lanterns. Keep that passage in old slots.
-		if revision < 7 and (slot.get("record", {}) as Dictionary).values().count(true) >= 5:
-			slot["passage"] = int(slot.get("passage", 0)) | (1 << 1)
-		_keep_foundry_access(slot)
-		_migrate_trails(slot)
-		slot.progression_version = Store.PROGRESSION_VERSION
-		return
-	slot["reopen"] = {}
-	var per_island := 10 if revision == 4 else (8 if revision < 2 else 5)
-	var old_size := per_island * 10
-	var lookup := {}
-	for i in levels.size():
-		var old := _previous_index(levels[i], revision)
-		if old >= 0 and old < old_size:
-			lookup[old] = i
-	var retired := {}
-	for key: String in slot.get("retired", {}):
-		var entry: Variant = slot.retired[key]
-		if key.is_valid_int() and ((entry is bool and entry) or (entry is Dictionary and entry.get("cleared", false))):
-			retired[key] = true
-	var completed := {}
-	var wins := 0
-	var trials := 0
-	var passage := 0
-	var seen := 0
-	for old in old_size:
-		var key := str(old)
-		# A positive legacy score proves completion. Zero alone was a placeholder.
-		if not (slot.record.get(key, false) or int(slot.get("bests", {}).get(key, 0)) > 0
-				or int(slot.get("best_stars", {}).get(key, 0)) > 0):
-			continue
-		wins += 1
-		if old >= old_size - per_island and old < old_size - 1:
-			trials += 1
-		if lookup.has(old):
-			completed[str(lookup[old])] = true
-			passage |= 1 << island_for(lookup[old])
-		else:
-			retired[_retired_key(old, revision)] = true
-	passage |= _migrated_passage(slot, revision, wins, trials)
-	slot["record"] = completed
-	slot["retired"] = retired
-	if wins > 0 or not retired.is_empty():
-		slot["started"] = true
-	var previous := int(slot.level)
-	var previous_island := _island_from_previous(int(previous / per_island))
-	var session: Dictionary = slot.get("session", {})
-	var pending: bool = session.get("pending_ending", false) == true
-	var checkpoint: bool = session.get("level") == previous
-	var arrival: bool = session.get("arrival", false) == true and previous == 0
-	if session.get("prologue", false) or (slot.started and not arrival):
-		seen |= 1
-	slot["session"] = {}
-	if lookup.has(previous):
-		var target: int = lookup[previous]
-		slot["level"] = target
-		if arrival:
-			slot["session"] = {"arrival": true}
-		elif checkpoint:
-			session["level"] = target
-			slot["session"] = session
-		if slot.started and not arrival and (revision >= 2 or checkpoint):
-			passage |= 1 << island_for(target)
-			if target == levels.size() - 1:
-				passage |= 1 << islands.size()
-	else:
-		slot["level"] = _replacement_start(previous_island, completed)
-	if pending:
-		slot.session["pending_ending"] = true
-	elif completed.get(str(levels.size() - 1), false):
-		seen |= 1 << islands.size()
-	slot["passage"] = passage
-	slot["seen"] = seen
-	slot["progression_version"] = Store.PROGRESSION_VERSION
-
-
-# Only these two islands were available in legacy demo profiles.
-func _demo_campaign_level(idx: int) -> bool:
-	return is_valid_level(idx) and (idx < PER_ISLAND or (idx >= 2 * PER_ISLAND and idx < 3 * PER_ISLAND))
-
-
-func _copy_demo_slot(source: Dictionary) -> Dictionary:
-	var slot := {"started": source.started, "level": 0, "record": {}, "retired": {}, "reopen": {},
-			"progression_version": Store.PROGRESSION_VERSION, "session": {},
-			"passage": int(source.passage) & ((1 << 0) | (1 << 2)), "seen": int(source.seen) & 1}
-	for i in levels.size():
-		if not _demo_campaign_level(i):
-			continue
-		for key: String in ["record", "reopen"]:
-			if source[key].get(str(i), false):
-				slot[key][str(i)] = true
-	var idx := int(source.level)
-	if _demo_campaign_level(idx):
-		slot.level = idx
-		# Deserialize moves through the retail rules only. This also handles
-		# the two updated opening layouts without re-awarding any action.
-		var board := get_level(idx)
-		var restored := Store.restore(idx, board, source.session)
-		if not restored.is_empty():
-			slot.session = Store.checkpoint(idx, board, restored.history)
-		elif idx == 0 and source.session.get("arrival") is bool and source.session.arrival and slot.record.is_empty():
-			slot.session = {"arrival": true}
-	var chart := saved_chart(source)
-	if not chart.is_empty():
-		var home := int(chart.get("home", chart.level))
-		if _demo_campaign_level(home):
-			var selected := int(chart.level) if _demo_campaign_level(int(chart.level)) else home
-			slot.session["chart"] = {"level": selected, "x": chart.x, "y": chart.y, "zoom": chart.zoom}
-			if chart.has("home"):
-				slot.session.chart["home"] = home
-	return slot
-
-
-func _import_demo(settings: Dictionary) -> Dictionary:
-	if store.blocked.has(Store.PROGRESS) or store.has_progress_file():
-		return {}
-	if steam.offline_notice or (steam.account_id == 0 and int(ProjectSettings.get_setting("wsf/steam/app_id", 0)) > 0):
-		return {}
-	var demo := Store.new()
-	demo.directory = store.demo_directory(steam.account_id)
-	if demo.directory.is_empty():
-		return {}
-	var source := demo.read(Store.PROGRESS)
-	# The separate public demo directory was introduced with format 10.
-	# Older formats use different puzzle IDs and have no public demo slots.
-	if int(source.get("format", 0)) not in [10, Store.VERSION]:
-		return {}
-	var data := _copy_demo_slot(source)
-	data["active_slot"] = demo.active_slot
-	data["other_slots"] = {}
-	for key: String in source.other_slots:
-		data.other_slots[key] = _copy_demo_slot(source.other_slots[key])
-	data["achievements"] = {}
-	for id: String in LEGACY_DEMO_AWARDS:
-		if source.achievements.has(id):
-			data.achievements[id] = true
-	if not data.started and data.other_slots.is_empty() and data.seen == 0 and data.record.is_empty() and data.achievements.is_empty():
-		return {}
-	if not store.seed_demo_progress(data):
-		# If another instance won the race, use its file. Otherwise leave the
-		# destination empty for a later retry instead of autosaving a new game.
-		if store.has_progress_file():
-			return store.read(Store.PROGRESS)
-		store.blocked[Store.PROGRESS] = true
-		return {}
-	demo_imported = true
-	if settings.is_empty() and not store.blocked.has(Store.SETTINGS):
-		var previous := demo.read(Store.SETTINGS)
-		if previous.has("lang"):
-			settings["lang"] = previous.lang
-	return data
+# Pre-1.7.0 saves (including retired Demo saves) are intentionally incompatible.
+func _import_demo(_settings: Dictionary) -> Dictionary:
+	return {}
 
 
 func load_save() -> void:
@@ -855,47 +543,27 @@ func load_save() -> void:
 	prefs = _defaults.duplicate(true)
 	var saved: Dictionary = store.read(Store.PROGRESS)
 	var settings: Dictionary = store.read(Store.SETTINGS)
-	if saved.is_empty():
-		saved = _import_demo(settings)
 	_last_settings.clear()
-	var imported: bool = not saved.is_empty() and not saved.has("format")
 	for key: String in prefs:
 		if key in Store.LOCAL_KEYS:
-			if imported and saved.has(key):
-				prefs[key] = saved[key]
-			elif settings.has(key):
+			if settings.has(key):
 				prefs[key] = settings[key]
-		elif saved.has(key) and (not imported or key not in ["session", "achievements"]):
+		elif saved.has(key):
 			prefs[key] = saved[key]
 	save_failed = store.blocked.has(Store.PROGRESS)
 	settings_save_failed = store.blocked.has(Store.SETTINGS)
 	if saved.is_empty():
 		return
 	prefs["started"] = bool(saved.get("started", not prefs["record"].is_empty() or int(prefs["level"]) > 0))
-	var migrated := int(saved.get("progression_version", 0)) < Store.PROGRESSION_VERSION
-	if migrated:
-		# Carry the old score fields only as migration input. Old unversioned
-		# files do not contain a trustworthy checkpoint or achievement list.
-		var slot := saved.duplicate(true)
-		slot["session"] = prefs.session
-		slot["started"] = prefs.started
-		_migrate_slot(slot)
-		for key: String in Store.SLOT_KEYS:
-			prefs[key] = slot[key]
-		prefs.achievements.erase("ALL_STARS")
-		store.migrate_slots(_migrate_slot)
 	prefs["level"] = _saved_level()
-	prefs.session.erase("postcard")  # Retired session field from 1.6.3.
+	prefs.session.erase("postcard")
 	restore_side()
-	# Also handle a manually copied demo profile, including dormant slots.
-	prefs.session.erase("bonus_mask")
-	store.migrate_slots(func(slot: Dictionary) -> void: slot.session.erase("bonus_mask"))
 	var count: int = prefs["achievements"].size()
 	_check_milestones()
 	for id: String in prefs["achievements"]:
 		if Awards.BOOK.has(id):
 			steam.enqueue(id)
-	if demo_imported or migrated or imported or int(saved.get("format", 0)) < Store.VERSION or store.recovered or count != prefs["achievements"].size():
+	if store.recovered or count != prefs["achievements"].size():
 		save_progress()
 
 

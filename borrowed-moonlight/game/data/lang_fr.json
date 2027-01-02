@@ -2,27 +2,27 @@
   "levels": [
     [
       "Relance des pompes",
-      "Pousse le cristal contre le feu. Les flammes liées s’éteignent.",
+      "Pousse le cristal contre le feu : les flammes liées s’éteignent.",
       "Tu peux marcher sur les cases où les flammes viennent de s’éteindre.",
       "Pousse le cristal de deux cases à droite pour éteindre les flammes du haut. Rejoins la case libérée juste au-dessus du cristal et pousse-le d’une case vers le bas."
     ],
     [
       "Aqueduc aérien",
-      "La case turquoise est l’ombre d’eau. Pousse la rangée de flammes dessus.",
+      "Pousse le feu dans l’ombre d’eau turquoise pour l’éteindre.",
       "Place-toi à gauche des flammes. Peux-tu les pousser ensemble ?",
       "Monte de deux cases, va de deux cases à gauche et monte encore d’une case. Pousse deux fois à droite pour amener la première flamme dans l’ombre d’eau."
     ],
     [
       "Déviation orbitale",
-      "La lumière de la lune reste fixe. Tourne le plateau pour amener le feu dans l’ombre.",
+      "La lune reste fixe. Tourne le plateau pour aligner le feu.",
       "Pousse le cristal à droite, au bord de la plateforme. Dans quelles directions vois-tu du feu à deux cases ?",
       "Avance d’une case vers le haut et pousse le cristal d’une case à droite. Fais deux quarts de tour vers la droite. À chaque tour, l’ombre tombe sur un autre foyer."
     ],
     [
       "Chute de pression",
-      "À deux niveaux de haut, l’ombre atteint jusqu’à 2 cases. Un niveau plus bas, une seule.",
+      "Plus le cristal est haut, plus l’ombre va loin ; baisse-le pour la raccourcir.",
       "La lumière descend d’un niveau par case et s’arrête sur le premier palier qu’elle touche.",
-      "Pousse le cristal le long de la crête. Tourne le plateau pour projeter son ombre sur le feu à deux cases. Descends le cristal d’un niveau et tourne pour atteindre le feu à une case. S’il est tombé trop tôt, annule la poussée."
+      "Pousse le cristal sur la crête et tourne pour atteindre le feu à 2 cases. Descends-le d’un niveau pour le feu proche."
     ],
     [
       "Convergence",
@@ -32,19 +32,19 @@
     ],
     [
       "Entrepôt frigorifique",
-      "Sur la glace, les blocs glissent. Le chat peut s’arrêter où il veut.",
+      "Les blocs glissent jusqu’au bout sur la glace, pas le chat.",
       "Le chat peut-il tourner au milieu de la glace après le passage du cristal ?",
       "Pousse le cristal à droite. Marche sur la glace et passe au-dessus de lui. Pousse-le vers le bas, puis tourne une fois à droite."
     ],
     [
       "Flux inversé",
-      "Sur la glace, une flamme peut en arrêter une autre.",
+      "Sur la glace, une flamme glisse et s’arrête contre une autre.",
       "Où la flamme au bout de la glace arrêtera-t-elle l’autre ?",
       "Fais glisser la flamme vers le haut. Passe à sa gauche et pousse-la à droite contre l’autre."
     ],
     [
       "Circuits parallèles",
-      "Une flamme s’éteint aussi si son ombre rouge tombe sur le cristal.",
+      "L’ombre rouge du feu sur le cristal l’éteint aussi.",
       "L’ombre d’une flamme en hauteur peut-elle tomber sur le cristal en contrebas ?",
       "Pousse la rangée du haut vers la gauche pour que l’ombre du feu touche le cristal. Pousse les autres flammes une à une dans l’ombre d’eau."
     ],
@@ -52,7 +52,7 @@
       "Avant la panne",
       "Un cristal, du feu sur les deux rives.",
       "Éteins les flammes du bas pour traverser. Laisse le cristal sur place. Qui pourrait projeter son ombre sur lui depuis l’autre rive ?",
-      "Pousse le cristal d’une case à droite. Son ombre éteint les flammes du bas. Traverse et pousse la flamme du haut d’une case vers la gauche, depuis sa droite. Tourne le plateau d’un quart de tour à gauche. Son ombre franchira le vide et touchera le cristal."
+      "Pousse le cristal d’une case à droite pour éteindre le bas. Traverse, pousse le feu haut à gauche, puis tourne à gauche pour renvoyer son ombre."
     ],
     [
       "Quartier plié",
@@ -68,7 +68,7 @@
     ],
     [
       "Relais mobile",
-      "Pousse un mur de l’intérieur pour déplacer toute la cour.",
+      "Pousse un mur de l’intérieur pour déplacer la cour.",
       "Par quelle porte pousser la flamme au centre ?",
       "Pousse une flamme au centre. Une fois le mur de droite déplacé d’un cran, comment placer l’autre flamme à côté ?"
     ],
@@ -82,7 +82,7 @@
       "Capsule de liaison",
       "Trois foyers, deux cases pour leurs ombres.",
       "Avant de descendre, quelles ombres atteignent la même case ?",
-      "Entre. En haut à gauche, pousse vers le haut. En bas à gauche, pousse à gauche. En bas à droite, tourne dans le sens horaire. Pousse à droite, deux fois vers le bas et à droite. Fais un demi-tour."
+      "Dedans, pousse haut 1, gauche 1, puis tourne à droite. Pousse droite 1, bas 2, droite 1, puis demi-tour."
     ],
     [
       "Angle mort",
@@ -104,7 +104,7 @@
     ],
     [
       "Pleine charge",
-      "Pousse la cour vers la flamme pour la faire entrer. Capte ensuite l’ombre de l’eau.",
+      "Pousse la cour sur le feu pour le prendre, puis rejoins l’ombre.",
       "Quand l’ombre d’eau atteint le centre, par quelle porte l’eau peut-elle atteindre les flammes dehors ?",
       "Quand la cour a recueilli une flamme, observe la rangée du haut. Comment la relier au feu du centre ?"
     ],
@@ -148,7 +148,7 @@
       "Transfert aérien",
       "Un cristal, deux brèches.",
       "Les deux ponts n’ont pas besoin d’exister en même temps. Où peux-tu passer de l’un à l’autre ?",
-      "Franchis le premier pont. Tourne le plateau à droite devant la seconde brèche et traverse. Pousse la flamme la plus proche d’une case vers le haut. Passe sous l’autre et pousse-la de deux cases vers le haut. Quand elles se touchent, tourne encore à droite."
+      "Passe le premier pont, tourne à droite pour le second. Pousse le feu proche haut 1 et l’autre haut 2 pour les joindre, puis tourne à droite."
     ],
     [
       "Conduite de retour",
@@ -160,11 +160,11 @@
       "Dernière livraison",
       "Un pont pour l’aller et le retour.",
       "Une fois les deux feux en place, qui a encore besoin du pont ?",
-      "Pousse le cristal d’une case à droite et traverse. Pousse le feu du haut vers la gauche sur la glace, puis celui du bas vers le haut. Retraverse le pont, pousse encore le cristal d’une case à droite et tourne dans le sens horaire."
+      "Pousse le cristal à droite pour traverser. En face, pousse le feu haut sur la glace à gauche et monte l’autre. Reviens, pousse le cristal à droite et tourne à droite."
     ],
     [
       "Express violet",
-      "Si la sortie est libre, le chat et les blocs passent d’un anneau violet à l’autre.",
+      "Si la sortie est libre, chat et blocs traversent les anneaux violets.",
       "Depuis l’anneau d’en face, qui peut éteindre le feu de l’autre côté de l’eau ?",
       "Avant de pousser le cristal jusqu’à la rive, cherche une case libre pour changer de direction."
     ],
@@ -188,13 +188,13 @@
     ],
     [
       "Tunnel de fibre",
-      "Après le portail, l’ombre avance d’une case tout droit.",
+      "L’ombre sort du portail une case plus loin.",
       "Observe les deux foyers près de la sortie. De quels côtés l’ombre doit-elle entrer dans l’anneau ?",
       "Depuis le haut, projette l’ombre dans l’anneau à deux cases de là. Descends ensuite le cristal d’un niveau et vise l’anneau sous un autre angle, juste à côté."
     ],
     [
       "Libère la sortie",
-      "L’ombre d’eau peut faire un pont sur le vide. Passez le portail chacun à votre tour.",
+      "Passe le portail à tour de rôle avec l’ombre.",
       "L’ombre peut-elle sortir si le chat reste dans l’anneau ?",
       "Après la traversée, dégage la sortie de l’anneau. Jusqu’où glissera la flamme isolée de l’autre côté du pont ?"
     ],
@@ -255,7 +255,7 @@
     [
       "Transfert de capsule",
       "Pousse un mur de l’intérieur pour faire passer la cour et son cristal dans l’anneau violet.",
-      "La cour peut traverser l’anneau en entier. Si le reflet touche le feu en face, de combien de côtés viennent les ombres de feu ?",
+      "La cour entière passe l’anneau. Quand le reflet touche le feu, combien d’ombres atteignent le cristal ?",
       "Décale la cour deux fois à gauche pour traverser l’anneau. Pousse le cristal puis la cour d’une case à droite. Sors le cristal par la droite et tourne deux fois dans le sens antihoraire."
     ],
     [
@@ -272,8 +272,8 @@
     ],
     [
       "Cache optique",
-      "Après la rotation, où reste-t-il de l’eau ?",
-      "En tournant, seule la première ombre d’eau au sol reste. Bouge le cristal pour l’effacer.",
+      "Tourner laisse une case d’eau jusqu’à ce que le cristal bouge.",
+      "Seule la première case libre reste. Peut-elle capter l’ombre haute d’abord ?",
       "Choisis d’abord la case où laisser la trace."
     ],
     [
@@ -290,7 +290,7 @@
     ],
     [
       "Un temps de retard",
-      "La goutte répète ton dernier pas. Les rotations ne comptent pas.",
+      "La goutte copie ton dernier pas ; les rotations ne comptent pas.",
       "Où tombe l’ombre qui vient d’en haut ?",
       "La goutte reproduit ton dernier pas réussi. Quand tu t’arrêtes, de quel pas se souvient-elle ?"
     ],
@@ -326,7 +326,7 @@
     ],
     [
       "Navette de lumière",
-      "Quand le plateau tourne, le pont bordé d’or emporte le chat.",
+      "Quand le plateau tourne, le pont doré emporte le chat.",
       "Monte sur le pont et tourne vers les rivets dorés.",
       "Traverse et aligne la flamme avec le cristal. Tourne depuis la rive pour projeter l’ombre d’eau sur la flamme."
     ],
@@ -380,15 +380,15 @@
     ],
     [
       "Tir contrôlé",
-      "La bombe explose une case avant le feu ou la marche. Les hauteurs s’abaissent.",
+      "La bombe explose sur le feu ou un rebord et abaisse les alentours.",
       "Où l’explosion peut-elle toucher les deux flammes et le socle du cristal ?",
       "Pousse la bombe d’une case vers le bas. Place-toi à gauche et pousse-la vers la droite entre les flammes. Pousse encore pour la faire exploser. Déplace le cristal d’une case à droite, puis d’une vers le haut. Tourne le plateau à gauche."
     ],
     [
       "Nivellement à la mine",
-      "Baisse le cristal d’un étage. Son ombre raccourcit d’une case et peut former un pont.",
+      "Abaisse le cristal pour raccourcir l’ombre en pont.",
       "Peux-tu faire descendre le cristal et éteindre le feu à l’entrée du pont en une seule explosion ?",
-      "Monte la bombe d’une case et pousse-la à droite contre la marche basse. L’explosion en diagonale sous le cristal libère l’accès au pont. Traverse, pousse la flamme d’une case vers le haut puis à gauche. Tourne le plateau à droite."
+      "Pousse la bombe haut 1 puis droite contre la marche pour baisser le cristal et ouvrir le pont. Traverse, pousse le feu haut 1, gauche 1, puis tourne à droite."
     ],
     [
       "Livraison par anneau",
@@ -412,7 +412,7 @@
       "Adresse miroir",
       "Le reflet du cristal et l’ombre de l’eau éteignent le feu.",
       "Comment abaisser la flamme au-dessus du reflet et les deux passages à la fois ?",
-      "Pousse la bombe une fois à droite et deux fois en bas pour la faire sauter entre les murs. Pousse la flamme abaissée sur le reflet et amène celle de gauche dans la même colonne. Tourne pour capter aussi l’ombre du feu au dernier geste."
+      "Pousse la bombe droite 1, bas 2 entre les murs. Pousse le feu descendu sur le reflet, aligne le feu gauche et tourne pour capter l’ombre."
     ],
     [
       "Couche par couche",
@@ -434,8 +434,8 @@
     ],
     [
       "Frein lunaire",
-      "En tournant, regarde les croissants sur la glace.",
-      "Tourne pour changer la glace lunaire. Claire, elle glisse. Sombre, elle freine.",
+      "Tourner bascule la glace lunaire : claire elle glisse, sombre elle stoppe.",
+      "Assombris d’abord la glace : le cristal peut-il s’arrêter à l’embranchement ?",
       "Pousse le cristal vers le haut jusqu’à la piste. Assombris la glace et fais-le glisser jusqu’à la bifurcation. Ramène le plateau dans sa position initiale pour capter l’ombre de feu. Pousse vers le bas sur le croissant éclairé, puis tourne à gauche."
     ],
     [
@@ -459,31 +459,31 @@
     [
       "Verrou de phase",
       "La cour est un niveau plus bas que la piste de glace.",
-      "La flamme à la porte est à une case du centre. Sur quel croissant placer le cristal pour y projeter son ombre ?",
-      "Essaie de pousser la flamme au centre. Ressors et place-toi au-dessus du cristal. Avant de pousser, tourne pour assombrir la glace de lune et orienter l’ombre vers la cour. Pousse le cristal sur la glace. Il s’arrêtera à la bifurcation. Guide-le jusqu’au croissant près de la cour. Deux feux restent sur la piste du haut."
+      "Sur quel croissant le cristal projette-t-il son ombre au centre de la cour ?",
+      "Pousse le feu d’entrée au centre. Sors au-dessus du cristal, assombris la glace vers la cour, glisse au croisement puis sur le croissant près de la cour."
     ],
     [
       "Port bidirectionnel",
-      "Un anneau, deux façons de traverser",
+      "Une même porte, deux passages.",
       "L’ombre de l’eau laisse une trace juste à droite de la sortie. Les deux ombres de feu peuvent-elles s’y rejoindre ?",
-      "Fais glisser la flamme du bas à travers l’anneau pour qu’elle s’arrête à la sortie. Pousse celle du haut au bout droit de la piste de glace. Tourne une fois. Son ombre traverse l’anneau et rejoint l’autre ombre sur la trace d’eau."
+      "Glisse le feu bas dans l’anneau jusqu’à la sortie, mets le feu haut à droite de sa glace, puis tourne une fois pour réunir les deux ombres sur la trace."
     ],
     [
       "Réglage en quatre points",
-      "Une rive pour le reflet, l’autre pour la lumière",
-      "Les quatre foyers d’en face correspondent aux quatre coins de la piste. Où le cristal peut-il s’arrêter entre deux coins ?",
+      "Reflets d’un côté, ombres de l’autre.",
+      "Les quatre feux répondent aux coins de la glace. Où le cristal peut-il encore s’arrêter entre eux ?",
       "Le reflet doit s’arrêter sur le feu. Le survoler ne suffit pas. Ici, les deux brasiers se font face. En passant sur les dalles voisines, prends le temps de viser."
     ],
     [
       "Rebâtir la glace",
-      "Un étage en moins, une case d’ombre en moins",
-      "La bombe ouvre un passage au cristal mais raccourcit la portée des ombres de feu. Quel foyer faut-il éteindre avant la chute du glacier ?",
+      "La glace baisse d’un niveau, l’ombre perd une case.",
+      "L’explosion ouvre la voie mais raccourcit l’ombre haute. Quel feu faut-il éteindre avant la chute ?",
       "Utilise la piste du haut pour faire tomber une ombre de feu sur le cristal. Après la chute du glacier, vérifie avant chaque glissade quelles ombres atteignent encore ta dalle."
     ],
     [
       "Courant rétabli",
-      "Certains murs méritent de rester encore un peu",
-      "La bombe et le cristal ont chacun leur piste. Le mur à leur croisement peut arrêter le cristal entre deux ombres de feu.",
+      "Certains murs méritent d’attendre.",
+      "Observe le mur où les deux voies de glace se croisent : il arrête le cristal entre deux ombres.",
       "Capte d’abord les deux ombres opposées avec le cristal. Brise ensuite la terrasse qui bloque le chemin. Le cristal éteindra la flamme tombée, la lumière celle du fond."
     ]
   ],

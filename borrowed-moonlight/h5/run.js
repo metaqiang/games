@@ -2,36 +2,16 @@
 // history and prevents a stale save from injecting impossible tile positions.
 (() => {
   'use strict';
-  const KEY = 'borrowed-moonlight:h5:v1';
+  const KEY = 'borrowed-moonlight:h5:v2';
+  const LEGACY_KEY = 'borrowed-moonlight:h5:v1';
   const PER_ISLAND = 9, MAIN = 81;
   const MAX_REPLAY = 8192;
   const R = globalThis.Rules;
-  const START_REVISION = 3;
-  // Stable IDs, not chart indices. Return the cat to the former starting
-  // tile before replaying a nonempty old walk on the revised echo islands.
-  function migrate(saved,level,path){
-    const {id}=level;
-    if(!path||saved.starts>=START_REVISION)return path;
-    // These four boards have new terrain. Preserve their earned lamps, but
-    // never replay their previous routes or reset backups on the new maps.
-    if([38,40,66,73].includes(id))return '';
-    if(saved.starts>=2||![3,25,26,45,47,50].includes(id))return path;
-    const prefix=id===45?'RRD':id===47?'LLLD':'';
-    const keys=(prefix+path).slice(0,MAX_REPLAY);
-    // Preserve an existing win sheet. Never grant a first clear merely
-    // because a flame, ledge or spawn changed underneath an older input.
-    if(saved.best?.[id]>0)return keys;
-    let state=R.init(level);
-    for(let i=0;i<keys.length;i++){
-      state=R.step(state,keys[i]);
-      if(!state||!R.remaining(state))return keys.slice(0,i);
-    }
-    return keys;
-  }
+  const START_REVISION = 4;
 
-  function read(storage) {
+  function read(storage, key = KEY) {
     try {
-      const raw = storage && storage.getItem(KEY);
+      const raw = storage && storage.getItem(key);
       if (typeof raw === 'string' && raw.length < 1024 * 1024) {
         const data = JSON.parse(raw);
         if (data && typeof data === 'object' && !Array.isArray(data)) return data;
@@ -46,9 +26,10 @@
       this.saveFailed = !storage;
       this._levels = book.levels;
       this._rescues = book.rescues || {};
-      const saved = read(storage);
-      this.muted = saved.muted === true;
-      this.still = typeof saved.still === 'boolean' ? saved.still :
+      const saved = read(storage, KEY);
+      const prefs = Object.keys(saved).length ? saved : read(storage, LEGACY_KEY);
+      this.muted = prefs.muted === true;
+      this.still = typeof prefs.still === 'boolean' ? prefs.still :
         !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       // The UI uses consecutive chart numbers. Disk keys stay split so an
       // existing visit, best score or reset can still be replayed by board ID.
@@ -56,10 +37,10 @@
       const path = s => typeof s === 'string' && s.length <= MAX_REPLAY ? s : '';
       this.best = this._levels.map(({id},i) => score((i < MAIN ? saved.best : saved.moonBest)?.[id]));
       this._paths = this._levels.map((level,i) => i < MAIN ?
-        migrate(saved,level,path(saved.paths?.[level.id])) : path(saved.moonPaths?.[level.id]).match(/^[UDLRQE]*/)[0]);
+        path(saved.paths?.[level.id]) : path(saved.moonPaths?.[level.id]).match(/^[UDLRQE]*/)[0]);
       const current = this._levels.findIndex(({id},i) => id === saved.level && (i >= MAIN) === (saved.moonrise === true));
       const original = this._levels.findIndex(({id}) => id === saved.level);
-      this._retry = [original < 0 ? '' : migrate(saved,this._levels[original],path(saved.retry)), path(saved.moonRetry).match(/^[UDLRQE]*/)[0]];
+      this._retry = [original < 0 ? '' : path(saved.retry), path(saved.moonRetry).match(/^[UDLRQE]*/)[0]];
       // A legacy visit with no moves still grants the entire island and all
       // earlier stops. Remember it when the player later resets or leaves.
       this._passage = Number.isInteger(saved.passage) && saved.passage >= 1 && saved.passage <= 3 ? saved.passage : 0;

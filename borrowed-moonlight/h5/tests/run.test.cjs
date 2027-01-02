@@ -9,11 +9,14 @@ const book = {
   levels: source.levels.slice().sort((a, b) => a.island - b.island || a.id - b.id)
 };
 
-function memory(raw) {
+function memory(raw, key = 'borrowed-moonlight:h5:v2') {
+  const data = new Map();
+  if (raw !== undefined) data.set(key, raw);
   return {
-    raw, calls: 0,
-    getItem() { return this.raw; },
-    setItem(_, text) { this.raw = text; this.calls++; }
+    calls: 0,
+    get raw() { return data.get('borrowed-moonlight:h5:v2'); },
+    getItem(k) { return data.has(k) ? data.get(k) : null; },
+    setItem(k, text) { data.set(k, text); this.calls++; }
   };
 }
 function follow(v, path = book.levels[v.index].solution) {
@@ -32,49 +35,38 @@ function solve(v, i) {
 }
 const available = v => v.best.flatMap((score, i) => !score && v.unlocked(i) ? [i] : []);
 
-// The eastern flame in 04 moved, the starting tile did not. Old unfinished
-// attempts keep the legal prefix and never light the lamp during migration.
-for(const path of ['RRELD','RRELDRE','RR?ELDRE']){
-  const storage=memory(JSON.stringify({level:3,best:{0:5,1:7,2:4},paths:{3:path}}));
+// Old v1 progress saves are incompatible with v2 and start fresh, while
+// preserving local sound and reduced-motion preferences.
+{
+  const legacy = memory(JSON.stringify({
+    starts: 3, level: 26, best: {0: 5, 1: 7, 2: 4, 26: 12}, paths: {26: 'Q'},
+    moonBest: {4: 9}, passage: 2, muted: true, still: true
+  }), 'borrowed-moonlight:h5:v1');
+  const fresh = new Voyage(book, legacy);
+  assert.equal(fresh.index, 0);
+  assert.equal(fresh.solved, 0);
+  assert.equal(fresh.state.steps, 0);
+  assert.equal(fresh.canUndo, false);
+  assert.equal(fresh.muted, true);
+  assert.equal(fresh.still, true);
+  assert.ok(fresh.play('Q').state);
+  const v2 = JSON.parse(legacy.raw);
+  assert.equal(v2.starts, 4);
+  assert.equal(v2.level, 0);
+  assert.deepEqual(v2.best, {});
+  assert.equal(v2.muted, true);
+  assert.equal(v2.still, true);
+}
+
+// Corrupted or truncated paths in a v2 save stop at the first invalid key.
+{
+  const storage=memory(JSON.stringify({level:3,best:{0:5,1:7,2:4},paths:{3:'RR?ELDRE'}}));
   const v=new Voyage(book,storage);
-  assert.equal(v.state.steps,path.includes('?')?2:Math.min(path.length,6));
+  assert.equal(v.state.steps,2);
   assert.equal(v.won,false);
   assert.equal(v.best[3],0);
   v.save();
-  assert.equal(JSON.parse(storage.raw).paths[3],path.slice(0,v.state.steps));
-}
-
-for(const [id,prefix,oldCell] of [[45,'RRD',26],[47,'LLLD',26]]){
-  const level=book.levels.find(l=>l.id===id);
-  const oldMap=level.map.join('').replace('@','.').split('');
-  oldMap[oldCell]='@';
-  const old=Rules.init({...level,map:oldMap.join('').match(new RegExp('.{'+level.map[0].length+'}','g'))});
-  const storage=memory(JSON.stringify({level:id,best:{[id]:17},paths:{[id]:'Q'},retry:'E'}));
-  const player=new Voyage(book,storage);
-  assert.equal(Rules.positionKey(player.state),Rules.positionKey(Rules.step(old,'Q')));
-  player.save();player.save();
-  assert.equal(JSON.parse(storage.raw).paths[id],prefix+'Q');
-  assert.equal(JSON.parse(storage.raw).retry,prefix+'E');
-  const resumed=new Voyage(book,storage);
-  assert.deepEqual(resumed.state,player.state);
-  assert.equal(resumed.best[resumed.index],17);
-  const fresh=new Voyage(book,memory(JSON.stringify({level:id,best:{[id]:17},paths:{[id]:''}})));
-  assert.equal(fresh.state.steps,0);
-}
-
-// Revised terrain keeps the lamp but never replays old moves on a new
-// layout. Version 2 already applied the old echo spawn correction.
-for(const id of [38,40,66,73]){
-  const saved=memory(JSON.stringify({starts:2,level:id,best:{[id]:77},paths:{[id]:'QE',45:'Q'},retry:'E'}));
-  const run=new Voyage(book,saved);
-  assert.equal(run.record,77);
-  assert.equal(run.canUndo,false);
-  assert.equal(run.state.steps,0);
-  assert.ok(run.play('Q').state);
-  const updated=JSON.parse(saved.raw);
-  assert.equal(updated.paths[45],undefined);
-  assert.equal(updated.paths[id],'Q');
-  assert.equal(new Voyage(book,saved).state.steps,1);
+  assert.equal(JSON.parse(storage.raw).paths[3],'RR');
 }
 
 // Main progress stays independent. Even before the finale, all twelve

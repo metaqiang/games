@@ -230,8 +230,7 @@ test('02–04 use the real water landing, and 04 distinguishes maximum reach fro
   const layout=env.Hud.layout(320,568,{top:0,bottom:0,left:0,right:0});
   assert.ok(layout.hint-11-layout.statY>=24);
   assert.ok(layout.cy-layout.controls/2-6-layout.hint-11>=19);
-  const sentences=level.cue_zh.split('。').filter(Boolean);
-  assert.equal(sentences.length,2);
+  assert.ok(level.cue_zh.length <= 16 && !level.cue_zh.slice(0, -1).includes('。'));
   function check(height,distance){
     // Reduced motion intentionally skips idle frames. Request a fresh draw.
     env.emit('resize');tick();
@@ -249,7 +248,7 @@ test('02–04 use the real water landing, and 04 distinguishes maximum reach fro
     }
     if(distance)assert.ok(text.some(s=>s==='水影 '+distance+' 格'));
     else assert.ok(!text.some(s=>/^水影 \d+ 格/.test(s)));
-    assert.ok(sentences.every(s=>text.some(t=>t===s)));
+    assert.ok(text.some(t=>t===level.cue_zh));
   }
   check(2,1);
   swipe('R');tick(2);swipe('R');tick(24);check(2,0);

@@ -174,40 +174,41 @@ func _test_slot_summary() -> void:
 			"summary changed the saved chart or move log")
 
 
-func _check_layout(previous: Dictionary, cases: Array) -> void:
-	var index := int(previous.id)
-	var current: Dictionary = root.get_node("GameData").get_level(index)
-	var saved := {"level": index, "layout": Store.signature(previous), "moves": ""}
-	for pair: Array in cases:
-		saved.moves = pair[0]
-		var prefix: String = pair[1]
-		_check(not Store.restore(index, previous, saved).is_empty(), "invalid old fixture " + saved.moves)
-		var restored := Store.restore(index, current, saved)
-		if prefix.is_empty():
-			_check(restored.is_empty(), "an invalid first move was replayed")
-			continue
-		_check(restored.get("state") == PuzzleEngine.replay(current, prefix).state and
-				restored.get("truncated", false) == (saved.moves != prefix), "lost previous walk " + saved.moves)
-		if not restored.is_empty():
-			var updated := Store.checkpoint(index, current, restored.history)
-			var replay := Store.restore(index, current, updated)
-			_check(updated.moves == prefix and replay.get("history") == restored.history and not replay.has("truncated"),
-					"undo history did not survive a second load")
-
-
-func _test_early_layouts() -> void:
-	var first := {
-		"id": 0,
-		"map": ["###..####", "##...####", "#....1###", "#....1#..", "..@B.....", "#.......#", "#####11##"],
-		"relief": ["000000000", "000000000", "000000000", "000000000", "000000000", "000000000", "000000000"],
-	}
-	_check_layout(first, [["RRU", "RRU"], ["RRRR", "RR"], ["U", ""]])
-	var eighth: Dictionary = root.get_node("GameData").get_level(7).duplicate(true)
-	eighth.map[5] = "##..#..#"
-	eighth.relief = ["00022000", "02222220", "00122222", "00022222", "00001110", "00000000"]
-	# The fourth left now pushes a flame from a different height. Keep the
-	# first three and their undo stack, as well as legal turns off the solution.
-	_check_layout(eighth, [["UULDRDLL", "UULDRDLL"], ["EUL", "EUL"], ["DLLLL", "DLLL"]])
+func _test_obsolete_replacement() -> void:
+	var store := _new_store()
+	var path := store.directory.path_join(Store.PROGRESS)
+	var old_v11 := JSON.stringify({"format": Store.VERSION - 1, "progression_version": Store.PROGRESSION_VERSION - 1,
+			"started": true, "level": 9, "record": {"0": true}})
+	var old_v10 := JSON.stringify({"format": Store.VERSION - 2, "progression_version": Store.PROGRESSION_VERSION - 1,
+			"started": true, "level": 4, "record": {"0": true}})
+	_write(path, old_v11)
+	_write(path + ".bak", old_v10)
+	_check(store.read(Store.PROGRESS).is_empty() and not store.blocked.has(Store.PROGRESS),
+			"obsolete v11 save was loaded or blocked new writes")
+	var current := _start()
+	_check(store.write(Store.PROGRESS, current), "failed to write fresh v12 over obsolete v11")
+	_check(store.read(Store.PROGRESS).get("format") == Store.VERSION
+			and store._read(path + ".bak", Store.PROGRESS).get("format") == Store.VERSION,
+			"fresh v12 save or backup missing after obsolete reset")
+	# Corrupt primary alongside an obsolete backup must still block overwrites.
+	var broken := _new_store()
+	var broken_path := broken.directory.path_join(Store.PROGRESS)
+	_write(broken_path, "{corrupt")
+	_write(broken_path + ".bak", old_v11)
+	_check(broken.read(Store.PROGRESS).is_empty() and broken.blocked.has(Store.PROGRESS),
+			"corrupt primary with obsolete backup was not protected")
+	# Obsolete primary alongside a future .tmp must still protect the future save.
+	var upgrade := _new_store()
+	var upgrade_path := upgrade.directory.path_join(Store.PROGRESS)
+	var future := JSON.stringify({"format": Store.VERSION + 1})
+	_write(upgrade_path, old_v11)
+	_write(upgrade_path + ".tmp", future)
+	_check(upgrade.read(Store.PROGRESS).is_empty() and upgrade.blocked.has(Store.PROGRESS),
+			"future staging save next to obsolete primary was not protected")
+	# Stale board layout signatures are always rejected without replaying.
+	var level: Dictionary = root.get_node("GameData").get_level(0)
+	var stale := {"level": 0, "layout": "stale".sha256_text(), "moves": "RR"}
+	_check(Store.restore(0, level, stale).is_empty(), "stale board layout was replayed")
 
 
 func _init() -> void:
@@ -223,7 +224,7 @@ func _run() -> void:
 	_test_sync_during_commit()
 	_test_future()
 	_test_backups()
-	_test_early_layouts()
+	_test_obsolete_replacement()
 	_test_slot_summary()
 	_test_warning_state()
 	print("Save recovery checks %d, failures %d" % [checks, failures])
