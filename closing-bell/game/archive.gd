@@ -8,6 +8,7 @@ const Hand := preload("res://hand.gd")
 
 
 const TABS := ["交易单", "藏品", "隐星"]
+const BOUNDS := Rect2(139,74,1162,662)
 const STAR_HINT := Stars.HINTS
 const COLS := 6
 const PAPER := Pix.PEARL
@@ -53,8 +54,8 @@ static func _count(d: Node2D, p: int) -> int:
 	return total
 
 
-func open(d: Node2D) -> void:
-	_select_page(d, 0)
+func open(d: Node2D, start_page := 0) -> void:
+	_select_page(d, start_page)
 
 
 func _select_page(d: Node2D, p: int) -> void:
@@ -175,8 +176,7 @@ func _detail(d: Node2D, i: int) -> void:
 
 
 func paint(d: Node2D) -> void:
-	var bounds := Rect2(139,74,1162,662)
-	Pix.enamel(d,bounds)
+	Pix.enamel(d,BOUNDS)
 	d._text("收藏图鉴",198,155,41,PAPER,d.face,528)
 	var full := _size(0)+_size(1)+_size(2)
 	d._right("%d / %d" % [d.archive_ids.size()+d.stars.size(),full],1060,154,173,29,GOLD,d.mono)

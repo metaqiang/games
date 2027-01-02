@@ -1,7 +1,6 @@
 extends Node2D
 
 ## A desk is drawn in one design space. Hit boxes use the same canvas transform.
-const FolioTabs = preload("res://folio_tabs.gd")
 const Itinerary = preload("res://itinerary.gd")
 const Office = preload("res://rain_office.gd")
 const Market = preload("res://market.gd")
@@ -22,7 +21,6 @@ const Preferences = preload("res://preferences.gd")
 const RunSetup = preload("res://run_setup.gd")
 const Cues = preload("res://table_cues.gd")
 const Lessons = preload("res://lessons.gd")
-const Handbook = preload("res://handbook.gd")
 const RED := Color("ae273d")
 const JADE := Color("0e6e58")
 const Reward = preload("res://reward.gd")
@@ -30,8 +28,8 @@ const Pix = preload("res://pixel_ui.gd")
 const Advice = preload("res://advice.gd")
 const Epiphany = preload("res://epiphany.gd")
 const Languages = preload("res://localization.gd")
-const STRIKE := 0.105
-const BEAT := 0.115
+const STRIKE := 0.115
+const BEAT := 0.155
 const IVORY := Color("fff4da")
 const CABINET := preload("res://cabinet.png")
 const PAPER := Color("f1e3c6")
@@ -88,6 +86,16 @@ var cue_target := ""
 var cue_area := Rect2()
 var turned_card := -1
 var turning_at := -10.0
+var drawn_slot := -1
+var drawn_at := -10.0
+var played_reshuffled := false
+var vfx_card := ""
+var vfx_origin := -1
+var vfx_before: Array[int] = []
+var vfx_after: Array[int] = []
+var vfx_targets: Array[int] = []
+var vfx_at := -10.0
+var rewound_card := -1
 var hover_at := -10.0
 var key_aim := false
 var played_at := -10.0
@@ -110,7 +118,7 @@ func coaching() -> bool:
 	return teaching and game.day>=1 and (game.day<=4 or game.bounty_active) and screen=="trade"
 
 func _simple_ticket() -> bool:
-	return coaching() and not expanded and game.day==1 and game.used.size()<2 and reel<0 and side==1 and stake==1 and not game.preview(side,stake).liquidated
+	return coaching() and not expanded and game.day==1 and game.plays()<2 and reel<0 and side==1 and stake==1 and not game.preview(side,stake).liquidated
 
 var foley := Foley.new()
 var score := preload("res://score.gd").new()
@@ -181,21 +189,32 @@ var leaving := false
 var profile_path := SAVE
 var reel := -1.0
 var tick := -1
+var reel_streak := 0
+var reel_detail := -1
+var reel_verdict := false
+var tick_at := -10.0
+var verdict_at := -10.0
+var verdict_pnl := 0
 var alert := ""
 var alert_time := 0.0
 
-# The three variable faces share a baseline and weight across all printed
-# surfaces. Keep the bitmap fallback chain private to the CRT.
-func _cut(base: Font, weight: int) -> FontVariation:
+# Engraved print faces: Playfair Display (variable wght, lining figures) paired
+# with LXGW WenKai (CJK) and Gowun Batang (Korean). Keep CRT bitmap faces private.
+func _cut(base: Font, weight: int, embolden: float = 0.0, lining: bool = false) -> FontVariation:
 	var cut := FontVariation.new()
 	cut.base_font = base
-	cut.variation_opentype = {0x77676874: float(weight)} # OpenType wght
+	if weight > 0: cut.variation_opentype = {0x77676874: float(weight)} # OpenType wght
+	if embolden > 0.0: cut.variation_embolden = embolden
+	if lining: cut.opentype_features = {0x6C6E756D: 1} # OpenType lnum (lining numerals)
 	return cut
 
 func _type(weight: int, tracking: int = 0) -> FontVariation:
-	var ink := _cut(preload("res://fonts/press_latin.ttf"), weight)
-	ink.fallbacks = [_cut(preload("res://fonts/press_serif.ttf"),weight),
-		_cut(preload("res://fonts/press_serifkr.ttf"),weight)]
+	var heavy := weight >= 620
+	var embolden := 0.14 if weight >= 740 else 0.0
+	var ink := _cut(preload("res://fonts/press_latin.ttf"), weight, 0.0, true)
+	var cjk: Font = preload("res://fonts/press_serif_bold.ttf") if heavy else preload("res://fonts/press_serif.ttf")
+	var kr: Font = preload("res://fonts/press_serifkr_bold.ttf") if heavy else preload("res://fonts/press_serifkr.ttf")
+	ink.fallbacks = [_cut(cjk, 0, embolden), _cut(kr, 0, embolden)]
 	ink.spacing_glyph = tracking
 	return ink
 
@@ -218,7 +237,7 @@ func _ready() -> void:
 	symbols.allow_system_fallback = false
 	var dots := FontVariation.new()
 	dots.base_font = preload("res://fonts/moonquay_text.ttf")
-	dots.fallbacks = [preload("res://fonts/ark_pixel_12px_zh_cn.ttf"), hangul, symbols]
+	dots.fallbacks = [preload("res://fonts/crt_pixel_16.ttf"), preload("res://fonts/ark_pixel_12px_zh_cn.ttf"), hangul, symbols]
 	tube = dots
 	terminal.fallbacks = dots.fallbacks
 	if DisplayServer.get_name() != "headless":
@@ -408,7 +427,7 @@ func _process(dt: float) -> void:
 		if moon_link >= 6.5:
 			moon_link = -1.0
 	score.mix_desk(self,dt)
-	if screen=="trade" and overlay=="" and reel<0 and game.day==1 and game.used.size()==1:
+	if screen=="trade" and overlay=="" and reel<0 and game.day==1 and game.plays()==1:
 		if aim>=0 and selected>=0: thinking=0.0
 		else: thinking+=dt
 	lift = maxf(0, lift - dt*3.2)
@@ -423,27 +442,57 @@ func _process(dt: float) -> void:
 		if title_ring >= 1.0: title_ring = -1
 	if reel >= 0:
 		reel += dt
-		var duration: float = STRIKE + (game.last.exit + 1)*BEAT + 0.24
+		var candles_end: float = STRIKE + (game.last.exit + 1) * BEAT
+		var detail_count: int = game.last.details.size()
+		var detail_step: float = minf(0.22, 0.56 / maxf(1.0, float(detail_count)))
+		var details_end: float = candles_end + detail_count * detail_step
+		var duration: float = details_end + 1.65
 		if not thud and reel >= STRIKE:
 			foley.cue("bell")
 			thud = true
-		var candle := floori((reel-STRIKE)/BEAT)
+		var candle := floori((reel - STRIKE) / BEAT)
 		if candle > tick and tick < game.last.exit:
-			tick = mini(candle,game.last.exit)
-			foley.tally(tick,game.deltas[tick]*side*stake,game.candles)
+			tick = mini(candle, game.last.exit)
+			tick_at = clock
+			var step_val: int = game.deltas[tick] * side * stake
+			if game.last.liquidated and tick == game.last.exit:
+				reel_streak = 0
+				foley.cue("breaker")
+			else:
+				reel_streak = reel_streak + 1 if step_val > 0 else 0
+				foley.tally(tick, step_val, game.candles, reel_streak)
+		if detail_count > 0 and reel >= candles_end and reel < details_end:
+			var next_detail := mini(detail_count - 1, floori((reel - candles_end) / detail_step))
+			if next_detail > reel_detail:
+				reel_detail = next_detail
+				var val: int = game.last.details[reel_detail].value
+				foley.cue("cash" if val > 0 else "ticker")
+		if not reel_verdict and reel >= details_end:
+			reel_verdict = true
+			verdict_at = clock
+			verdict_pnl = game.last.pnl
+			_verdict_cue()
 		if reel >= duration: _finish()
 	if office: office.advance(self, dt)
 	queue_redraw()
 
-func _finish() -> void:
-	reel = -1
-	screen = game.phase
-	if screen=="lost" or game.last.pnl<0:
+func _verdict_cue() -> void:
+	if game.phase == "lost" or game.last.pnl < 0:
 		foley.cue("loss")
-	elif screen=="won" or game.day%4==0:
+	elif game.phase == "won" or game.day % 4 == 0 or game.last.pnl >= 24:
 		foley.cue("jackpot")
 	else:
-		foley.cue("cash" if game.last.pnl>0 else "stamp")
+		foley.cue("cash" if game.last.pnl > 0 else "stamp")
+
+func _finish() -> void:
+	var already_sounded := reel_verdict
+	reel = -1
+	reel_streak = 0
+	reel_detail = -1
+	reel_verdict = false
+	screen = game.phase
+	if not already_sounded:
+		_verdict_cue()
 	_change()
 
 func _change() -> void:
@@ -465,6 +514,16 @@ func _change() -> void:
 	coins_at = -20.0
 	apparatus.chime_at = -20.0
 	turned_card = -1
+	drawn_slot = -1
+	drawn_at = -10.0
+	played_reshuffled = false
+	vfx_card = ""
+	vfx_origin = -1
+	vfx_before.clear()
+	vfx_after.clear()
+	vfx_targets.clear()
+	vfx_at = -10.0
+	rewound_card = -1
 	hover_at = -10.0
 	elapsed = 0.0
 	title_ring = -1.0
@@ -535,6 +594,8 @@ func _ask_new(is_daily: bool) -> void:
 
 func _go_trade() -> void:
 	screen = game.phase
+	if screen == "trade" and not game.deltas.is_empty() and game.preview(side, stake).liquidated:
+		night_saw_risk = true
 	_change()
 	foley.cue("paper")
 
@@ -542,13 +603,38 @@ func _msg(message: String) -> void:
 	alert = message
 	alert_time = 2.2
 
+func _offer_in_room() -> bool:
+	return office != null and screen == "reward" and not game.needs_route() and overlay == ""
+
+func _map_in_room() -> bool:
+	return office != null and game.has_routes() and (overlay == "itinerary" or (screen == "reward" and game.needs_route() and overlay == ""))
+
 func _zone_at(p: Vector2) -> String:
 	if office and overlay in Preferences.PAGES:
 		return office.terminal_at(self,p)
+	if _map_in_room():
+		var map_id: String = office.map_at(self, p)
+		if not map_id.is_empty():
+			return map_id
+		for id: String in ["help", "menu"]:
+			if zones.has(id) and zones[id].has_point(p):
+				return id
+		return ""
+	if _offer_in_room():
+		var crt_id: String = office.terminal_at(self, p)
+		if not crt_id.is_empty():
+			return crt_id
+		var pick_id: String = office.card_at(self, p)
+		if not pick_id.is_empty():
+			return pick_id
 	if office and overlay=="" and selected>=0 and zones.has("bar0"):
 		var pixel:=office.tube_pixel(p)
-		if Rect2(87,72,714,254).has_point(pixel):
-			return "bar%d"%floori((pixel.x-87.)*game.candles/714.)
+		if Rect2(80,58,730,300).has_point(pixel):
+			return "bar%d"%floori((pixel.x-80.)*game.candles/730.)
+	if office and overlay=="" and screen=="trade":
+		var hand_id: String = office.card_at(self, p)
+		if not hand_id.is_empty():
+			return hand_id
 	# A direct click on the instruction is the same as clicking its subject.
 	if not cue_target.begins_with("bar") and cue_target in zones and cue_area.has_point(p) and overlay=="":
 		return cue_target
@@ -564,6 +650,20 @@ func _clear_drag() -> void:
 	holding_key = false
 	dragging = false
 	press_index = -1
+
+func _outside_page(point: Vector2) -> bool:
+	if overlay in Preferences.PAGES:
+		if office:
+			return not Rect2(Vector2.ZERO,Preferences.RASTER).has_point(office.tube_pixel(point))
+		var size:=Preferences.RASTER*(ALL.size.y/Preferences.RASTER.y)
+		return not Rect2((ALL.size-size)*.5,size).has_point(point)
+	match overlay:
+		"itinerary": return _zone_at(point).is_empty()
+		"help": return not guidebook.BOUNDS.has_point(point)
+		"archive": return not Archive.BOUNDS.has_point(point)
+		"stars": return not Epiphany.CODEX_BOUNDS.has_point(point)
+		"details": return not _receipt_bounds().has_point(point)
+	return false
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
@@ -634,6 +734,13 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 		return
 	if overlay in ["menu","language","palette"] and Preferences.menu_input(self, event): return
+	if overlay!="" and event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
+		if _outside_page(to_local(event.position)):
+			# Dismiss the whole stack without passing this press to the desk.
+			_clear_drag()
+			opened_from_menu=false
+			_action("close")
+			return
 	if _cap_input(event): return
 	if overlay == "study":
 		studies.input(self, event)
@@ -656,6 +763,8 @@ func _input(event: InputEvent) -> void:
 			title_index=_entries().find(id)
 		if hover != id and id != "":
 			if selected>=0 and id.begins_with("bar"): foley.cue("sweep")
+			elif office and overlay=="" and (id in ["map","contract","draw_stack","discard_stack","undo"] or id.begins_with("card") or id.begins_with("pick")):
+				foley.cue("leaf")
 			else: foley.cue("hover")
 		hover = id
 		if press_index>=0 and press_point.distance_squared_to(pointer)>144:
@@ -692,7 +801,7 @@ func _input(event: InputEvent) -> void:
 	if key==KEY_KP_ENTER: key=KEY_ENTER
 	if press_index>=0:
 		# Only interrupt the gesture when switching input method or leaving the table.
-		if key in [KEY_ESCAPE,KEY_TAB,KEY_H,KEY_Z,KEY_C,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5]: _clear_drag()
+		if key in [KEY_ESCAPE,KEY_TAB,KEY_R,KEY_H,KEY_Z,KEY_C,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5]: _clear_drag()
 		elif key not in [KEY_M,KEY_G]: return
 	if key == KEY_ESCAPE:
 		_escape()
@@ -722,7 +831,9 @@ func _input(event: InputEvent) -> void:
 		elif key in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:
 			_action("green_up" if hover=="green_up" else "red_up")
 	elif overlay != "":
-		if overlay in ["deck","itinerary"] and screen=="trade" and game.has_routes() and key in [KEY_R,KEY_TAB,KEY_LEFT,KEY_RIGHT]:
+		if overlay=="deck" and key==KEY_TAB:
+			_action("close")
+		elif overlay in ["deck","itinerary"] and screen=="trade" and game.has_routes() and key in [KEY_R,KEY_TAB,KEY_LEFT,KEY_RIGHT]:
 			var page := "map" if key in [KEY_R,KEY_LEFT] else "deck"
 			if (page=="map") != (overlay=="itinerary"): _action(page)
 			elif key in [KEY_R,KEY_TAB]: _action("close")
@@ -816,7 +927,7 @@ func _action(id: String) -> void:
 		opened_from_menu=false
 	if reel >= 0 and id not in ["mute", "full"]:
 		return
-	if id=="sheet": id="map"
+	if id.begins_with("place_"): return
 	if screen=="trade" and game.has_routes() and ((overlay=="deck" and id=="map") or (overlay=="itinerary" and id=="deck")):
 		overlay="itinerary" if id=="map" else "deck"
 		hover=""
@@ -934,10 +1045,15 @@ func _action(id: String) -> void:
 				return
 			opened_from_menu = overlay=="menu" and id in ["help","deck","archive"]
 			if id=="archive": archive.open(self)
+			if id=="stars":
+				archive.open(self, 2)
+				foley.cue("paper")
+				overlay = "archive"
+				hover = ""
+				aim = -1
+				return
 			if id=="help":
 				guidebook.open(self)
-			if id=="stars":
-				foley.cue("paper")
 			overlay = id
 			hover = ""
 			aim = -1
@@ -1030,25 +1146,30 @@ func _action(id: String) -> void:
 				aim = -1
 				foley.cue("stamp" if game.signed_contract else "undo")
 				_save()
-			elif not game.contract.is_empty(): _msg("先撤回，再改签")
+			elif not game.contract.is_empty(): _msg("先撤回，再改签" if game.allows_undo() else "出牌前才能签约")
 		"undo":
 			if selected >= 0:
 				selected = -1
 				aim = -1
 				foley.cue("paper")
 				return
+			if not game.allows_undo():
+				return
 			thinking = 0.0
 			coins_at = -20.0
 			apparatus.chime_at = -20.0
-			if game.phase == "trade" and not game.used.is_empty() and game.preview(side, stake).liquidated:
+			if game.phase == "trade" and game.has_played() and game.preview(side, stake).liquidated:
 				night_saw_risk = true
 			previous = game.deltas.duplicate()
+			var undone_slot: int = game.used.back() if not game.used.is_empty() else -1
 			if game.undo():
+				rewound_card = undone_slot
 				rewound_at = clock
 				night_rewound = true
 				impact_at = -10.0
 				played_at = -10.0
 				turned_card = -1
+				drawn_slot = -1
 				lift = 1
 				foley.cue("undo")
 				foley.cue("rewind_echo")
@@ -1061,7 +1182,7 @@ func _action(id: String) -> void:
 				aim = -1
 				_msg("已取消选牌")
 				return
-			var used_before := game.used.size()
+			var used_before := game.plays()
 			review = Advice.alternative(game, side, stake)
 			if game.settle(side,stake).is_empty(): return
 			run_total_cards += used_before
@@ -1080,27 +1201,47 @@ func _action(id: String) -> void:
 			_save()
 			reel = 0
 			thud = false
+			reel_streak = 0
+			reel_detail = -1
+			reel_verdict = false
+			tick_at = -10.0
+			verdict_at = -10.0
+			verdict_pnl = 0
 			if not calm: foley.cue("wing")
 			tick = -1
 			if calm: _finish()
 		_:
 			var i := id.to_int()
-			if id.begins_with("card") and i >= 0 and i < game.hand.size() and not i in game.used and game.used.size() < game.play_limit():
+			if id.begins_with("card") and i >= 0 and i < game.hand.size() and not i in game.used and game.plays() < game.play_limit():
 				selected = i if i != selected else -1
 				aim = -1
 				foley.cue("paper")
 			elif id.begins_with("bar"):
 				previous = game.deltas.duplicate()
+				var prev_draw := game.draw_pile.size()
+				var played_id: String = game.hand[selected].id if selected >= 0 and selected < game.hand.size() else ""
+				var target_bars: Array[int] = game.affected_candles(selected, i)
 				if game.play(selected,i):
+					var refilled := game.draws_on_play() and not (selected in game.used)
 					thinking = 0.0
 					turned_card = selected
 					turning_at = clock
+					drawn_slot = selected if refilled else -1
+					drawn_at = clock if refilled else -10.0
+					played_reshuffled = refilled and prev_draw == 0
+					vfx_card = played_id
+					vfx_origin = i
+					vfx_before = previous.duplicate()
+					vfx_after = game.deltas.duplicate()
+					vfx_targets = target_bars
+					vfx_at = clock
+					rewound_card = -1
 					played_at = clock
 					impact_at = clock
 					var now := game.preview(side,stake)
 					if now.liquidated:
 						night_saw_risk = true
-					if (now.bell_step==1 and game.used.size()==1) or now.bell_step==2:
+					if (now.bell_step==1 and game.plays()==1) or now.bell_step==2:
 						apparatus.chime_at=clock+0.19
 						if now.bell_step==2: coins_at=clock
 						foley.cue("chime" if now.bell_step==1 else "jackpot")
@@ -1203,7 +1344,7 @@ func _night() -> void:
 	if office:
 		office.stamp(self)
 		if overlay in Preferences.PAGES or (office.push>0. and overlay==""): return
-		if screen=="reward":
+		if screen=="reward" and not _offer_in_room() and not _map_in_room():
 			draw_rect(r,Color("060c087f") if overlay!="" else Color("060f0ab9"))
 		return
 	if overlay in Preferences.PAGES:
@@ -1238,20 +1379,24 @@ func _draw() -> void:
 				if office: office.title(self)
 				else: Marquee.paint(self)
 			"trade": _trade()
-			"reward": Reward.paint(self)
+			"reward":
+				if _offer_in_room(): office.offer(self)
+				elif _map_in_room(): office.map_view(self, false)
+				else: Reward.paint(self)
 			"lost", "won": _end()
 		Epiphany.paint_bloom(self)
 		if overlay != "":
 			zones.clear()
 			key_caps.clear()
-			draw_rect(_bounds(), Color("040a06e3"))
-			if overlay == "details": _details()
-			elif overlay == "itinerary": Itinerary.paint(self,true)
-			elif overlay == "help": guidebook.paint(self)
-			elif overlay == "stars": Epiphany.paint_codex(self)
-			elif overlay == "archive": archive.paint(self)
-			else: Handbook.paint(self)
-			if overlay in ["deck","itinerary"]: FolioTabs.pages(self)
+			if overlay == "itinerary" and office:
+				office.map_view(self, true)
+			else:
+				draw_rect(_bounds(), Color("040a06e3"))
+				if overlay == "details": _details()
+				elif overlay == "itinerary": Itinerary.paint(self,true)
+				elif overlay == "help": guidebook.paint(self)
+				elif overlay == "stars": Epiphany.paint_codex(self)
+				elif overlay == "archive": archive.paint(self)
 	controls.paint(self)
 	var on_tube: bool = overlay in Preferences.PAGES or (office and screen=="trade" and overlay=="" and reel<0)
 	if not on_tube and (alert_time > 0 or save_error):
@@ -1282,9 +1427,8 @@ func _trade() -> void:
 		cue_target = ("bar%d"%aim) if ghost else lesson[1]
 		if ghost:
 			var how := "A  "+tr_text("出牌") if controls.pad else ("松手落牌" if dragging else ("回车落牌" if key_aim else "点击落牌"))
-			var changes := _changed_count(game.deltas,values)
-			lesson[0] = tr_text(how)+"  ·  "+tr_text("改动 %d 根"%changes if changes else "行情不变")
-		elif game.bounty_active and game.used.is_empty() and not game.signed_contract and selected < 0:
+			lesson[0] = tr_text(how)
+		elif game.bounty_active and not game.has_played() and not game.signed_contract and selected < 0:
 			cue_target = "contract"
 			lesson[0] = "先签约，完成后额外赚 $%d" % Market.BOUNTY_PRIZE
 		elif controls.pad and cue_target.begins_with("card"):
@@ -1326,7 +1470,7 @@ func _trade() -> void:
 # The reward has already entered the deck. Show where it landed, then
 # yield as soon as the player starts the next decision.
 func _prize_cue() -> void:
-	if not teaching or overlay != "" or reel >= 0 or elapsed > 3.0 or selected >= 0 or not game.used.is_empty() or game.signed_contract: return
+	if not teaching or overlay != "" or reel >= 0 or elapsed > 3.0 or selected >= 0 or game.has_played() or game.signed_contract: return
 	var slot := "card%d" % game.fresh_slot
 	if new_prize == "card" and zones.has(slot):
 		var card: Rect2 = zones[slot]
@@ -1379,7 +1523,7 @@ func _bell_meter(q: Dictionary, total: int) -> void:
 	# Bind the exact total and the number of plays to one prize. +11 is
 	# an example in the lesson, never an extra condition on this dial.
 	var hit: bool = q.bell_bonus > 0
-	var missed := not hit and game.used.size() == Market.MAX_PLAYS
+	var missed := not hit and game.plays() == Market.MAX_PLAYS
 	var ink := INK if hit else IVORY
 	Pix.rounded(self, Rect2(617, y - 17, 214, 37), GOLD if hit else Pix.HOLLOW, 9, GOLD if hit else Color("d4ab68"))
 	var rule := tr_text("金铃") if hit else tr_text("出 2 张") + " · " + tr_text("合计")
@@ -1430,10 +1574,10 @@ func _mission(q: Dictionary) -> void:
 		_text("成交", 85, 458, 22, GOLD, face, 79)
 		_text(_breakdown(q), 172, 457, 19, IVORY, ui, 773)
 		return
-	if game.contract.is_empty() or (not game.signed_contract and not game.used.is_empty()):
+	if game.contract.is_empty() or (not game.signed_contract and game.has_played()):
 		var status := ""
 		if game.bounty_active and not game.signed_contract:
-			status = "撤回后可签约"
+			status = "撤回后可签约" if game.allows_undo() else "出牌前才能签约"
 		elif game.boss != "":
 			var gap := game.target - game.capital
 			status = "本夜需净赚 $%d" % gap if gap > 0 else "守住 $%d 即可过关" % game.target
@@ -1446,7 +1590,7 @@ func _mission(q: Dictionary) -> void:
 	var c := game.contract
 	var signed_deal := game.signed_contract
 	var ink := GOLD
-	var can_sign := game.used.is_empty()
+	var can_sign := not game.has_played()
 	var panel := Rect2(78, y - 30, 882, 60)
 	Pix.rounded(self, panel, Color("10233dec"), 13, Color("bfcca250"))
 	_text("追赏" if game.bounty_active else "密约", 99, y + 8, 22, ink, face, 86)
@@ -1473,15 +1617,17 @@ func _table_menu() -> void:
 	var book := sc - Vector2(57, 0)
 	if screen in ["trade", "reward"]:
 		zones["help"] = Rect2(book - Vector2(25,25), Vector2(50,50))
-		Preferences._icon(self, "teaching", book+Vector2.DOWN, Color("050301"))
-		Preferences._icon(self, "teaching", book, IVORY if hover == "help" else Color("bba3729a"))
+		var rest_ink := Color("8b765066") if office else Color("bba3729a")
+		Preferences._icon(self, "teaching", book+Vector2.DOWN, Color("05030188"))
+		Preferences._icon(self, "teaching", book, GOLD if hover == "help" else rest_ink)
 		if hover == "help" and not office:
 			var tag := Rect2(book.x-144, book.y+27, 181, 36)
 			Pix.rounded(self, tag, INK, 6)
 			_mid("玩法练习   H", tag.position.x+5, tag.position.y+24, 171, 17, IVORY, bold)
 	var lit := hover == "menu"
-	Pix.gear(self, sc+Vector2.DOWN, Color("050301"))
-	Pix.gear(self, sc, IVORY if lit else Color("bba3729a"))
+	var gear_rest := Color("8b765066") if office else Color("bba3729a")
+	Pix.gear(self, sc+Vector2.DOWN, Color("05030188"))
+	Pix.gear(self, sc, GOLD if lit else gear_rest)
 	if screen == "trade" and not game.relics.is_empty() and overlay == "" and reel < 0:
 		for i in game.relics.size():
 			var id := "relic%d" % i
@@ -1490,26 +1636,36 @@ func _table_menu() -> void:
 			zones[id] = rect
 			if not office: Pix.rounded(self, rect, Pix.HOLLOW, 6, GOLD if hover == id else Color("c6aa72"))
 			_item_tile(game.relics[i], top.x, top.y, 33, Color("ba9d72") if office and hover!=id else Color.WHITE)
-			if not office and hover == id and not dragging:
+			if hover == id and not dragging:
 				var item := game.relics[i]
 				var tag := Rect2(maxf(outer.position.x+10, top.x - 156), 88, 312, 75)
 				_paper(tag, PAPER)
 				_text(item.name, tag.position.x + 15, tag.position.y + 28, 22, INK, face)
 				_text(tr_text(item.desc).replace("\n", " "), tag.position.x + 15, tag.position.y + 58, 17, INK, bold, 282)
 
+func _receipt_bounds() -> Rect2:
+	var height:float=292.+(1+game.last.details.size())*43.
+	return Rect2(376,(810.-height)*.5,688,height)
+
 func _details() -> void:
 	var q := game.last
 	var total: int = q.path[q.exit] * q.side
 	var entries := [{"name": tr_text("押涨" if q.side == 1 else "押跌") + " ×%d" % q.stake, "value": q.path[q.exit] * q.stake}]
 	entries.append_array(q.details)
-	var height := 292.0 + entries.size() * 43
-	var top := (810.0 - height) / 2.0
-	var bottom := top + height
-	Pix.enamel(self, Rect2(376, top, 688, height))
+	var paper:=_receipt_bounds()
+	var top:=paper.position.y
+	var bottom:=paper.end.y
+	Pix.enamel(self,paper)
 	_text("收盘明细", 422, top + 64, 32, IVORY, face, 396)
-	_button("close", "返回  Esc", 864, top + 26, 158, 52, "bare", 19)
+	var x_at := Vector2(paper.end.x - 46, top + 48)
+	zones["close"] = Rect2(x_at - Vector2(24, 24), Vector2(48, 48))
+	key_caps["close"] = true
+	for s in [-1, 1]:
+		var arm := Vector2(s * 9, 9)
+		draw_line(x_at - arm, x_at + arm, IVORY if hover == "close" else GOLD, 2.6, true)
 	var caption := tr_text("行情合计")
 	if q.liquidated: caption = tr_text("第 %d 根停手" % (q.exit+1)) + "  ·  " + tr_text("计入合计")
+	elif q.get("took_profit", false): caption = tr_text("第 %d 根落袋" % (q.exit+1)) + "  ·  " + tr_text("计入合计")
 	Pix.rounded(self, Rect2(405, top + 88, 630, 56), Pix.HOLLOW, 10)
 	_text(caption, 422, top + 124, 20, IVORY, bold, 408)
 	_right(_pm(total), 1018, top + 125, 170, 24, _amount_color(total), mono)
@@ -1525,9 +1681,9 @@ func _details() -> void:
 
 func _trade_line(q: Dictionary) -> String:
 	var total: int = q.path[q.exit] * q.side
-	var market := "计入合计" if q.liquidated else "行情合计"
+	var market := "计入合计" if (q.liquidated or q.get("took_profit", false)) else "行情合计"
 	var direction := "押涨" if q.side == 1 else "押跌"
-	var stop := tr_text("第 %d 根停手" % (q.exit+1)) + "  ·  " if q.liquidated else ""
+	var stop := tr_text("第 %d 根停手" % (q.exit+1)) + "  ·  " if q.liquidated else (tr_text("第 %d 根落袋" % (q.exit+1)) + "  ·  " if q.get("took_profit", false) else "")
 	return stop + tr_text(market) + " " + _pm(total) + "  ·  " + tr_text(direction) + " ×%d" % q.stake
 
 func _breakdown(q: Dictionary) -> String:

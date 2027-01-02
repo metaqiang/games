@@ -74,7 +74,7 @@ func act(d: Node2D, id: String) -> void:
 	d.hover = ""
 	if id == "back" or (id == "advance" and page == book.size() - 1):
 		d.overlay = ""
-		d.title_index = d._entries().find("study")
+		d.title_index = maxi(0, d._entries().find("study"))
 		d.foley.cue("paper")
 		return
 	if id.begins_with("page") or id in ["advance","reset","prev","next"]:

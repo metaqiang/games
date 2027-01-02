@@ -3,7 +3,9 @@ extends RefCounted
 ## The midnight exchange. No scene tree, input, persistence or rendering.
 ## Day, act and monetary amounts are integers. Indices are zero-based.
 const Route = preload("res://route.gd")
-const VERSION := 7
+const VERSION := 9
+const DRAW_VERSION := 9
+const SERVICE_VERSION := 8
 const PILE_VERSION := 7
 const ROUTE_VERSION := 6
 const HAND_SIZE := 5
@@ -20,6 +22,7 @@ const PLAY_BASE := 40 # keep trade targets separate from all non-card commands
 const MAX_DEALS := 8
 # Verified at every width on the highest difficulty, and checked again if used.
 const DISTRICT_RESERVE := 49
+const DRAW_RESERVE := 32
 const LEGACY_RESERVE := 1
 const OPENING_ATTEMPTS := 96
 static var _balance: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance_config.json"))
@@ -153,10 +156,12 @@ var _upgraded: Dictionary = {}
 var relics: Array[Dictionary] = []
 var rewards: Array[Dictionary] = []
 var used: Array[int] = []
+var played_cards: Array[Dictionary] = []
 var last: Dictionary = {}
 
 var _moves: Array[int] = []
 var _snapshots: Array[Array] = []
+var _play_history: Array[Dictionary] = []
 var _owned: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
@@ -193,7 +198,8 @@ func _start_version(seed_value: int, level: int, count: int, version: int) -> bo
 		var deal := seed_value if attempt == 0 else seeds.randi()
 		if attempt == MAX_DEALS:
 			deal = DISTRICT_RESERVE if version >= ROUTE_VERSION else LEGACY_RESERVE
-			if version >= PILE_VERSION: deal = RESERVE_SEED
+			if version >= DRAW_VERSION: deal = DRAW_RESERVE
+			elif version >= PILE_VERSION: deal = RESERVE_SEED
 		trial._begin(seed_value, version, level, count, deal)
 		if trial.opening_hint.x >= 0 and Route.try_clear(trial):
 			_begin(seed_value, version, level, count, deal)
@@ -232,6 +238,8 @@ func _begin(seed_value: int, version: int, level: int, count: int, deal: int) ->
 	day = 1
 	_moves.clear()
 	_owned.clear()
+	played_cards.clear()
+	_play_history.clear()
 	deck.clear()
 	draw_pile.clear()
 	discard_pile.clear()
@@ -284,6 +292,11 @@ func _schedule() -> void:
 		var has_auctions := not _relic_nights.is_empty()
 		_relic_nights.clear()
 		for chapter in 3:
+			if _version >= SERVICE_VERSION:
+				districts.append(["insurance", "wire", "clearing", "auction"])
+				_relic_nights.append(chapter * 4 + 2)
+				continue
+			# CB6/7 saves reconstruct the exact three services from their seed.
 			var lanes: Array = ["insurance", "wire", "auction" if has_auctions else "clearing"]
 			if has_auctions: _relic_nights.append(chapter * 4 + 2)
 			# The first district teaches the fork. Later ones vary which
@@ -320,6 +333,13 @@ func _item(row: Array, kind: String) -> Dictionary:
 	var item := {"id": row[0], "name": row[1], "desc": row[2], "kind": kind}
 	if kind == "card" and _upgraded.has(row[0]): item.upgraded = true
 	if has_piles() and row[0] == "rebate": item.desc = "押双倍或四倍少交 $5 手续费"
+	if draws_on_play() and kind == "card":
+		if row[0] == "double":
+			item.desc = "幅度翻倍再加 2，最多 9"
+			item.rule_text = "幅度翻倍再加 2，最多 9"
+		elif row[0] == "twins":
+			item.desc = "和左边一起翻面\n幅度各加 2"
+			item.rule_text = "和左边一起翻面\n幅度各加 2"
 	return item
 
 
@@ -378,7 +398,7 @@ func _roll_tape() -> Array[int]:
 # Share the same second move between the generator, the desk hint and the
 # trial account. After a different first move, search the actual remaining hand.
 func bell_follow_up(side: int, stake: int, selected := -1) -> Vector2i:
-	if day == 1 and bells and used.size() == 1:
+	if day == 1 and bells and plays() == 1:
 		var order := [1, 2, 0] if selected < 0 else [selected]
 		if has_routes() and selected < 0: order = range(hand.size())
 		for card: int in order:
@@ -412,13 +432,14 @@ func _opening() -> void:
 			# Always include the elementary reversal for the first lesson.
 			hand.append(pool.pop_front())
 		while hand.size() < hand_size(): hand.append(_draw(pool))
-		if has_piles(): _shuffle(hand)
+		if has_piles():
+			_shuffle(hand)
+			draw_pile.assign(pool)
+			_shuffle(draw_pile)
 		opening_hint = _find_bells()
 		if opening_hint.x >= 0:
-			if has_piles():
-				draw_pile.assign(pool)
-				_shuffle(draw_pile)
 			return
+		draw_pile.clear()
 
 
 func _open_day(next_card: Dictionary = {}) -> void:
@@ -431,7 +452,9 @@ func _open_day(next_card: Dictionary = {}) -> void:
 	boss = BOSS_NAMES[act - 1] if day % 4 == 0 else ""
 	rule = BOSS_RULES[act - 1] if not boss.is_empty() else ""
 	used.clear()
+	played_cards.clear()
 	_snapshots.clear()
+	_play_history.clear()
 	if has_piles() and day > 1:
 		for card in hand:
 			if _owned.has(card.id): discard_pile.append(card)
@@ -478,6 +501,22 @@ func has_piles() -> bool:
 	return _version >= PILE_VERSION
 
 
+func draws_on_play() -> bool:
+	return _version >= DRAW_VERSION
+
+
+func allows_undo() -> bool:
+	return not draws_on_play()
+
+
+func plays() -> int:
+	return played_cards.size()
+
+
+func has_played() -> bool:
+	return not played_cards.is_empty()
+
+
 func stakes() -> Array[int]:
 	var options: Array[int] = [1, 2]
 	if has_piles(): options.append(FOUR)
@@ -519,10 +558,10 @@ func bidding() -> bool:
 
 
 func service_columns(index: int) -> Array[int]:
-	if index == 0: return [0, 1]
-	if index == 1: return [1, 2]
-	if index == 2 and has_piles(): return [0, 2]
-	return []
+	if not has_routes() or index < 0 or index >= (3 if has_piles() else 2): return []
+	# Old press moves were local ordinals for the two outside stations.
+	if _version == PILE_VERSION and index == 2: return [0, 2]
+	return [index, index + 1]
 
 
 func route_lanes() -> Array[int]:
@@ -554,7 +593,7 @@ func play_limit() -> int:
 
 
 func toggle_contract() -> bool:
-	if phase != "trade" or not used.is_empty() or contract.is_empty():
+	if phase != "trade" or has_played() or contract.is_empty():
 		return false
 	signed_contract = not signed_contract
 	if signed_contract:
@@ -719,9 +758,54 @@ func _grow(value: int, amount: int) -> int:
 func inspect_card(card: int, candle: int) -> Array[int]:
 	if phase != "trade" or card < 0 or card >= hand.size() or candle < 0 or candle >= candles:
 		return []
-	if card in used or used.size() >= play_limit():
+	if card in used or plays() >= play_limit():
 		return []
 	return effect_on(deltas,card,candle)
+
+
+# Indices of candles structurally targeted by playing `card` on `candle`.
+# Used to highlight the card's scope without spoiling post-play numbers or P&L.
+func affected_candles(card: int, candle: int) -> Array[int]:
+	if phase != "trade" or card < 0 or card >= hand.size() or candle < 0 or candle >= candles:
+		return []
+	if card in used or plays() >= play_limit():
+		return []
+	var left := posmod(candle - 1, candles)
+	var right := (candle + 1) % candles
+	var value := deltas[candle]
+	var direction := signi(value)
+	var raw: Array[int] = [candle]
+	match hand[card].id:
+		"flip", "double":
+			pass
+		"echo", "limit", "absorb", "invert", "pair", "fix":
+			raw.append(right)
+		"twins":
+			raw.append(left)
+		"follow", "spread":
+			raw.append(left)
+			raw.append(right)
+		"pivot":
+			for i in range(candle, candles): raw.append(i)
+		"front":
+			for i in range(0, candle + 1): raw.append(i)
+		"ends":
+			raw.append(0)
+			raw.append(candles - 1)
+		"mirror":
+			for i in candles:
+				if absi(deltas[i]) < absi(value): raw.append(i)
+		"rally":
+			for i in candles:
+				if signi(deltas[i]) == direction: raw.append(i)
+		"damp":
+			for i in candles:
+				if signi(deltas[i]) != direction: raw.append(i)
+	var unique: Array[int] = []
+	for idx in raw:
+		if not unique.has(idx): unique.append(idx)
+	unique.sort()
+	return unique
 
 
 # Pure transformation shared by the legal move and the display's night envelope.
@@ -736,7 +820,7 @@ func effect_on(source: Array[int], card: int, candle: int) -> Array[int]:
 		"flip":
 			result[candle] = -value
 		"double":
-			result[candle] = _grow(value, absi(value))
+			result[candle] = _grow(value, absi(value) + (2 if draws_on_play() else 0))
 		"echo":
 			result[right] = value
 		"follow":
@@ -779,8 +863,9 @@ func effect_on(source: Array[int], card: int, candle: int) -> Array[int]:
 			result[0] = value
 			result[-1] = value
 		"twins":
-			result[candle] = _grow(-value, 3)
-			result[left] = _grow(-source[left], 3)
+			var boost := 2 if draws_on_play() else 3
+			result[candle] = _grow(-value, boost)
+			result[left] = _grow(-source[left], boost)
 		"fix":
 			result[candle] = direction * 6
 			result[right] = direction * 6
@@ -793,19 +878,56 @@ func play(card: int, candle: int) -> bool:
 	var next := inspect_card(card, candle)
 	if next.is_empty():
 		return false
+	var spent: Dictionary = hand[card]
+	var record := {
+		"slot": card, "spent": spent, "drew": false,
+		"prev_draw": draw_pile.duplicate(), "prev_discard": discard_pile.duplicate(),
+		"prev_fresh": fresh_slot, "rng_state": _rng.state
+	}
 	_snapshots.append(deltas)
+	_play_history.append(record)
 	deltas = next
-	used.append(card)
+	played_cards.append(spent)
 	_moves.append((PLAY_BASE if _version >= 4 else 0) + card * candles + candle)
+	if draws_on_play():
+		# Balatro-style mid-night refill: if another play remains tonight,
+		# discard the played card and draw a fresh card into the vacated slot.
+		if played_cards.size() < play_limit():
+			if draw_pile.is_empty() and not discard_pile.is_empty():
+				draw_pile.assign(discard_pile)
+				discard_pile.clear()
+				_shuffle(draw_pile)
+			if not draw_pile.is_empty():
+				hand[card] = draw_pile.pop_front()
+				discard_pile.append(spent)
+				fresh_slot = card
+				record.drew = true
+			else:
+				used.append(card)
+		else:
+			used.append(card)
+	else:
+		used.append(card)
 	return true
 
 
 func undo() -> bool:
-	if phase != "trade" or used.is_empty():
+	if phase != "trade" or not has_played():
 		return false
+	var record: Dictionary = _play_history.pop_back()
 	deltas = _snapshots.pop_back()
-	used.pop_back()
+	played_cards.pop_back()
 	_moves.pop_back()
+	if draws_on_play():
+		hand[record.slot] = record.spent
+		draw_pile.assign(record.prev_draw)
+		discard_pile.assign(record.prev_discard)
+		fresh_slot = record.prev_fresh
+		_rng.state = record.rng_state
+		if not record.drew:
+			used.pop_back()
+	else:
+		used.pop_back()
 	return true
 
 
@@ -815,6 +937,14 @@ func margin_fee(repeats: int, stake := 2) -> int:
 	if has_piles() and stake == FOUR:
 		base = int(_balance.piles.fourfold.fee) + repeats * int(_balance.piles.fourfold.streak_fee)
 	return maxi(0, base - (5 if _owned.has("rebate") else 0) - discount)
+
+
+func take_profit_for(stake: int) -> int:
+	if not has_piles(): return 0
+	var cfg: Dictionary = _balance.piles.get("short_take_profit", {})
+	if stake == FOUR: return int(cfg.get("fourfold", 7))
+	if stake == 2: return int(cfg.get("double", 9))
+	return int(cfg.get("single", 12))
 
 
 func preview(side: int, stake: int) -> Dictionary:
@@ -834,12 +964,22 @@ func preview_deltas(values: Array, side: int, stake: int, preview_card := -1) ->
 	var cumulative := 0
 	var exit := candles - 1
 	var liquidated := false
+	var take_profit := take_profit_for(stake) if side == -1 else 0
+	var tp_hit := -1
+	var took_profit := false
 	for i in candles:
 		cumulative += side * int(values[i])
 		path.append(cumulative)
 		if not liquidated and cumulative <= -stop:
 			liquidated = true
 			exit = i
+		elif not liquidated and take_profit > 0 and tp_hit < 0 and cumulative >= take_profit:
+			tp_hit = i
+	# Short positions lock in early at the take-profit target whenever riding
+	# out the rest of the session would give back gains on a late rebound.
+	if not liquidated and tp_hit >= 0 and tp_hit < exit and path[tp_hit] > path[exit]:
+		exit = tp_hit
+		took_profit = true
 
 	var counter := 0
 	var large := 0
@@ -866,14 +1006,14 @@ func preview_deltas(values: Array, side: int, stake: int, preview_card := -1) ->
 	if extra != 0:
 		details.append({"name": boss, "value": extra})
 
-	var plays := used.size() + (0 if is_same(values, deltas) else 1)
+	var play_count := plays() + (0 if is_same(values, deltas) else 1)
 	var upgrade_bonus := 0
 	if has_piles():
-		for index in used:
-			if hand[index].get("upgraded", false): upgrade_bonus += UPGRADE_BONUS
+		for item in played_cards:
+			if item.get("upgraded", false): upgrade_bonus += UPGRADE_BONUS
 		# Identical resulting prices can come from different cards. Carry
 		# the slot with the hypothetical tape instead of inferring its ID.
-		if plays > used.size() and preview_card >= 0 and preview_card < hand.size():
+		if play_count > plays() and preview_card >= 0 and preview_card < hand.size():
 			if not preview_card in used and hand[preview_card].get("upgraded", false):
 				upgrade_bonus += UPGRADE_BONUS
 		if upgrade_bonus > 0:
@@ -891,7 +1031,7 @@ func preview_deltas(values: Array, side: int, stake: int, preview_card := -1) ->
 			"wave": bonus = 10 if exit == candles - 1 and turns == 0 else 0
 			"match": bonus = 4 * pairs
 			"rebound": bonus = 10 if exit == candles - 1 and values[0] * side < 0 and values[-1] * side > 0 else 0
-			"watch": bonus = 7 if plays == 1 else 0
+			"watch": bonus = 7 if play_count == 1 else 0
 		if bonus != 0:
 			details.append({"name": relic.name, "value": bonus})
 			extra += bonus
@@ -914,14 +1054,14 @@ func preview_deltas(values: Array, side: int, stake: int, preview_card := -1) ->
 	var bell_step := 0
 	var bell_bonus := 0
 	if bells and day == 1:
-		bell_goal = BELL_FIRST if plays == 0 else BELL_FINAL
-		if plays > 0 and not liquidated:
+		bell_goal = BELL_FIRST if play_count == 0 else BELL_FINAL
+		if play_count > 0 and not liquidated:
 			var first := values
-			if plays > 1:
-				first = deltas if used.size() == 1 else _snapshots[1]
+			if play_count > 1:
+				first = deltas if plays() == 1 else _snapshots[1]
 			if _close(first) == BELL_FIRST:
 				bell_step = 1
-			if plays == 2 and _close(values) == BELL_FINAL:
+			if play_count == 2 and _close(values) == BELL_FINAL:
 				bell_step = 2
 				bell_bonus = BELL_PRIZE
 				details.append({"name": "金铃", "value": bell_bonus})
@@ -934,7 +1074,10 @@ func preview_deltas(values: Array, side: int, stake: int, preview_card := -1) ->
 		"bell_goal": bell_goal, "bell_step": bell_step, "bell_bonus": bell_bonus,
 		"details": details, "pnl": pnl, "capital": capital + pnl
 	}
-	if has_piles(): report.upgrade_bonus = upgrade_bonus
+	if has_piles():
+		report.upgrade_bonus = upgrade_bonus
+		report.take_profit = take_profit
+		report.took_profit = took_profit
 	return report
 
 

@@ -3,6 +3,7 @@ extends Node3D
 ## The handles, domes and rolled rims use turned profiles rather than facets.
 const FINISH = preload("res://prop_finish.gdshader")
 const HALO = preload("res://prop_halation.gdshader")
+const STEAM = preload("res://prop_steam.gdshader")
 const BRASS := 1
 const PLATE := 2
 const BULB := 3
@@ -20,9 +21,21 @@ var phone: Node3D
 var handset: Node3D
 var lamp: Node3D
 var chair: Node3D
+var desk_clock: Node3D
+var clock_hour: Node3D
+var clock_minute: Node3D
+var pen_set: Node3D
+var coffee_mug: Node3D
+var mug_steam: Node3D
+var ticker_tape: Node3D
+var token_insurance: Node3D
+var token_wire: Node3D
+var token_clearing: Node3D
+var token_audit: Node3D
 var _shell: Node3D
 var _pull: Node3D
 var _surface := ShaderMaterial.new()
+var _steam_mat := ShaderMaterial.new()
 
 
 class Batch:
@@ -157,6 +170,7 @@ func _part(host: Node3D, label: String) -> Node3D:
 func build() -> void:
 	if bell: return
 	_surface.shader = FINISH
+	_steam_mat.shader = STEAM
 	bell = _part(self,"Bell")
 	plunger = _part(bell,"Striker")
 	_shell = _part(bell,"Resonator")
@@ -164,10 +178,23 @@ func build() -> void:
 	lamp = _part(self,"Banker lamp")
 	_pull = _part(lamp,"Pull chain")
 	chair = _part(self,"Desk chair")
+	desk_clock = _part(self,"Desk clock")
+	pen_set = _part(self,"Fountain pen")
+	coffee_mug = _part(self,"Night coffee")
+	ticker_tape = _part(self,"Ticker tape")
+	token_insurance = _part(self,"Insurance token")
+	token_wire = _part(self,"Wire token")
+	token_clearing = _part(self,"Clearing token")
+	token_audit = _part(self,"Audit dossier")
 	_build_bell()
 	_build_lamp()
 	_build_phone()
 	_build_chair()
+	_build_clock()
+	_build_pen()
+	_build_mug()
+	_build_ticker_tape()
+	_build_tokens()
 
 
 func animate(t: float, calm: bool, calling := false) -> void:
@@ -178,6 +205,23 @@ func animate(t: float, calm: bool, calling := false) -> void:
 	handset.rotation.z=.012*sin(74.*t)*chatter
 	_surface.set_shader_parameter("lamp_position",lamp.to_global(Vector3(0,1.065,.018)))
 	_pull.rotation.z = 0. if calm else .012*sin(4.7*t)
+	if mug_steam:
+		mug_steam.visible = not calm
+		_steam_mat.set_shader_parameter("clock", 0.0 if calm else t)
+
+
+func set_session(day: int, won: bool, service: String, audit: bool, tape_feed: float) -> void:
+	# Advance the physical desk chronometer from 11:00 PM (Night 1) to 12:00 (Closing Bell).
+	if clock_hour and clock_minute:
+		var minutes: float = 60.0 if won else clampf(float(maxi(1, day) - 1) * 5.0, 0.0, 55.0)
+		clock_minute.rotation.z = -minutes / 60.0 * TAU
+		clock_hour.rotation.z = -(11.0 + minutes / 60.0) / 12.0 * TAU
+	if ticker_tape:
+		ticker_tape.scale = Vector3(1.0, 1.0, clampf(0.42 + tape_feed * 0.58, 0.42, 1.08))
+	if token_insurance: token_insurance.visible = service == "insurance"
+	if token_wire: token_wire.visible = service == "wire"
+	if token_clearing: token_clearing.visible = service == "clearing"
+	if token_audit: token_audit.visible = audit
 
 
 func strike(seconds: float, calm: bool) -> void:
@@ -402,3 +446,168 @@ func _build_chair() -> void:
 		seat.tube(PackedVector3Array([Vector3(0,.163,0),foot]),.054,BLACK,0,8)
 		seat.turn([[.07,.001],[.07,.08]],12,BLACK,0,Vector3(foot.x,0,foot.z))
 	seat.commit(chair,"Upholstery and pedestal",_surface)
+
+
+func _build_clock() -> void:
+	# Brass & walnut mantle chronometer that ticks toward midnight across the 12 nights.
+	var body := Batch.new()
+	var face_frame := Basis(Vector3.RIGHT, PI * .5)
+	body.box(Vector3(0, .022, 0), Vector3(.30, .044, .165), .016, WALNUT, WOOD)
+	body.box(Vector3(0, .048, 0), Vector3(.27, .012, .14), .010, GOLD, BRASS)
+	body.box(Vector3(0, .178, -.005), Vector3(.235, .25, .125), .028, WALNUT, WOOD)
+	# Turned brass bezel and recessed cream enamel dial.
+	var dial_at := Vector3(0, .182, .058)
+	body.turn([[.098, -.016], [.104, -.006], [.104, .012], [.094, .020], [.086, .018], [.084, .004]],
+		40, GOLD, BRASS, dial_at, face_frame, Vector2.ZERO, false)
+	body.turn([[.085, 0], [.085, .004]], 36, Color("f0deb5"), PLATE, dial_at, face_frame)
+	# 12 engraved brass hour ticks around the dial perimeter.
+	for i in 12:
+		var a := float(i) / 12.0 * TAU
+		var tick_len := .016 if i % 3 == 0 else .009
+		var r_mid := .072 - tick_len * .5
+		var pos := dial_at + Vector3(sin(a) * r_mid, cos(a) * r_mid, .006)
+		body.box(pos, Vector3(.004 if i % 3 == 0 else .0025, tick_len, .003), .001, BLACK, BAKELITE, Basis(Vector3.BACK, -a), 8)
+	body.turn([[.009, 0], [.008, .012], [.004, .016]], 16, GOLD, BRASS, dial_at + Vector3(0, 0, .005), face_frame)
+	body.commit(desk_clock, "Chronometer case", _surface)
+	clock_hour = _part(desk_clock, "HourHand")
+	clock_hour.position = dial_at + Vector3(0, 0, .009)
+	var hb := Batch.new()
+	hb.box(Vector3(0, .022, 0), Vector3(.006, .048, .003), .001, BLACK, BAKELITE, Basis.IDENTITY, 8)
+	hb.commit(clock_hour, "Hour", _surface)
+	clock_minute = _part(desk_clock, "MinuteHand")
+	clock_minute.position = dial_at + Vector3(0, 0, .013)
+	var mb := Batch.new()
+	mb.box(Vector3(0, .031, 0), Vector3(.004, .068, .0025), .001, GOLD, BRASS, Basis.IDENTITY, 8)
+	mb.commit(clock_minute, "Minute", _surface)
+
+
+func _build_pen() -> void:
+	# Fluted brass pen tray + black lacquer & gold-nibbed fountain pen.
+	var tray := Batch.new()
+	tray.box(Vector3(0, .010, 0), Vector3(.42, .018, .125), .024, WALNUT, WOOD)
+	tray.box(Vector3(0, .020, 0), Vector3(.385, .006, .092), .016, GOLD, BRASS)
+	# Tapered fountain pen barrel resting diagonally across the tray.
+	var axis := Basis(Vector3.UP, .14) * Basis(Vector3.BACK, PI * .5)
+	var at := Vector3(.01, .036, .004)
+	tray.turn([[.006, -.155], [.012, -.12], [.015, -.05], [.0155, .04], [.014, .08], [.010, .105]],
+		20, BLACK, BAKELITE, at, axis)
+	tray.turn([[.016, .034], [.016, .046]], 20, GOLD, BRASS, at, axis, Vector2.ZERO, false)
+	tray.turn([[.010, .105], [.008, .125], [.002, .155]], 16, GOLD, BRASS, at, axis)
+	tray.box(at + Basis(Vector3.UP, .14) * Vector3(-.055, .017, 0), Vector3(.105, .004, .006), .002, GOLD, BRASS, Basis(Vector3.UP, .14), 8)
+	tray.commit(pen_set, "Pen and brass rest", _surface)
+
+
+func _build_mug() -> void:
+	# Late-night glazed porcelain coffee mug on a turned brass saucer.
+	var b := Batch.new()
+	b.turn([[.135, 0], [.148, .004], [.145, .012], [.118, .016], [.095, .012]], 36, GOLD, BRASS)
+	b.turn([[.088, .013], [.096, .024], [.104, .11], [.108, .185], [.104, .196], [.096, .196], [.091, .185], [.084, .155]],
+		36, Color("1a2d24"), BAKELITE)
+	# Dark glossy coffee meniscus inside the rim.
+	b.turn([[.090, .162], [.090, .166]], 28, Color("120905"), BAKELITE)
+	# Brass lip band & curved handle.
+	b.turn([[.108, .186], [.109, .194]], 36, GOLD, BRASS, Vector3.ZERO, Basis.IDENTITY, Vector2.ZERO, false)
+	var handle := PackedVector3Array()
+	for i in 13:
+		var a := lerpf(-1.05, 1.05, float(i) / 12.0)
+		handle.append(Vector3(.102 + cos(a) * .058, .108 + sin(a) * .056, 0))
+	b.tube(handle, .011, Color("1a2d24"), BAKELITE, 10)
+	b.commit(coffee_mug, "Espresso cup", _surface)
+	# Two delicate crossed steam planes driven by prop_steam.gdshader.
+	mug_steam = _part(coffee_mug, "Steam")
+	mug_steam.position = Vector3(0, .20, 0)
+	for angle in [0.25, 1.82]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var segs := 10
+		var w := .052
+		var h := .22
+		for r in segs:
+			var v0 := float(r) / segs
+			var v1 := float(r + 1) / segs
+			var y0 := v0 * h
+			var y1 := v1 * h
+			var w0 := w * (0.55 + 0.55 * v0)
+			var w1 := w * (0.55 + 0.55 * v1)
+			st.set_uv(Vector2(0, v0)); st.add_vertex(Vector3(-w0, y0, 0))
+			st.set_uv(Vector2(1, v0)); st.add_vertex(Vector3(w0, y0, 0))
+			st.set_uv(Vector2(1, v1)); st.add_vertex(Vector3(w1, y1, 0))
+			st.set_uv(Vector2(0, v0)); st.add_vertex(Vector3(-w0, y0, 0))
+			st.set_uv(Vector2(1, v1)); st.add_vertex(Vector3(w1, y1, 0))
+			st.set_uv(Vector2(0, v1)); st.add_vertex(Vector3(-w1, y1, 0))
+		var mesh_inst := MeshInstance3D.new()
+		mesh_inst.mesh = st.commit()
+		mesh_inst.material_override = _steam_mat
+		mesh_inst.rotation.y = angle
+		mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mug_steam.add_child(mesh_inst)
+
+
+func _build_ticker_tape() -> void:
+	# Undulating cream ticker tape curling out of the CRT printer slot onto the felt.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 24
+	var half_w := .078
+	for i in steps:
+		var u0 := float(i) / steps
+		var u1 := float(i + 1) / steps
+		var p0 := _tape_point(u0)
+		var p1 := _tape_point(u1)
+		var n0 := Vector3(0, 1, 0.35 * (1.0 - u0)).normalized()
+		var n1 := Vector3(0, 1, 0.35 * (1.0 - u1)).normalized()
+		var col0 := Color("e2cfa6") if i % 2 == 0 else Color("d6bf92")
+		var col1 := Color("d6bf92") if i % 2 == 0 else Color("e2cfa6")
+		st.set_normal(n0); st.set_color(col0); st.set_uv(Vector2(0, u0)); st.add_vertex(p0 + Vector3(-half_w, 0, 0))
+		st.set_normal(n0); st.set_color(col0); st.set_uv(Vector2(1, u0)); st.add_vertex(p0 + Vector3(half_w, 0, 0))
+		st.set_normal(n1); st.set_color(col1); st.set_uv(Vector2(1, u1)); st.add_vertex(p1 + Vector3(half_w, 0, 0))
+		st.set_normal(n0); st.set_color(col0); st.set_uv(Vector2(0, u0)); st.add_vertex(p0 + Vector3(-half_w, 0, 0))
+		st.set_normal(n1); st.set_color(col1); st.set_uv(Vector2(1, u1)); st.add_vertex(p1 + Vector3(half_w, 0, 0))
+		st.set_normal(n1); st.set_color(col1); st.set_uv(Vector2(0, u1)); st.add_vertex(p1 + Vector3(-half_w, 0, 0))
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.88
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.name = "PaperTape"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ticker_tape.add_child(mi)
+
+
+static func _tape_point(u: float) -> Vector3:
+	var z := u * .36
+	var y := lerpf(.138, .006, smoothstep(0.0, 0.55, u)) + .012 * sin(u * PI * 2.5) * smoothstep(0.35, 1.0, u)
+	var x := .026 * sin(u * PI * 1.4)
+	return Vector3(x, y, z)
+
+
+func _build_tokens() -> void:
+	# 1. Insurance brass shield paperweight.
+	var ins := Batch.new()
+	ins.turn([[.075, 0], [.082, .008], [.076, .036], [.058, .048], [.030, .052]], 8, GOLD, BRASS)
+	ins.turn([[.052, .048], [.046, .056], [.018, .062]], 16, Color("143828"), PLATE)
+	ins.commit(token_insurance, "Brass shield weight", _surface)
+	token_insurance.visible = false
+	# 2. Telegraph slip (yellow Western Union style strip).
+	var wire := Batch.new()
+	wire.box(Vector3(0, .004, 0), Vector3(.30, .005, .17), .004, Color("e6c86e"), PLATE, Basis(Vector3.UP, .22), 8)
+	wire.box(Vector3(0, .008, -.055), Vector3(.27, .003, .024), .002, Color("6d2415"), 0, Basis(Vector3.UP, .22), 8)
+	wire.commit(token_wire, "Telegraph slip", _surface)
+	token_wire.visible = false
+	# 3. Clearing house green receipt voucher.
+	var clr := Batch.new()
+	clr.box(Vector3(0, .004, 0), Vector3(.28, .005, .16), .004, Color("a9cfa9"), PLATE, Basis(Vector3.UP, -.18), 8)
+	clr.box(Vector3(0, .008, -.048), Vector3(.24, .003, .022), .002, Color("18422b"), 0, Basis(Vector3.UP, -.18), 8)
+	clr.commit(token_clearing, "Clearing voucher", _surface)
+	token_clearing.visible = false
+	# 4. Audit night crimson leather dossier with brass corners & wax seal.
+	var aud := Batch.new()
+	var arot := Basis(Vector3.UP, .24)
+	aud.box(Vector3(0, .014, 0), Vector3(.34, .024, .44), .010, Color("5a1614"), BAKELITE, arot, 12)
+	aud.box(Vector3(0, .027, 0), Vector3(.295, .004, .395), .005, GOLD, BRASS, arot, 12)
+	aud.box(Vector3(0, .029, 0), Vector3(.280, .004, .380), .004, Color("6c1d18"), BAKELITE, arot, 12)
+	aud.turn([[.042, .029], [.044, .038], [.035, .042]], 20, Color("b82216"), PLATE, arot * Vector3(.055, 0, .105), Basis.IDENTITY)
+	aud.commit(token_audit, "Audit folder", _surface)
+	token_audit.visible = false

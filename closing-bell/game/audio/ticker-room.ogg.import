@@ -15,5 +15,5 @@ dest_files=["res://.godot/imported/ticker-room.ogg-c4f7114e96bc6d2d57df43bc9e289
 loop=true
 loop_offset=0
 bpm=96.0
-beat_count=128
+beat_count=256
 bar_beats=4

@@ -9,9 +9,11 @@ const ASSETS := [
 	"res://dealer.png", "res://daybreak.png", "res://wordmark.png",
 	"res://cabinet.png", "res://relics.png",
 	"res://audio/opening-bell.ogg", "res://audio/ticker-room.ogg", "res://audio/fast-tape.ogg",
+	"res://audio/margin-call.ogg",
 	"res://fonts/moonquay_text.ttf", "res://fonts/press_latin.ttf",
-	"res://fonts/terminal.ttf", "res://fonts/press_serif.ttf", "res://fonts/press_serifkr.ttf",
-	"res://fonts/ark_pixel_12px_zh_cn.ttf"
+	"res://fonts/terminal.ttf", "res://fonts/press_serif.ttf", "res://fonts/press_serif_bold.ttf",
+	"res://fonts/press_serifkr.ttf", "res://fonts/press_serifkr_bold.ttf",
+	"res://fonts/crt_pixel_16.ttf", "res://fonts/ark_pixel_12px_zh_cn.ttf"
 ]
 enum Stage { LOGO, PRESENT, REQUEST, LOADING, ASSEMBLE, PREWARM, SETTLE, HOLD, REVEAL, DONE }
 
@@ -50,6 +52,9 @@ var _scene: PackedScene
 var _hold_until := 0
 var _pending: Array[String] = []
 var _assets: Array[Resource] = []
+var _requested_count := 0
+var _settled_once := false
+var _shown_progress := 0.0
 var profile_path := "user://night.json"
 
 
@@ -165,9 +170,33 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _load_progress() -> float:
+	var total := float(maxi(1, _requested_count) + 3)
+	match _stage:
+		Stage.LOGO, Stage.PRESENT, Stage.REQUEST:
+			return 0.0
+		Stage.LOADING:
+			var done := maxi(0, _requested_count - _pending.size())
+			return float(done) / total
+		Stage.ASSEMBLE:
+			return float(_requested_count + 1) / total
+		Stage.PREWARM:
+			return float(_requested_count + (2.5 if _settled_once else 1.5)) / total
+		Stage.SETTLE:
+			return float(_requested_count + 2) / total
+		Stage.HOLD, Stage.REVEAL, Stage.DONE:
+			return 1.0
+	return 0.0
+
+
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
 	_elapsed += dt
+	var target_progress := _load_progress()
+	if _reduced or _skip:
+		_shown_progress = target_progress
+	else:
+		_shown_progress = move_toward(_shown_progress, target_progress, dt * 3.6)
 	match _stage:
 		Stage.LOGO:
 			queue_redraw()
@@ -175,6 +204,8 @@ func _process(delta: float) -> void:
 				# A skip goes straight to the complete mark, never to black.
 				_stage = Stage.PRESENT
 				_after_frame(Stage.REQUEST)
+		Stage.PRESENT:
+			queue_redraw()
 		Stage.REQUEST:
 			# Count time spent preparing graphics towards the hold. On a cold
 			# driver, don't add another full hold after shader compilation.
@@ -182,23 +213,33 @@ func _process(delta: float) -> void:
 			for path: String in ASSETS:
 				if ResourceLoader.load_threaded_request(path) == OK:
 					_pending.append(path)
+			_requested_count = maxi(1, _pending.size())
 			_stage = Stage.LOADING
+			queue_redraw()
 		Stage.LOADING:
+			queue_redraw()
 			if _collect_assets():
 				_scene = load(DESK_PATH) as PackedScene
 				_stage = Stage.ASSEMBLE
 		Stage.ASSEMBLE:
+			queue_redraw()
 			_attach_desk()
+		Stage.PREWARM:
+			queue_redraw()
 		Stage.SETTLE:
 			# The monitor itself is a viewport texture. Wait until the room
 			# has sampled its populated surface before exposing either layer.
+			_settled_once = true
 			_stage = Stage.PREWARM
 			queue_redraw()
 			_after_frame(Stage.HOLD)
 		Stage.HOLD:
+			queue_redraw()
 			if _skip or Time.get_ticks_msec() >= _hold_until or _elapsed >= (1.35 if _reduced else HOLD_END):
+				_shown_progress = 1.0
 				_stage = Stage.REVEAL
 		Stage.REVEAL:
+			_shown_progress = 1.0
 			_fade_time += dt
 			var overlap := 0.05 if _skip else FADE * 0.5
 			modulate.a = 1.0 - smoothstep(overlap, overlap + REVEAL, _fade_time)
@@ -246,3 +287,11 @@ func _draw() -> void:
 				if bits & (1 << (width - 1 - col)):
 					draw_rect(Rect2(center + Vector2(x + col, 13 + row) * pixel, Vector2.ONE * pixel), color)
 		x += width + 2
+	if _stage != Stage.LOGO:
+		# One crisp pixel dash for each ninth of the real startup progress,
+		# matching Borrowed Moonlight's studio boot screen.
+		var fill := clampf(_shown_progress, 0.0, 1.0)
+		for i in 9:
+			var alpha := 0.72 if fill >= float(i + 1) / 9.0 - 0.001 else 0.16
+			draw_rect(Rect2(center + Vector2((i - 4) * 5 - 1, 29) * pixel, Vector2(2, 1) * pixel),
+					Color(1, 1, 1, light * alpha))

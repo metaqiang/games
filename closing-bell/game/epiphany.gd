@@ -10,6 +10,7 @@ const FOIL := Color("edc581")
 const LIGHT := Color("fff4da")
 const PAPER := Color("f1e3c6")
 const DIM := Pix.SOFT
+const CODEX_BOUNDS := Rect2(228,78,984,654)
 
 const ORDER: Array[String] = [
 	"stillness",
@@ -25,7 +26,7 @@ const HINTS := {
 	"origin": "让收盘的行情正好归零。",
 	"inversion": "开局上涨，试着押跌获利。",
 	"certainty": "标准或挑战难度，完成密约。",
-	"rewind": "撤回险牌，转亏为盈。",
+	"rewind": "在停手险境中靠出牌转亏为盈。",
 	"eclipse": "首页的月亮与铜钟有关。",
 }
 
@@ -56,9 +57,9 @@ const CATALOG := {
 	},
 	"rewind": {
 		"num": "Ⅴ",
-		"name": "折返",
-		"en": "REWIND",
-		"note": "收回一张险牌，转危为安。",
+		"name": "逆转",
+		"en": "COMEBACK",
+		"note": "险些触线出局，你硬生生掰了回来。",
 	},
 	"eclipse": {
 		"num": "Ⅵ",
@@ -121,7 +122,7 @@ static func evaluate_settle(
 	if difficulty >= Market.STANDARD and not used_check_tonight and not liquidated:
 		if (signed_contract and contract_met) or (day % 4 == 0 and phase != "lost"):
 			_unlock(existing, found, "certainty")
-	if night_rewound and night_saw_risk and not liquidated and pnl > 0:
+	if night_saw_risk and (night_rewound or used_count > 0) and not liquidated and pnl > 0:
 		_unlock(existing, found, "rewind")
 	return found
 
@@ -219,7 +220,7 @@ static func paint_bloom(d: Node2D) -> void:
 ## Quiet, museum-like Constellation Codex ("观星录").
 ## Only discovered truths are named; undiscovered stars remain veiled in night.
 static func paint_codex(d: Node2D) -> void:
-	var r := Rect2(228, 78, 984, 654)
+	var r := CODEX_BOUNDS
 	Pix.enamel(d, r)
 	d._text("观星录", r.position.x + 50.0, r.position.y + 78.0, 43, LIGHT, d.face, 460)
 	d._right("%d / %d" % [d.stars.size(), ORDER.size()], r.end.x - 246, r.position.y + 76.0, 118.0, 26, FOIL, d.mono)

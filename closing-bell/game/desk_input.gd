@@ -59,7 +59,7 @@ func _trade(d: Node2D, b: int, step: int) -> void:
 			_trigger(d,cards[posmod(cursor,cards.size())])
 			d.key_aim=true
 			var hint:Vector2i=d.game.opening_hint
-			d.aim=hint.y if d.game.day==1 and d.game.used.is_empty() and d.selected==hint.x else 0
+			d.aim=hint.y if d.game.day==1 and not d.game.has_played() and d.selected==hint.x else 0
 
 func input(d: Node2D, event: InputEvent) -> bool:
 	# Require the stick to return through the dead zone between taps. A held

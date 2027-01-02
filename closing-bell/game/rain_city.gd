@@ -47,13 +47,24 @@ func daybreak(amount:float) -> void:
 	_city.set_shader_parameter("morning", amount)
 	_glass.set_shader_parameter("morning", amount)
 
-func animate(t: float, calm: bool) -> void:
-	if _glass == null or (_static and calm):
-		return
+func set_forward(enabled: bool) -> void:
+	if _glass: _glass.set_shader_parameter("forward_plus", enabled)
+
+func set_weather(storm_amt: float, dawn_hint: float) -> void:
+	if _glass: _glass.set_shader_parameter("storm", storm_amt)
+	if _city:
+		_city.set_shader_parameter("storm", storm_amt)
+		_city.set_shader_parameter("pre_dawn", dawn_hint)
+
+func animate(t: float, calm: bool, thunder: float, voltage: float) -> void:
+	if _glass == null: return
+	_glass.set_shader_parameter("voltage", voltage)
+	if _static and calm: return
 	_static = calm
 	var seconds := 1.7 if calm else t
 	_glass.set_shader_parameter("seconds", seconds)
 	_city.set_shader_parameter("seconds", seconds)
+	_city.set_shader_parameter("lightning", thunder)
 
 
 func _mesh(label: String, source: SurfaceTool, shader: Shader) -> ShaderMaterial:
@@ -99,7 +110,8 @@ func _block(pos: Vector3, size: Vector3, color: Color, kind := MASONRY, basis :=
 	var y: Vector3 = basis.y * size.y
 	var ring := [pos-x+z, pos+x+z, pos+x-z, pos-x-z]
 	var solid := Vector2(FRAME if kind == FRAME else MASONRY, 0.)
-	var roof := color * 1.42
+	# Horizontal stone ledges use the plain masonry shader branch.
+	var roof := color * 1.42 * (.65 if kind == CROWN else 1.)
 	_quad(_solid, ring[0], ring[1], ring[2], ring[3], roof, solid)
 	if kind == FRAME:
 		_quad(_solid, ring[0]-y, ring[1]-y, ring[2]-y, ring[3]-y, color*.52, solid)
@@ -195,8 +207,14 @@ func _water_tower() -> void:
 func _window() -> void:
 	_block(Vector3(-1.625,-.42,Z_GLASS),Vector3(8.75,5.,.17),IRON,FRAME)
 	_block(Vector3(-1.625,-.36,Z_GLASS+.04),Vector3(8.75,.11,.25),SLATE,FRAME)
-	_block(Vector3(-1.625,-.36,Z_GLASS+.162),Vector3(8.75,.015,.015),RIM,FRAME)
+	# Wet specular window sill bead and cast-iron sill trim beneath the panes.
+	_block(Vector3(-1.625,-.355,Z_GLASS+.162),Vector3(8.75,.018,.018),RIM,FRAME)
+	_block(Vector3(-1.625,-.54,Z_GLASS+.11),Vector3(8.75,.07,.12),Color("101920"),FRAME)
 	_block(Vector3(-1.625,4.8,Z_GLASS),Vector3(8.75,.19,.21),IRON,FRAME)
 	for x: float in [-6., -2.94, .13, 2.75]:
 		_block(Vector3(x,4.8,Z_GLASS+.02),Vector3(.108,5.16,.21),Color("060a0d"),FRAME)
 		_block(Vector3(x-.054,4.8,Z_GLASS+.111),Vector3(.011,5.16,.026),Color("202b34"),FRAME)
+	# Horizontal muntin transoms for classic 1930s Manhattan tower mullions.
+	for y: float in [2.35, 3.68]:
+		_block(Vector3(-1.625,y,Z_GLASS+.03),Vector3(8.75,.058,.14),Color("080d12"),FRAME)
+		_block(Vector3(-1.625,y-.03,Z_GLASS+.095),Vector3(8.75,.009,.014),Color("25333f"),FRAME)

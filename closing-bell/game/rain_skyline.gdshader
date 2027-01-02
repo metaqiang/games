@@ -4,7 +4,10 @@ render_mode unshaded, cull_disabled, fog_disabled;
 // One static surface for the interior framing, buildings and backdrop. UV2.x
 // selects a facade type, UV2.y carries its seed. UV counts bays and floors.
 uniform float morning = 0.;
+uniform float pre_dawn = 0.;
+uniform float storm = 0.;
 uniform float seconds = 0.;
+uniform float lightning = 0.;
 uniform vec3 luna;
 varying vec3 world_pos;
 
@@ -39,7 +42,10 @@ vec3 atmosphere(vec3 ray, vec3 to_moon) {
 	float filament = smoothstep(.36,.87,cloud);
 	float horizon = exp(-pow(abs(ray.y+.12)*5.1,2.));
 	vec3 tint = mix(vec3(.009,.014,.023),vec3(.062,.086,.113),horizon);
-	tint += vec3(.021,.028,.039)*filament;
+	tint += vec3(.021,.028,.039)*filament*(1.+.35*storm);
+	tint += vec3(.058,.082,.118)*lightning*(.36+.64*filament);
+	vec3 indigo = mix(vec3(.16,.12,.26),vec3(.42,.24,.34),horizon);
+	tint = mix(tint, indigo + filament*vec3(.07,.04,.09), pre_dawn*(.45+.55*horizon));
 	float mist = exp(-.19*r);
 	tint += vec3(.069,.087,.111)*mist*(.72+filament*.86);
 	tint += vec3(.087,.083,.072)*exp(-max(r-.78,0.)*1.52);
@@ -87,21 +93,23 @@ void fragment() {
 				vec3 warm = vec3(.51,.374,.251);
 				vec3 lamp_tint = mix(teal,warm,smoothstep(.44,.86,rows + lamp*.27));
 				float bloom=exp(-6.8*aperture);
-				ink += lamp_tint * (panes + .24*bloom)*(.74 + .71 * hash21(bay+273.));
+				float hdr_boost = OUTPUT_IS_SRGB ? 1.0 : 1.32;
+				ink += lamp_tint * hdr_boost * (panes + .24*bloom)*(.74 + .71 * hash21(bay+273.));
 			}
 		} else if (kind < 2.5) {
 			// Vertical ribs catching the uplights on the spire's stone crown.
 			float form = mix(.53,1.,smoothstep(.05,.73,UV.y));
 			float rib = .8 + .2 * step(.33,fract(UV.x));
-			ink *= form * rib;
-			ink += vec3(.03,.035,.041)*UV.y;
+			ink = .65*(ink*form*rib + vec3(.03,.035,.041)*UV.y);
 		}
 		float depth = -world_pos.z;
 		float fog = smoothstep(.0,69.,depth)*.54;
 		float ground = clamp((-world_pos.y - .8)/(.38 * depth + .75),0.,1.);
 		fog += ground*ground * (1.0-fog)*.84;
 		vec3 air = mix(vec3(.072,.099,.133), vec3(.15,.204,.242), ground);
-		if (kind>1.5 && kind<2.5) fog *= .32;
+		air += vec3(.14,.08,.16)*pre_dawn;
+		air += vec3(.055,.076,.107)*lightning;
+		if (kind>1.5 && kind<2.5) fog *= .53;
 		ink = mix(ink,air,fog);
 	}
 	if (kind<=3.5) {

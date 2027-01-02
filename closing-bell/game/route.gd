@@ -69,8 +69,9 @@ static func try_clear(g: RefCounted) -> bool:
 		if g.needs_route():
 			# Bank the guaranteed $8 and prefer a stronger deal when reachable.
 			var choice := 0
-			if g.day % 4 == 2 and g.districts[g.act - 1][1] == "wire":
-				choice = 1
+			if g.day % 4 == 2:
+				var wire: int = g.districts[g.act - 1].find("wire")
+				choice = maxi(0, g.route_lanes().find(wire))
 			if not g.choose_route(choice): return false
 			if g.phase == "trade": continue
 		var slot := 0

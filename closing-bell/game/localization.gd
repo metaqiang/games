@@ -73,7 +73,7 @@ func set_language(code: String) -> void:
 # Keep the original catalog keys and saved descriptions readable by older
 # builds. This also covers position names embedded in longer tutorial text.
 static func _positions(source: String) -> String:
-	return source.replace("押涨","做多").replace("押漲","做多").replace("押跌","沽空")
+	return source.replace("押涨","做多").replace("押漲","做多").replace("押跌","做空")
 
 
 func text(source: String) -> String:

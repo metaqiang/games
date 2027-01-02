@@ -62,18 +62,17 @@ func _grid(d: Node2D, scale: Dictionary, stop: int, danger: bool) -> void:
 		d._right(d._pm(stop), 106, risk + 6, 44, 16, STOP, d.mono)
 		d._mid("停", 936, risk + 6, 36, 17, STOP, d.bold)
 
-func _candle(d: Node2D, i: int, q: Dictionary, proposed: int) -> void:
+func _candle(d: Node2D, i: int, q: Dictionary, targeted: bool) -> void:
 	var values: Array[int] = d.game.deltas
 	var r := lane(i, values.size())
 	var x := r.get_center().x
 	var id := "bar%d" % i
 	var armed: bool = d.selected >= 0
-	if armed or d.game.used.size() < d.game.play_limit():
+	if armed or d.game.plays() < d.game.play_limit():
 		d.zones[id] = r
 	var focus: bool = (armed and d.aim == i) or d.cue_target == id
 	var now: bool = d.reel >= 0 and d.tick == i
 	var faded: bool = i > q.exit or (d.reel >= 0 and d.tick < i)
-	var edited := proposed != values[i]
 	var tone: Color = d._amount_color(values[i])
 	var base := tone.lerp(Color("122444"), 0.70) if faded else tone
 
@@ -117,8 +116,8 @@ func _candle(d: Node2D, i: int, q: Dictionary, proposed: int) -> void:
 	if focus or now:
 		d.draw_rect(body.grow(6), Color(base, 0.085))
 	Pix.candle(d, body, base, values[i] < 0, faded)
-	if now or edited:
-		d.draw_rect(body.grow(3), BRASS if edited else PALE, false, 2, true)
+	if now or targeted:
+		d.draw_rect(body.grow(3), BRASS if targeted else PALE, false, 2, true)
 
 	# Crisp pixel stop-out target diamond!
 	if q.liquidated and q.exit == i:
@@ -127,15 +126,15 @@ func _candle(d: Node2D, i: int, q: Dictionary, proposed: int) -> void:
 		Pix.diamond(d, x, b, 3.0, PALE)
 
 	var label: String = d._pm(values[i])
-	if edited:
-		label += " → " + d._pm(proposed)
-	var ink := PALE if edited or now else (Color("849d98") if faded else tone)
+	var ink := PALE if targeted or now else (Color("849d98") if faded else tone)
 	var label_width := minf(r.size.x - 8, 148)
-	d._mid(label, x - label_width * 0.5, 383, label_width, 20 if edited else 24, ink, d.mono)
+	d._mid(label, x - label_width * 0.5, 383, label_width, 24, ink, d.mono)
 
-func present(d: Node2D, projected: Array[int], q: Dictionary, ghost: bool) -> void:
-	# Aiming annotates the committed tape. Only a play or undo changes its geometry.
+func present(d: Node2D, _projected: Array[int], q: Dictionary, ghost: bool) -> void:
+	# Aiming annotates only the targeted lanes without spoiling post-play numbers.
 	var values: Array[int] = d.game.deltas
+	var targets: Array[int] = []
+	if ghost: targets = d.game.affected_candles(d.selected, d.aim)
 	var stop: int = -q.stop * d.side
 	var danger: bool = not d._simple_ticket() or q.liquidated
 	var guide := _scale(values, stop, danger, d.coaching())
@@ -150,6 +149,6 @@ func present(d: Node2D, projected: Array[int], q: Dictionary, ghost: bool) -> vo
 			smooth_y[i] = lerpf(smooth_y[i], guide.ys[i], 1.0 - exp(-dt * 22.0))
 	_grid(d, guide, stop, danger)
 	for i in values.size():
-		_candle(d, i, q, projected[i] if ghost else values[i])
+		_candle(d, i, q, i in targets)
 	if q.bell_goal > 0 and d.reel < 0:
 		d._bell_meter(q, guide.last)

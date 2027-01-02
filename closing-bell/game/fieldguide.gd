@@ -3,6 +3,7 @@ extends RefCounted
 ## A small, repeatable practice table. All trades (including the first prize
 ## and the resulting contract) run through Market on a separate fixed seed.
 const Market = preload("res://market.gd")
+const BOUNDS := Rect2(162,85,1116,640)
 const SUBJECTS := ["出牌", "方向", "双倍", "密约", "奖励", "查账"]
 const HEADINGS := ["翻面", "押涨或押跌", "双倍", "密约", "三选一", "查账"]
 const ICONS := ["flip", "bull", "double", "match", "watch", "bell"]
@@ -12,13 +13,13 @@ const KEY_ROWS := [
 	[[["1–5"],"选牌"], [["←","→"],"选 K 线或方向"], [["↑","↓"],"1× / 2×"],
 	 [["回车","空格"],"出牌、敲钟、跳过"], [["Z"],"撤回"], [["C"],"签约或撤约"], [["1–3"],"奖励"]],
 	[[["Esc","右键"],"取消、返回、菜单"], [["Tab"],"牌库"], [["H"],"练习"],
-	 [["G"],"局内引导"], [["M"],"静音"], [["F"],"全屏"], [["R"],"路线"]]
+	 [["G"],"局内引导"], [["M"],"静音"], [["F"],"全屏"], [["R"],"行程"]]
 ]
 
 const PAD_ROWS := [
 	[[["←","→"],"选牌"], [["A"],"选牌 / 出牌"], [["X"],"撤回"], [["Y"],"敲钟收盘"],
 	 [["LB"],"押涨或押跌"], [["RB"],"1× / 2×"], [["↑"],"签约或撤约"]],
-	[[["B"],"返回"], [["Start"],"设置"], [["View"],"牌库"], [["↓"],"路线"],
+	[[["B"],"返回"], [["Start"],"设置"], [["View"],"牌库"], [["↓"],"行程"],
 	 [["←","→"],"奖励"], [["X"],"奖励 · 重抽"], [["Y"],"奖励 · 追赏"]]
 ]
 
@@ -136,11 +137,11 @@ func _tab(d: Node2D,id: String,label: String,x: float,y: float,w: float,active:=
 	d.zones[id] = Rect2(x,y,w,55)
 	var hot: bool = d.hover==id
 	if active or hot:
-		d._line(x+12,y+53,x+w-12,y+53,d.GOLD if active else FAINT,2.5)
-	d._mid(label,x+6,y+36,w-12,23,d.GOLD if active else (d.IVORY if hot else FAINT),d.bold)
+		Pix.rounded(d,d.zones[id].grow(-4),d.GOLD if active else Color(d.GOLD,.14),6)
+	d._mid(label,x+6,y+36,w-12,23,d.INK if active else (d.IVORY if hot else FAINT),d.bold)
 
 func paint(d: Node2D) -> void:
-	Pix.enamel(d, Rect2(162,85,1116,640))
+	Pix.enamel(d, BOUNDS)
 	d._text("按键" if keys else "练习",218,175,43,d.IVORY,d.face,346)
 	if keys and not d.controls.pad and (d.game.bells or not d._running()):
 		d._text("奖励",468,170,21,FAINT,d.ui,95)
@@ -302,7 +303,7 @@ func _controls(d: Node2D) -> void:
 			var x := 220+i*530
 			var y: int = 242+55*j
 			var entry: Array = rows[i][j]
-			if entry[1]=="路线" and not _routes: continue
+			if entry[1]=="行程" and not _routes: continue
 			var caps: Array = entry[0]
 			var label:String=entry[1]
 			if _piles and label=="1× / 2×":

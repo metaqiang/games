@@ -1,5 +1,7 @@
 {
   "路线": ["路線","Route","経路","경로","Itinéraire","Route","Ruta","Percorso","Rota","Trasa","Маршрут"],
+  "行程": ["行程","Itinerary","行程","일정","Itinéraire","Ablauf","Agenda","Itinerario","Roteiro","Plan","План"],
+  "盘后行程": ["盤後行程","After-hours","引け後の行程","마감 후 일정","Après-clôture","Nachbörse","Tras el cierre","Dopo chiusura","Pós-pregão","Po zamknięciu","После закрытия"],
   "金库": ["金庫","Vault","金庫","금고","Coffre","Tresor","Cámara","Caveau","Cofre","Skarbiec","Хранилище"],
   "交易所": ["交易所","Exchange","取引所","거래소","Bourse","Börse","Bolsa","Borsa","Bolsa","Giełda","Биржа"],
   "电报局": ["電報局","Telegraph","電信局","전신국","Télégraphe","Telegrafenamt","Telégrafo","Telegrafo","Telégrafo","Telegraf","Телеграф"],
@@ -15,6 +17,10 @@
   "资金不足，仅选牌": ["資金不足，僅選牌","Low funds · cards only","資金不足、札のみ","잔액 부족 · 카드만","Fonds bas · cartes","Zu wenig Geld · Karten","Sin fondos · solo cartas","Fondi bassi · solo carte","Sem saldo · só cartas","Brak środków · karty","Мало денег · карты"],
   "选择下夜路线": ["選擇下夜路線","Next night's route","次の夜の経路","다음 밤 경로","Prochaine étape","Nächste Route","Ruta de mañana","Prossima tappa","Próxima rota","Trasa na jutro","Путь на завтра"],
   "前往": ["前往","Go","進む","이동","Partir","Aufbrechen","Ir","Vai","Ir","Ruszaj","Перейти"],
+  "当前位置": ["當前位置","Current stop","現在地","현재 위치","Position actuelle","Aktueller Halt","Ubicación actual","Posizione attuale","Posição atual","Obecny punkt","Текущая точка"],
+  "已走过": ["已走過","Visited","通過済み","방문 완료","Déjà visité","Besucht","Visitado","Visitato","Visitado","Odwiedzone","Пройдено"],
+  "可选前往": ["可選前往","Available next","選択可能","선택 가능","Disponible","Wählbar","Disponible","Disponibile","Disponível","Dostępne","Доступно"],
+  "本轮不可达": ["本輪不可達","Unreachable","到達不可","선택 불가","Inaccessible","Nicht erreichbar","Inaccesible","Non raggiungibile","Inacessível","Niedostępne","Недоступно"],
   "换入新牌": ["換入新牌","New card swapped in","新しい札に交換","새 카드로 교환","Nouvelle carte","Neue Karte erhalten","Carta sustituida","Nuova carta","Carta trocada","Nowa karta","Карта заменена"],
   "选新牌替换": ["選新牌替換","Pick a card to replace","この札と交換","교체할 카드","Choisir pour remplacer","Ersetze die Karte","Elige para sustituir","Scegli e sostituisci","Trocar por outra carta","Wymień kartę","Выберите замену"],
   "一张旧牌换一张新牌": ["一張舊牌換一張新牌","Trade one card for a new one","手札1枚を新しい札と交換","기존 카드 1장과 새 카드 교환","Remplacer une carte du jeu","Eine alte Karte ersetzen","Cambia una carta por otra","Sostituisci una carta","Troque uma carta por outra","Wymień jedną kartę na nową","Обменять одну карту на новую"],

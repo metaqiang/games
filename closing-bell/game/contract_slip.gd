@@ -13,7 +13,7 @@ func invalidate(visible_offer:bool,fulfilled:bool)->void:
 	met=fulfilled
 	var g=desk.game
 	var state:=str([desk.locale,g.day,g.contract,g.signed_contract,g.bounty_active,
-			g.used.is_empty(),offered,met,desk.hover=="contract"])
+			not g.has_played(),offered,met,desk.hover=="contract"])
 	if last==state: return
 	last=state
 	get_viewport().render_target_update_mode=SubViewport.UPDATE_ONCE
@@ -50,19 +50,52 @@ func _draw()->void:
 		var amounts:String=desk.tr_text("出 1 张")+"    +$%d / −$%d"%[prize,c.penalty]
 		_line(amounts,Rect2(25,166,370,0),30,desk.bold,OXBLOOD)
 		draw_line(Vector2(26,192),Vector2(394,192),RULE,1.6)
-		var action:="撤约" if g.signed_contract else "签约"
-		var ink:=OXBLOOD if desk.hover=="contract" else INK
-		if not g.used.is_empty():
-			action="已履约" if met else "未履约"
-			ink=Color("204332") if met else OXBLOOD
-		var x:=160. if g.signed_contract else 210.
-		draw_line(Vector2(x-106,252),Vector2(x+106,252),ink,2.)
-		_line(action,Rect2(x-105,223,210,0),34,desk.face,ink)
+		var hovered: bool = desk.hover == "contract" and not g.has_played()
+		var seal_center := Vector2(345., 229.)
+		# Dotted notary baseline for the signature block.
+		for step in range(28, 290, 9):
+			draw_line(Vector2(step, 250), Vector2(minf(step + 4., 290.), 250), Color(RULE, .55), 1.3)
 		if not g.signed_contract:
-			for side in [-1,1]:
-				var center:=Vector2(x+side*125,225)
-				draw_colored_polygon(PackedVector2Array([center+Vector2(side*8,8),
-					center+Vector2(side*8,-8),center-Vector2(side*4,0)]),ink)
+			# Dashed wax-seal imprint target aligned with the 3D seal mesh.
+			var ring_col := OXBLOOD if hovered else Color(RULE, .78)
+			if hovered:
+				draw_circle(seal_center, 27., Color(OXBLOOD, .19), true, -1., true)
+				draw_circle(seal_center, 18., Color(OXBLOOD, .32), false, 1.2, true)
+			for seg in 16:
+				var a0 := TAU * seg / 16.
+				var a1 := a0 + TAU * .034
+				draw_arc(seal_center, 28., a0, a1, 5, ring_col, 1.8 if hovered else 1.4, true)
+			draw_circle(seal_center, 21., Color(ring_col, .52), false, 1., true)
+			# Small engraved cross-nib mark inside the target.
+			for s in [-1., 1.]:
+				draw_line(seal_center + Vector2(-7. * s, -7.), seal_center + Vector2(7. * s, 7.), Color(ring_col, .58 if hovered else .36), 1.4, true)
+			var ink := OXBLOOD if hovered else INK
+			_line("签约", Rect2(28, 224, 260, 0), 33, desk.face, ink)
+		else:
+			# Fountain-pen signature flourish across the ledger baseline.
+			var sig := PackedVector2Array([
+				Vector2(48, 246), Vector2(64, 222), Vector2(76, 242), Vector2(96, 219),
+				Vector2(114, 241), Vector2(138, 229), Vector2(158, 243), Vector2(194, 232),
+				Vector2(236, 239), Vector2(274, 234)
+			])
+			draw_polyline(sig, Color("26140c", .84), 2.3, true)
+			draw_line(Vector2(60, 247), Vector2(262, 241), Color("26140c", .42), 1.2, true)
+			if not g.has_played():
+				if hovered:
+					for seg in 16:
+						var a0 := TAU * seg / 16.
+						draw_arc(seal_center, 31., a0, a0 + TAU * .03, 4, OXBLOOD, 1.7, true)
+				_line("撤约", Rect2(28, 212, 256, 0), 22, desk.bold, OXBLOOD if hovered else Color(RULE, .85))
+			else:
+				var stamp_col := Color("1f4a36") if met else OXBLOOD
+				var stamp_text := "已履约" if met else "未履约"
+				draw_set_transform(Vector2(158., 228.), -0.055)
+				var box := Rect2(-78., -20., 156., 40.)
+				draw_rect(box, Color(stamp_col, .08))
+				draw_rect(box, stamp_col, false, 2.2, true)
+				draw_rect(box.grow(-4.), Color(stamp_col, .72), false, 1., true)
+				_line(stamp_text, Rect2(-72., 2., 144., 0), 26, desk.face, stamp_col)
+				draw_set_transform_matrix(Transform2D.IDENTITY)
 	else:
 		for row in 9:
 			draw_line(Vector2(24,74+row*22),Vector2(396,74+row*22),RULE,1.)

@@ -15,5 +15,5 @@ dest_files=["res://.godot/imported/fast-tape.ogg-b7391bd49331b5835ebd06f4561cc84
 loop=true
 loop_offset=0
 bpm=96.0
-beat_count=128
+beat_count=256
 bar_beats=4

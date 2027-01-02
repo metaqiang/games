@@ -23,7 +23,7 @@ static func parse(source: String) -> Dictionary:
 	var seed_value := str((("-" if negative else "") + digits).to_int())
 	var result := {"seed": seed_value}
 	if not match_code.get_string(1).is_empty():
-		if match_code.get_string(1) not in ["5","6",str(Market.VERSION)]:
+		if match_code.get_string(1) not in ["5","6","7","8",str(Market.VERSION)]:
 			return {}
 		result.version = match_code.get_string(1).to_int()
 		result.level = match_code.get_string(2).to_int()
@@ -58,7 +58,7 @@ static func paste(d: Node2D, source: String) -> void:
 
 
 static func share(d: Node2D) -> String:
-	if d.game.phase.is_empty() or d.game._version not in [5, 6, Market.VERSION]:
+	if d.game.phase.is_empty() or d.game._version < 5 or d.game._version > Market.VERSION:
 		return ""
 	return "CB%d-%d-%d-%d" % [d.game._version,d.game.difficulty,d.game.candles,d.game.run_seed]
 

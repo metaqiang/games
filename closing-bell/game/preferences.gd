@@ -1,8 +1,10 @@
 extends RefCounted
-## Settings, setup and language share the monitor's 840 × 480 raster. All input
+## Inventory, settings and setup share the monitor's 840 × 480 raster. All input
 ## geometry is in glass coordinates until the desk projects it.
-const PAGES := {"menu":"设置","language":"语言","setup":"开局设置","palette":"涨跌颜色","confirm":"另开一局？"}
+const Handbook := preload("res://handbook.gd")
+const PAGES := {"menu":"设置","language":"语言","setup":"新开局","palette":"涨跌颜色","confirm":"另开一局？","deck":"牌库"}
 const RASTER := Vector2(840,480)
+const CLOSE := Rect2(718,32,78,40)
 const BLACK := Color("030a06")
 const GREEN := Color("74e89c")
 const FAINT := Color("579675")
@@ -10,8 +12,8 @@ const RULE := Color("28573e")
 const AMBER := Color("efb752")
 const SWITCH_LABELS := ["全部声音","背景音乐","全屏显示","减少动态效果","局内引导","涨跌颜色"]
 const COMMANDS := {"controls":"操作说明","help":"玩法练习","archive":"收藏图鉴","deck":"牌库","seed_copy":"复制局码",
-	"daily":"每日同局","study":"静桌残局","quit":"退出游戏","title":"保存并返回首页","close":"返回"}
-const SHORTCUTS := {"mute":"M","full":"F","teaching":"G","help":"H","deck":"TAB","language":"L","close":"ESC"}
+	"daily":"每日同局","study":"静桌残局","quit":"退出游戏","title":"保存并返回首页"}
+const SHORTCUTS := {"mute":"M","full":"F","teaching":"G","help":"H","deck":"TAB","language":"L"}
 const SWITCHES := ["mute","music","full","calm","teaching","palette_toggle"]
 static var _studio_fish: ImageTexture
 
@@ -46,7 +48,6 @@ static func credit(d: Node2D) -> void:
 	d._text(label,at.x + 34,at.y + 18,16,Color("e1d9c6"),d.ui,width)
 
 static func _links_for(d: Node2D) -> Array[String]:
-	if d.overlay == "language": return []
 	var entries: Array[String] = ["controls","help","archive"]
 	if d.screen != "title":
 		entries.append("deck")
@@ -57,9 +58,8 @@ static func _links_for(d: Node2D) -> Array[String]:
 	return entries
 
 static func _footer_for(d: Node2D) -> Array[String]:
-	if d.overlay == "language": return ["close"]
-	var entries: Array[String] = ["quit","close"]
-	if d.screen != "title": entries.insert(1,"title")
+	var entries: Array[String] = ["quit"]
+	if d.screen != "title": entries.append("title")
 	return entries
 
 # Derive neighbours from the same rows used to draw the monitor. The positions
@@ -71,11 +71,14 @@ static func _next(d: Node2D, key: int) -> String:
 	var current: String = d.hover
 	var step := -1 if key in [KEY_LEFT,KEY_A,KEY_UP,KEY_W] else 1
 	var horizontal := key in [KEY_LEFT,KEY_A,KEY_RIGHT,KEY_D]
+	if current=="close":
+		if horizontal: return footer.back() if step<0 else footer.front()
+		return links.front() if step>0 else links.back()
 	if current in footer:
-		var index := footer.find(current)
-		if horizontal: return footer[posmod(index + step,footer.size())]
-		var column: Array = links if index == footer.size()-1 else SWITCHES
-		return column.front() if step == 1 else column.back()
+		var next := footer.find(current)+step
+		if horizontal: return footer[next] if next>=0 and next<footer.size() else "close"
+		if step>0: return "close"
+		return links.back() if current=="title" else SWITCHES.back()
 	if current not in links and current not in SWITCHES:
 		if key in [KEY_UP,KEY_W]: return "close"
 		if key in [KEY_RIGHT,KEY_D]: return links.front()
@@ -85,8 +88,8 @@ static func _next(d: Node2D, key: int) -> String:
 	var i := from.find(current)
 	if horizontal:
 		return to[roundi(float(i) * (to.size()-1) / (from.size()-1))]
-	if i + step < 0 or i + step >= from.size():
-		return footer.front() if current in SWITCHES else footer.back()
+	if i + step < 0: return "close"
+	if i + step >= from.size(): return footer.front() if current in SWITCHES else footer.back()
 	return from[i + step]
 
 static func menu_input(d: Node2D, event: InputEvent) -> bool:
@@ -160,7 +163,8 @@ static func _label(green: bool) -> String:
 # Shared by the texture, the projected pointer targets and the 2D test desk.
 # Query it independently of _draw so input is ready on the first menu frame.
 static func terminal_zones(d: Node2D) -> Dictionary:
-	var boxes := {}
+	var boxes := {"close":CLOSE}
+	if d.overlay=="deck": return boxes
 	if d.overlay == "setup":
 		for i in d.Market.DIFFICULTIES.size(): boxes["difficulty%d"%i]=Rect2(246+184*i,95,176,46)
 		for i in d.Market.MAX_CANDLES-d.Market.MIN_CANDLES+1:
@@ -168,19 +172,21 @@ static func terminal_zones(d: Node2D) -> Dictionary:
 		boxes["seed_field"]=Rect2(45,309,521,51)
 		boxes["seed_clear"]=Rect2(573,309,60,51)
 		boxes["seed_paste"]=Rect2(641,309,151,51)
-		boxes["close"]=Rect2(45,396,315,46)
-		boxes["begin_run"]=Rect2(413,396,379,46)
+		boxes["begin_run"]=Rect2(226,396,388,46)
 		return boxes
 	if d.overlay == "confirm":
-		return {"cancel_confirm": Rect2(45,396,353,46), "confirm": Rect2(438,396,354,46)}
+		boxes["cancel_confirm"]=Rect2(45,396,353,46)
+		boxes["confirm"]=Rect2(438,396,354,46)
+		return boxes
 	if d.overlay == "palette":
-		return {"red_up": Rect2(58,103,345,202), "green_up": Rect2(437,103,345,202), "close": Rect2(554,396,242,46)}
+		boxes["red_up"]=Rect2(58,126,345,202)
+		boxes["green_up"]=Rect2(437,126,345,202)
+		return boxes
 	if d.overlay == "language":
 		var cols: int = d.Languages.COLS
 		var step := 756.0/cols
 		for i in d.Languages.CODES.size():
-			boxes["lang_"+d.Languages.CODES[i]] = Rect2(44+(i%cols)*step,104+floori(float(i)/cols)*67,step-8,56)
-		boxes["close"] = Rect2(554,396,242,46)
+			boxes["lang_"+d.Languages.CODES[i]] = Rect2(44+(i%cols)*step,116+floori(float(i)/cols)*80,step-8,56)
 		return boxes
 	for i in SWITCHES.size():
 		boxes[SWITCHES[i]] = Rect2(44,91+i*47,412,43)
@@ -189,9 +195,9 @@ static func terminal_zones(d: Node2D) -> Dictionary:
 	for i in links.size():
 		boxes[links[i]] = Rect2(488,91+roundf(pitch*(i+.5))-24,308,43)
 	var footer := _footer_for(d)
-	var span := 756.0/footer.size()
+	var span := 376.
 	for i in footer.size():
-		boxes[footer[i]] = Rect2(44+span*i,396,span-8,46)
+		boxes[footer[i]] = Rect2(424+span*(i-footer.size()*.5),396,span-8,46)
 	return boxes
 
 static func _status(d: Node2D) -> String:
@@ -201,11 +207,15 @@ static func _status(d: Node2D) -> String:
 	return "FINBONE  /  V%s" % ProjectSettings.get_setting("application/config/version")
 
 static func terminal_signature(d: Node2D) -> String:
+	if d.overlay=="deck":
+		var g=d.game
+		return str([d.overlay,d.locale,d.hover,d.holding_key,g.has_piles(),
+			g.deck.hash(),g.hand.hash(),g.draw_pile.size(),g.discard_pile.hash(),g.relics.hash()])
 	# Do not repaint an idle terminal each frame. Include window mode because
 	# macOS completes a fullscreen switch asynchronously, after input returns.
 	return str([d.overlay,d.screen,d.locale,d.languages.cursor,d.controls.pad,d.hover,
 		d.holding_key,d.press_key,d.muted,d.music_on,fills_screen(d.get_window()),
-		d.calm,d.teaching,d.green_up,_status(d),d.alert_time>0,d.save_error,
+		d.calm,d.teaching,d.green_up,_status(d),d.alert_time>0,d.save_error,d.preparing!=null,
 		d.next_difficulty,d.next_candles,d.next_daily,d.seed_version,d.seed_text,d.seed_focus,
 		d.overlay=="setup" and d.seed_focus and fmod(d._now(),1.)<.65])
 
@@ -226,8 +236,7 @@ static func _focus(d: Node2D, canvas: Node2D, r: Rect2, id: String, focused: boo
 
 static func _shortcut(d: Node2D, canvas: Node2D, id: String, right: float, y: float, ink: Color) -> float:
 	var key: String = SHORTCUTS.get(id,"")
-	if d.controls.pad: key = "B" if id=="close" else ""
-	if key=="": return 0
+	if d.controls.pad or key=="": return 0
 	var width := 60.0 if key.length()>1 else 36.0
 	_write(canvas,d.terminal,"["+key+"]",right-width,y,width,ink,26,HORIZONTAL_ALIGNMENT_RIGHT)
 	return width+10
@@ -324,8 +333,8 @@ static func _setup(d:Node2D,c:Node2D,boxes:Dictionary) -> void:
 	_write(c,d.terminal,prompt,61,335,487,ink,32)
 	_choice(d,c,boxes,"seed_clear","×")
 	_choice(d,c,boxes,"seed_paste","粘贴")
-	_choice(d,c,boxes,"close",d.tr_text("返回")+("   [B]" if d.controls.pad else "   [ESC]"))
-	_choice(d,c,boxes,"begin_run",d.tr_text("开始游戏")+("   [A]" if d.controls.pad else "   [ENTER]"),true)
+	var go_label:String=d.tr_text("正在生成行情...") if d.preparing!=null else d.tr_text("开始游戏")+("   [A]" if d.controls.pad else "   [ENTER]")
+	_choice(d,c,boxes,"begin_run",go_label,true)
 
 static func _palette(d:Node2D,c:Node2D,boxes:Dictionary) -> void:
 	for id:String in ["red_up","green_up"]:
@@ -333,16 +342,17 @@ static func _palette(d:Node2D,c:Node2D,boxes:Dictionary) -> void:
 		var x:=r.get_center().x
 		var green:=id=="green_up"
 		var hovered:bool=d.hover==id
-		c.draw_rect(r,AMBER if hovered else RULE,false,2.)
+		c.draw_rect(r,RULE,false,2.)
 		for j in 2:
 			var ink:Color=d.COOL if green==(j==0) else d.HOT
-			var center:=Vector2(x-58+116*j,165+5*j)
+			var center:=Vector2(x-58+116*j,188+5*j)
 			c.draw_rect(Rect2(center-Vector2(2,42),Vector2(4,84)),ink)
 			c.draw_rect(Rect2(center-Vector2(19,27),Vector2(38,54)),ink)
-			_write(c,d.terminal,"+4" if j==0 else "-3",center.x-55,230,110,ink,34,HORIZONTAL_ALIGNMENT_CENTER)
-		_write(c,d.terminal,("[2]  " if green else "[1]  ")+d.tr_text(_label(green)),x-158,274,316,AMBER if hovered else GREEN,34,HORIZONTAL_ALIGNMENT_CENTER)
-	_write(c,d.terminal,d.tr_text("可随时更改"),50,345,740,FAINT,31,HORIZONTAL_ALIGNMENT_CENTER)
-	_choice(d,c,boxes,"close",d.tr_text("返回")+("   [B]" if d.controls.pad else "   [ESC]"))
+			_write(c,d.terminal,"+4" if j==0 else "-3",center.x-55,253,110,ink,34,HORIZONTAL_ALIGNMENT_CENTER)
+		var caption:=Rect2(r.position.x+3,r.end.y-54,r.size.x-6,51)
+		var text_ink:=_focus(d,c,caption,id,hovered)
+		_write(c,d.terminal,("[2]  " if green else "[1]  ")+d.tr_text(_label(green)),x-158,300,316,text_ink,34,HORIZONTAL_ALIGNMENT_CENTER)
+	_write(c,d.terminal,d.tr_text("可随时更改"),50,386,740,FAINT,31,HORIZONTAL_ALIGNMENT_CENTER)
 
 static func _confirm(d:Node2D,c:Node2D,boxes:Dictionary) -> void:
 	_write(c,d.terminal,d.tr_text("第 %d 夜"%d.game.day)+"    /    $%d"%d.game.capital,56,152,728,AMBER,46,HORIZONTAL_ALIGNMENT_CENTER)
@@ -353,25 +363,25 @@ static func _confirm(d:Node2D,c:Node2D,boxes:Dictionary) -> void:
 
 static func terminal(d: Node2D, canvas: Node2D) -> void:
 	canvas.draw_rect(Rect2(Vector2.ZERO,RASTER),BLACK)
-	var language: bool = d.overlay=="language"
 	var boxes := terminal_zones(d)
 	for i in 3:
 		var c := Vector2(53+i*11,56-i*5)
 		canvas.draw_rect(Rect2(c-Vector2(1,13),Vector2(2,26)),GREEN)
 		canvas.draw_rect(Rect2(c-Vector2(4,7),Vector2(8,14)),GREEN)
-	_write(canvas,d.terminal,d.tr_text(PAGES.get(d.overlay,"设置")),96,51,207,AMBER,40)
-	_write(canvas,d.terminal,"CB-89",327,51,96,FAINT,29)
-	_write(canvas,d.terminal,d.tr_text(_status(d)),432,51,357,AMBER if d.alert_time>0 or d.save_error else GREEN,27,HORIZONTAL_ALIGNMENT_RIGHT)
-	for y in [78,383]:
-		canvas.draw_rect(Rect2(44,y,752,2),RULE)
+	var ink:=_focus(d,canvas,CLOSE,"close",d.hover=="close")
+	_write(canvas,d.terminal,"[ × ]",CLOSE.position.x,CLOSE.get_center().y,CLOSE.size.x,ink,32,HORIZONTAL_ALIGNMENT_CENTER)
+	canvas.draw_rect(Rect2(44,78,752,2),RULE)
+	if d.overlay not in ["language","palette"]: canvas.draw_rect(Rect2(44,383,752,2),RULE)
+	if d.overlay=="deck": return Handbook.terminal(d,canvas)
+	_write(canvas,d.terminal,d.tr_text(PAGES.get(d.overlay,"设置")),96,51,198,AMBER,40)
+	_write(canvas,d.terminal,"CB-89",304,51,84,FAINT,29)
+	_write(canvas,d.terminal,d.tr_text(_status(d)),398,51,299,AMBER if d.alert_time>0 or d.save_error else GREEN,27,HORIZONTAL_ALIGNMENT_RIGHT)
 	if d.overlay=="setup": return _setup(d,canvas,boxes)
 	if d.overlay=="palette": return _palette(d,canvas,boxes)
 	if d.overlay=="confirm": return _confirm(d,canvas,boxes)
-	if language:
-		_languages(d,canvas,boxes)
-	else:
-		canvas.draw_rect(Rect2(471,95,2,273),RULE)
-		_switches(d,canvas,boxes)
+	if d.overlay=="language": return _languages(d,canvas,boxes)
+	canvas.draw_rect(Rect2(471,95,2,273),RULE)
+	_switches(d,canvas,boxes)
 	_commands(d,canvas,boxes)
 
 static func paint(d: Node2D) -> void:

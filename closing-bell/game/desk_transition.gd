@@ -45,19 +45,25 @@ func resize_to(d:Node2D) -> void:
 func shielded() -> bool:
 	return visible and age < span*.52
 
+func _is_2d_codex(tag: String) -> bool:
+	var head := tag.get_slice("/", 0)
+	return head in ["archive", "help", "study", "stars", "details"]
+
 func advance(d:Node2D, dt:float) -> void:
 	var next := _page(d)
 	if next != page:
 		var previous := page
 		page = next
-		if not previous.is_empty() and presented and dt < .3:
+		# Only crossfade standalone 2D codex sheets; in-room 3D views
+		# (desk, CRT, unfolding map, 3D reward cards) transition smoothly via Camera3D.
+		if not previous.is_empty() and (_is_2d_codex(next) or _is_2d_codex(previous)) and presented and dt < .3:
 			# One transfer per page turn, never per frame or on card hover.
 			var frame:Image = d.get_viewport().get_texture().get_image()
 			if frame and not frame.is_empty():
 				texture = ImageTexture.create_from_image(frame)
 				resize_to(d)
 				age = 0.
-				span = .12 if d.calm else (.18 if next.get_slice("/",0) in ["menu","language","help","archive","study"] else .28)
+				span = .12 if d.calm else .18
 				show()
 	if not visible: return
 	age += dt

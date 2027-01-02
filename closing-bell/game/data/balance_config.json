@@ -20,7 +20,8 @@
     "opening_size": 7,
     "reserve_seed": 4,
     "upgrade_bonus": 5,
-    "fourfold": {"stake": 4, "stop": 2, "fee": 56, "streak_fee": 35}
+    "fourfold": {"stake": 4, "stop": 2, "fee": 56, "streak_fee": 35},
+    "short_take_profit": {"single": 12, "double": 9, "fourfold": 7}
   },
   "season": {
     "card_only_interval": 4,

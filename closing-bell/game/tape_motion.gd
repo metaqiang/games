@@ -1,40 +1,42 @@
 extends RefCounted
 
-## The printed graduations stay put for the whole night. Compute the exact
-## envelope of both plays once, including the order in which they can be used.
+## Smoothly fit the Y-axis envelope to the live cumulative tape so candles
+## stay lush and readable, animating both bars and scale on plays and undos.
 const DURATION := .34
-var high := 1
-var low := -1
+const MIN_SPAN := 8
+var high := 4
+var low := -4
+var view_high := 4.0
+var view_low := -4.0
 var opening: Array[int] = []
 var _night := ""
 var _from := PackedFloat32Array()
 var _to: Array[int] = []
+var _from_high := 4.0
+var _from_low := -4.0
 var _start := -1.
 var prices := PackedFloat32Array()
 var revision := 0
 var moving := false
 
-func _include(values: Array[int]) -> void:
+static func bounds_for(values: Array[int]) -> Vector2i:
+	var lo := 0
+	var hi := 0
 	var y := 0
 	for v in values:
 		y += v
-		high = maxi(high,y)
-		low = mini(low,y)
-
-func _range(g: RefCounted) -> void:
-	high = 4
-	low = -4
-	_include(opening)
-	for first in g.hand.size():
-		for slot in opening.size():
-			var a: Array[int] = g.effect_on(opening,first,slot)
-			if a.is_empty(): continue
-			_include(a)
-			if g.MAX_PLAYS < 2: continue
-			for second in g.hand.size():
-				if first == second: continue
-				for other in opening.size():
-					_include(g.effect_on(a,second,other))
+		hi = maxi(hi, y)
+		lo = mini(lo, y)
+	var raw_span := maxi(hi - lo, 1)
+	var pad := maxi(1, roundi(raw_span * 0.08))
+	hi += pad
+	lo -= pad
+	if hi - lo < MIN_SPAN:
+		var need := MIN_SPAN - (hi - lo)
+		var up := ceili(need * 0.5)
+		hi += up
+		lo -= need - up
+	return Vector2i(lo, hi)
 
 func reset() -> void:
 	_night = ""
@@ -52,14 +54,18 @@ func sync(g: RefCounted, now: float, snap: bool) -> void:
 	if g.deltas.is_empty():
 		reset()
 		return
-	var ids: Array[String] = []
-	for item in g.hand: ids.append(item.id)
-	var identity := str(g.day,ids,g.original)
+	var identity := str(g.run_seed, g.day, g.original)
 	if _night != identity:
 		_night = identity
 		opening = g.original.duplicate() if g.original.size()==g.deltas.size() else g.deltas.duplicate()
-		_range(g)
 		_to = g.deltas.duplicate()
+		var b := bounds_for(_to)
+		low = b.x
+		high = b.y
+		view_low = float(low)
+		view_high = float(high)
+		_from_low = view_low
+		_from_high = view_high
 		prices = _sample(1.)
 		moving = false
 		revision += 1
@@ -69,10 +75,17 @@ func sync(g: RefCounted, now: float, snap: bool) -> void:
 		# rapid undo / replay during an unfinished transition.
 		_start = now
 		_from = prices
+		_from_low = view_low
+		_from_high = view_high
 		_to = g.deltas.duplicate()
+		var b := bounds_for(_to)
+		low = b.x
+		high = b.y
 		moving = true
 	if not moving: return
 	var t := 1. if snap else smoothstep(0.,DURATION,now-_start)
 	prices = _sample(t)
+	view_low = lerpf(_from_low, float(low), t)
+	view_high = lerpf(_from_high, float(high), t)
 	moving = t < 1.
 	revision += 1

@@ -123,12 +123,13 @@ static func _print(d: Node2D, item: Dictionary, i: int, lit: bool, lift: float, 
 		effect.add_string(words,d.ui,size)
 		if effect.get_size().y <= 64: break
 	effect.draw(d.get_canvas_item(),Vector2(-123,roundf(96-effect.get_size().y*.5)),ink)
-	var note: String = "藏品 · 整局生效" if relic else "+$%d   ·   " % Market.CARD_CASH + d.tr_text("下夜必抽")
-	if d.game.exchanging(): note = "下夜必抽"
-	if d.game.upgrading(): note = "每次打出，结算 +$%d" % d.game.UPGRADE_BONUS
-	if relic and d.game.bidding():
-		note = "−$%d   ·   " % int(d.game.DISTRICTS.auction_price) + d.tr_text("整局生效")
-	_stamp(d,note,relic,i,pose)
+	var note := ""
+	if relic:
+		note = "−$%d   ·   " % int(d.game.DISTRICTS.auction_price) + d.tr_text("整局生效") if d.game.bidding() else "藏品 · 整局生效"
+	elif d.game.upgrading():
+		note = "每次打出，结算 +$%d" % d.game.UPGRADE_BONUS
+	if not note.is_empty():
+		_stamp(d,note,relic,i,pose)
 	# Print the cotton texture last: no untextured rectangle behind the
 	# engraving and just enough paper showing through the seal and ink.
 	d.draw_texture_rect(Hand._grain(),CARD,false,Color(1.,1.,1.,.48 if relic else 1.))
@@ -239,7 +240,7 @@ static func _tip(d: Node2D) -> String:
 	var g = d.game
 	if d.pending_spend == "bounty": return "下夜完成密约，多赚 $%d" % Market.BOUNTY_PRIZE
 	if d.pending_spend == "reroll": return "换一组奖励"
-	if g.upgrading(): return d.tr_text("整局生效")+"   ·   "+d.tr_text("下夜必抽")
+	if g.upgrading(): return d.tr_text("整局生效")
 	if d.hover.begins_with("pick"):
 		var item: Dictionary = g.rewards[d.hover.to_int()]
 		return Advice.pick_tip(g, item)

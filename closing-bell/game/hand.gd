@@ -130,6 +130,7 @@ static func suit(d: Node2D, x: float, y: float, size: float, ink: Color) -> void
 
 # The same card reads identically in the hand, reward, book and exercises.
 static func description(item: Dictionary) -> String:
+	if item.has("rule_text"): return item.rule_text
 	return RULES.get(item.id, item.desc)
 
 static func label(d: Node2D, item: Dictionary) -> String:
@@ -153,7 +154,7 @@ static func _front(d: Node2D, _idx: int, lit: bool, locked: bool, muted: bool, c
 static func _card(d: Node2D, idx: int, baseline: float) -> void:
 	var id := "card%d" % idx
 	var used: bool = idx in d.game.used
-	var locked: bool = used or d.game.used.size() >= d.game.play_limit() or d.reel >= 0
+	var locked: bool = used or d.game.plays() >= d.game.play_limit() or d.reel >= 0
 	var focus: bool = not locked and (d.selected == idx or d.cue_target == id)
 	var hover: bool = d.hover == id and not locked and d.selected < 0
 	var reach := smoothstep(0, 0.13, d.clock - d.hover_at) if hover else 0.0
@@ -201,7 +202,7 @@ static func _pile(d: Node2D, baseline: float) -> void:
 
 static func _plays(d: Node2D, baseline: float) -> void:
 	var count: int = d.game.play_limit()
-	var left: int = count - d.game.used.size()
+	var left: int = count - d.game.plays()
 	var y := baseline - 27.0
 	var x := 1250.0 if d.game.hand.size() > 3 else 918.0
 	for i in count:
@@ -211,7 +212,7 @@ static func _plays(d: Node2D, baseline: float) -> void:
 		if i < left:
 			d.draw_circle(Vector2(cx, y), 6.5, d.GOLD, true, -1, true)
 	d._mid("可出 %d 张" % left if left else "已出完", x - 60, y + 44, 120, 17, d.PAPER, d.bold)
-	if d.reel >= 0 or d.game.used.is_empty():
+	if d.reel >= 0 or not d.game.has_played() or not d.game.allows_undo():
 		return
 	var spot := Rect2(x - 57, y + 66, 114, 48)
 	d.zones["undo"] = spot

@@ -4,10 +4,11 @@ extends Node
 const RATE := 22050
 const PEAKS := {
 	"hover": 0.035, "click": 0.087, "paper": 0.112, "ticker": 0.073,
-	"bell": 0.145, "loss": 0.154,
+	"bell": 0.145, "loss": 0.154, "breaker": 0.162,
 	"chime": 0.145, "jackpot": 0.17, "stamp": 0.153, "undo": 0.090, "wing": 0.088,
 	"tally": 0.114, "shuffle": 0.113, "cash": 0.134, "sweep": 0.042,
 	"epiphany": 0.125, "rewind_echo": 0.072, "moon_hum": 0.085,
+	"leaf": 0.033,
 }
 
 var _noise := RandomNumberGenerator.new()
@@ -47,14 +48,21 @@ func impression(changed_candles: int) -> void:
 	_players["stamp"].pitch_scale = 0.96 + 0.035*mini(changed_candles,5)
 
 
-# A progressively firmer ratchet. Losses seat lower, gains click higher.
-func tally(i: int, step: int, count: int) -> void:
+# A progressively firmer ratchet. Consecutive gains climb by semitones; losses drop dull.
+func tally(i: int, step: int, count: int, streak_hits: int = 0) -> void:
 	if _quiet: return
 	var voice := _players["tally"]
-	var progress := 4.0 * i / (count - 1)
-	var change := tanh(step / 6.0)
-	voice.pitch_scale = 0.92 + 0.055 * progress + 0.095 * change
-	voice.volume_linear = 0.76 + 0.042 * progress + 0.07 * absf(change)
+	var progress := 4.0 * i / maxf(1.0, float(count - 1))
+	if step > 0:
+		var climb := pow(2.0, minf(float(maxi(streak_hits - 1, 0)), 7.0) / 12.0)
+		voice.pitch_scale = clampf(0.96 * climb + 0.025 * progress, 0.94, 1.56)
+		voice.volume_linear = 0.80 + 0.045 * progress + 0.08 * tanh(step / 6.0)
+	elif step < 0:
+		voice.pitch_scale = clampf(0.76 - 0.06 * tanh(absf(step) / 6.0), 0.64, 0.78)
+		voice.volume_linear = 0.82 + 0.05 * tanh(absf(step) / 6.0)
+	else:
+		voice.pitch_scale = 0.92 + 0.03 * progress
+		voice.volume_linear = 0.72
 	voice.play()
 
 
@@ -65,7 +73,7 @@ func cue(id: String) -> void:
 	# Don't rattle every key when a mouse sweeps across the whole chart.
 	# The deliberate action always wins over a coincident pointer crossing.
 	var now := Time.get_ticks_msec()
-	if id == "hover":
+	if id in ["hover","leaf"]:
 		if now < _next_hover or voice.playing:
 			return
 		_next_hover = now + 98
@@ -79,7 +87,7 @@ func cue(id: String) -> void:
 				return
 			_next_click = now + 55
 		_next_hover = now + 105
-	if id not in ["bell", "loss", "epiphany", "rewind_echo", "moon_hum"]:
+	if id not in ["bell", "loss", "breaker", "epiphany", "rewind_echo", "moon_hum"]:
 		voice.pitch_scale = _noise.randf_range(0.965, 1.035)
 	voice.play()
 
@@ -87,6 +95,11 @@ func cue(id: String) -> void:
 func _render(id: String) -> AudioStreamWAV:
 	var samples := PackedFloat32Array()
 	match id:
+		"leaf":
+			# Only the leading edge flexes as a finger approaches the paper.
+			samples.resize(int(RATE * .091))
+			_sweep(samples,.0,.071,.13,.54,.68)
+			_rustle(samples,.037,.032,.39)
 		"hover":
 			samples.resize(int(RATE * 0.035))
 			_strike(samples, 0.0, 765, 0.004, 0.55)
@@ -207,6 +220,15 @@ func _render(id: String) -> AudioStreamWAV:
 			_strike(samples, 0.001, 153, 0.047, 0.68)
 			_strike(samples, 0.004, 366, 0.019, 0.4)
 			_strike(samples, 0.071, 109, 0.034, 0.31)
+		"breaker":
+			# Heavy electrical relay tripping open on forced stop-loss.
+			samples.resize(int(RATE * 0.34))
+			_rustle(samples, 0.0, 0.018, 1.55)
+			_strike(samples, 0.0, 1480, 0.009, 0.85)
+			_strike(samples, 0.003, 118, 0.048, 1.15)
+			_strike(samples, 0.014, 620, 0.016, 0.62)
+			_strike(samples, 0.022, 60, 0.095, 0.58)
+			_rustle(samples, 0.026, 0.065, 0.34)
 		"epiphany":
 			# Quiet celestial fifth + ninth harmonic bloom (inspired by Braid & The Witness).
 			samples.resize(int(RATE * 2.15))
