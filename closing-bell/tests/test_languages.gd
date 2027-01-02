@@ -99,7 +99,7 @@ func _fonts(rows: Dictionary) -> void:
 	# Relying on installed system fonts would hide missing glyphs on a build PC.
 	var chars := {}
 	var strings := Languages.NAMES.duplicate()
-	strings.append_array(["做多","沽空"])
+	strings.append_array(["做多","做空"])
 	for key: String in rows:
 		strings.append(key)
 		strings.append_array(rows[key])
@@ -161,7 +161,7 @@ func _dictionary() -> void:
 				"停手线  ×1 −8  /  ×2 −3  /  ×4 −2","出牌不变，改选押跌四倍，还能剩 $35。"]:
 			_clean(code, key, d.tr_text(key))
 		if code in ["zh_CN","zh_TW"]:
-			_check(d.tr_text("押涨")=="做多" and d.tr_text("押跌")=="沽空","Chinese position names")
+			_check(d.tr_text("押涨")=="做多" and d.tr_text("押跌")=="做空","Chinese position names")
 			for label: String in ["押涨时，想办法把合计变大","押跌时，想办法把合计变小","押涨或押跌"]:
 				_check(not d.tr_text(label).contains("押"),"Chinese positions inside lessons")
 		if code == "en":

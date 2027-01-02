@@ -1,112 +1,157 @@
-"""Cut and resequence Finbone's own library and this table's surface sounds.
-Usage: python3 closing-bell/tools/cut_score.py DIR_WITH_FOLEY_WAVS
-Outputs two phase-aligned 32-bar stems. Nothing here runs on a player's PC.
+"""Print the two adaptive parts against the game's 96 BPM acoustic recording.
+
+Usage: cut_score.py FOLEY_DIR [--masters DIR]
+The optional Sound session includes title.wav and night.wav. Without it, keep
+both mastered performances and sample the title directly from its game asset.
 """
+import argparse
 from pathlib import Path
-import sys, subprocess
+import subprocess
+
 import numpy as np
 
-HERE = Path(__file__).resolve().parents[1]
-SOURCE = HERE.parent / "borrowed-moonlight/game/assets/audio/bgm"
-OUT = HERE / 'game/audio'
-SR = 32000
-BEAT = 60/96
-N = int(32 * 4 * BEAT * SR)
-rng = np.random.default_rng(391)
-def read(path):
-    return np.frombuffer(subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(path),
-        '-ar',str(SR),'-ac','1','-f','f32le','-']), np.float32)
-def cut(a,start=0,length=.85,low=30,hi=9500):
-    x=a[round(start*SR):round((start+length)*SR)]
-    f=np.fft.rfftfreq(len(x),1/SR)
-    eq=1/(1+(low/(f+1))**10)/(1+(f/hi)**12)
-    x=np.fft.irfft(np.fft.rfft(x)*eq,n=len(x))
-    return x/np.max(abs(x))
-felt,keys,glass=[read(SOURCE/('isle_%d.mp3'%i)) for i in [8,4,6]]
-bank={
-    'root':cut(felt,1.58,.58,49,155),
-    'felt':cut(felt,.037,.565,159,3200),
-    'key':cut(keys,.735,.54,110,2800),
-    'minor':cut(keys,4.936,.64,110,3000),
-    'glass':cut(glass,2.286,.61,954,1380),
-    'pluck':cut(felt,1.81,.48,132,1080)
-}
-for id in ['stamp','paper','ticker','loss','hover','undo','wing']:
-    bank[id]=cut(read(Path(sys.argv[1])/(id+'.wav')),0,.8,34,10000)
-mix=[np.zeros((N,2),np.float32) for _ in range(2)]
+OUT = Path(__file__).resolve().parents[1] / 'game/audio'
+SR = 48000
+BEAT = SR * 60 // 96
+N = BEAT * 4 * 64
 
-def put(bus,id,when,shift,vol,span,pan=0,attack=.002,release=.055):
-    source=bank[id]
-    rate=2**(shift/12)
-    n=min(round(span*SR),int((len(source)-1)/rate))
-    x=np.arange(n)/SR
-    dry=np.interp(x*(SR*rate),np.arange(len(source)),source)
-    env=np.minimum(np.minimum(1,x/attack),np.minimum(1,(n/SR-x)/release))
-    s=dry*vol*env
-    p=round(when*BEAT*SR)
-    at=(np.arange(n)+p)%N
-    mix[bus][at,:] += s[:,None]*np.sqrt([[1-pan,1+pan]])
 
-# Reuse the short chord stabs, with gaps for the actual bell and ticker.
-seq=[(0,0),(-2,1),(-5,0),(-2,1),(0,0),(5,0),(2,1),(-2,1),
-     (0,0),(-2,1),(-5,0),(0,1),(5,0),(3,0),(2,1),(-2,1)]
-for j in range(32):
-    b=4*j
-    trans,m=seq[(j+8*(j//16))%16]
-    root=trans-m
-    chord='minor' if m else 'key'
-    pickup=seq[(j+1+8*((j+1)//16))%16]
-    nxt=pickup[0]-pickup[1]
-    # The two shutter clicks leave a swung gap before the next quarter.
-    for k in range(4):
-        if j%8==7 and k==3: continue
-        if j in (16,17,24,25) and k==1: continue
-        t=b+k
-        if k in [0,2]:
-            put(0,'loss',t,-6,.30 if k==0 else .21,.18,0,.002,.06)
-            put(0,'stamp',t,-6,.068,.072,-.06)
-        else:
-            put(0,'stamp',t+.012,2,.081,.10,.11)
-            put(0,'paper',t+.025,3,.085,.107,.18,.009,.07)
-        put(1,'undo',t+.584,10+rng.uniform(-1.5,1.5),.14,.056,-.23)
-        put(1,'wing',t+.558,13,.089 if k%2 else .044,.11,.23)
-        if (j+k)%3:
-            put(1,'ticker',t+.008,5,.047,.066,.31)
-    for k,pitch,duration,level in [(0,root,.354,.28),(1.57,root+7,.183,.167),
-        (2.07,root,.248,.209),(3.54,nxt+(1 if j%2 else -1),.204,.145)]:
-        put(0,'root',b+k,pitch,level,duration,0,.009,.055)
-    phrases = [[(.007,.182,.47),(1.585,.113,.187),(2.56,.125,.30)],
-               [(.01,.158,.39),(1.012,.121,.23),(2.582,.139,.39)],
-               [(.006,.196,.43),(2.035,.125,.27),(3.08,.084,.165)],
-               [(.011,.15,.36),(1.57,.113,.21),(2.54,.16,.41)]]
-    for k,v,sp in phrases[(j+j//8)%4]:
-        if j%4==3 and k>2:continue
-        put(0,chord,b+k,trans,v,sp,-.165,.005,.085)
-    if j%4==3:
-        for r in [0,.29,.64]:
-            put(1,'stamp',b+3+r,2+r*7,.104,.069,.23)
-    pattern=[[(.58,0), (1,4), (2.57,9)],[(.05,7),(1.58,3),(3,0)],
-             [(.56,4),(1.58,2),(2,0),(3.56,7)],[(1,7),(1.6,3)],
-             [(.58,4),(2,2),(2.56,4)],[(0,0),(.59,4),(2.58,7)],
-             [(.59,0),(1.57,3),(2,7),(3,10)],[(.58,7),(2,5),(2.58,3)]][j%8]
-    for k,interval in pattern:
-        if m and interval==4: interval=3
-        note=root+interval
-        # Isolated texture from a sustained high partial, pitched down.
-        if j not in [7,15,24,25,31] or k<1.4:
-            put(0,'glass',b+k,-22+note,.119,.48,.21,.008,.21)
-        if j%4!=2 or k<1:
-            put(1,'felt',b+k,note,.092,.254,.10,.008,.095)
-        if j in [2,3,10,11,14,18,19,22,26,27,30]:
-            put(1,'glass',b+k+.272,-10+note,.041,.31,-.32,.013,.14)
-    if j%4 in [1,3]:
-        put(0,'pluck',b+3.072,root,.121,.276,-.18,.012,.075)
-for track,name in zip(mix,['ticker-room','fast-tape']):
-    # Wrap tails at the sample boundary, including the stereo room returns.
-    wet=track.copy()
-    for i,delay in enumerate([.059,.081,.139,.206,.46875,.9375]):
-        wet+=np.roll(track[:,::-1],int(SR*delay),axis=0)*[.102,.07,.061,.044,.095,.041][i]
-    track[:]=np.tanh(wet*1.65)
-    print(name,'length',N/SR,'max',np.max(abs(track)),'rms',np.std(track))
-    subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),'-ac','2','-i','-',
-       '-map_metadata','-1','-c:a','vorbis','-strict','-2','-b:a','152k',str(OUT/(name+'.ogg'))],input=track.tobytes(),check=True)
+def read(path, filters='anull', channels=1):
+    data = subprocess.check_output(['ffmpeg', '-nostdin', '-v', 'error', '-i', str(path),
+                                    '-af', filters, '-ar', str(SR), '-ac', str(channels), '-f', 'f32le', '-'])
+    return np.frombuffer(data, '<f4').reshape(-1, channels).squeeze()
+
+
+def write(name, samples):
+    print(name, len(samples) / SR, 's, peak', round(float(np.max(abs(samples))), 3))
+    subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR),
+                    '-ac', '2', '-i', '-', '-map_metadata', '-1', '-c:a', 'vorbis', '-strict', '-2',
+                    '-b:a', '160k', str(OUT / (name + '.ogg'))], input=samples.astype('<f4').tobytes(), check=True)
+
+
+def master(path, seconds, filters, automation):
+    # Ride the takes by phrase so the bass clarinet doesn't jump out and
+    # the break at bar 33 still breathes. Trim just before the next downbeat.
+    n = seconds * SR
+    take = read(path, filters, 2)
+    if len(take) < n:
+        raise ValueError(f'{path} is shorter than {seconds}s')
+    times, db = zip(*automation)
+    gain = np.interp(np.arange(n) / SR, times, db)
+    x = take[:n] * (10 ** (gain / 20)).astype('f4')[:, None]
+    x[:384] *= np.linspace(0, 1, 384)[:, None]
+    x[-1920:] *= np.linspace(1, 0, 1920)[:, None]
+    return .92 * np.tanh(x / .92)
+
+
+def performances(folder):
+    title = master(folder / 'title.wav', 48,
+                   'highpass=f=34,equalizer=f=1430:t=q:w=0.8:g=-2.7',
+                   [(0, 2.7), (8, 2), (14, 2), (16, 3.5), (30, 3.5), (32, 1.4), (46, 2.7)])
+    desk = master(folder / 'night.wav', 160,
+                  'highpass=f=34,equalizer=f=74:t=q:w=0.85:g=-1.8,treble=f=2300:g=1.8',
+                  [(0, 8.6), (18, 8.6), (20, 2.4), (39, 2.4), (40.6, 10.5), (58, 10.5),
+                   (60, 7.5), (79, 7.5), (81, 10.8), (98, 10.8), (100, 9), (111, 9),
+                   (120, 12.2), (139, 12.2), (140, 10), (152, 12), (158, 12), (160, 8.6)])
+    write('opening-bell', title)
+    write('ticker-room', desk)
+
+
+def sample(x, start, seconds, low, high):
+    clip = x[round(start * SR):round((start + seconds) * SR)]
+    freq = np.fft.rfftfreq(len(clip), 1 / SR)
+    band = 1 / (1 + (low / (freq + 1))**12) / (1 + (freq / high)**12)
+    clip = np.fft.irfft(np.fft.rfft(clip) * band, n=len(clip))
+    return clip / np.max(np.abs(clip))
+
+
+def hit(track, source, beat, gain, shift=0., pan=0., span=2., attack=.004, release=.044):
+    speed = 2**(shift / 12)
+    n = min(round(span * SR), int((len(source) - 1) / speed))
+    t = np.arange(n)
+    signal = np.interp(t * speed, np.arange(len(source)), source)
+    envelope = np.minimum(1, np.minimum(t / (SR * attack), (n - t) / (SR * release)))
+    at = (round(beat * BEAT) + t) % N
+    track[at] += (signal * envelope * gain)[:, None] * np.sqrt([[1-pan, 1+pan]])
+
+
+def room(dry, delays):
+    # Print the room into the loop, including returns across the first beat.
+    wet = dry.copy()
+    for seconds, level in delays:
+        wet += np.roll(dry[:, ::-1], round(SR * seconds), axis=0) * level
+    return wet
+
+
+def tape(foley, theme):
+    rng = np.random.default_rng(391)
+    paper = sample(read(foley / 'paper.wav'), 0, .18, 1100, 4600)
+    brush = sample(read(foley / 'wing.wav'), 0, .37, 570, 8100)
+    wood = sample(read(foley / 'stamp.wav'), .019, .109, 80, 1700)
+    tooth = sample(read(foley / 'ticker.wav'), .005, .061, 410, 2900)
+    part = np.zeros((N, 2), 'f4')
+    # Each eight-bar passage leaves different holes for the live brushes.
+    beats = [(1, 3), (1.5, 3), (0, 2.55, 3.5), (1.5,), (), (1, 2.5), (0, 1.5, 3), (2.5,)]
+    for bar in range(64):
+        b, section = 4 * bar, bar // 8
+        for k in beats[section]:
+            if bar % 4 == 3 and k >= 2: continue
+            t = b + k + rng.uniform(-.022, .015)
+            hit(part, wood, t, rng.uniform(.042, .085), -8, -.08)
+            hit(part, paper, t+.025, .029, rng.uniform(-5, 2), .22)
+        if bar % 4 == 2 or (section in (0, 2, 6) and bar % 2 == 1):
+            hit(part, brush, b+2.6, .033, -4, -.37, attack=.064, release=.21)
+        if bar % 8 in (3, 7):
+            for i, k in enumerate([2.54, 3, 3.53]):
+                hit(part, tooth, b+k, .054-.009*i, -8+3*i, .24)
+    # The vibraphone from the title answers gaps in the piano part. Let the
+    # clarinet and guitar take entire choruses without another lead on top.
+    vibes = sample(theme, 18.02, 1.05, 530, 4300)
+    for bar, notes in [
+        (1, [(1.5, 69), (2, 65)]), (3, [(.5, 67), (1.5, 62), (3, 63)]),
+        (5, [(1, 66), (2.5, 61)]), (7, [(0, 64), (1.5, 61), (3, 57)]),
+        (11, [(2.5, 62), (3, 65)]), (15, [(1, 57), (2, 62)]),
+        (18, [(2, 70), (3.5, 65)]), (21, [(1.5, 61), (2, 65), (3, 63)]),
+        (23, [(.5, 58), (1.5, 61)]), (29, [(2, 64), (2.5, 60)]),
+        (37, [(1, 63)]), (43, [(2.5, 69), (3, 65)]), (47, [(1, 65), (2, 60)]),
+        (55, [(2, 64), (3.5, 61)]), (57, [(0, 69), (1.5, 64), (3, 62)]),
+        (61, [(.5, 65), (2, 64)]), (63, [(1.5, 57), (3, 61)])]:
+        for k, key in notes:
+            hit(part, vibes, bar*4+k, .086, key-74.1, -.24, 1.25, .019, .6)
+    return room(part, [(.065, .11), (.112, .07), (.469, .13), (.9375, .065)])
+
+
+def margin(foley, theme):
+    # A darker register of the same muted horn, swelling into the gaps.
+    horn = sample(theme, 36.34, 1.38, 182, 940)
+    pulse = sample(read(foley / 'loss.wav'), 0, .39, 45, 130)
+    swell = sample(read(foley / 'wing.wav'), .016, .39, 280, 3800)[::-1]
+    part = np.zeros((N, 2), 'f4')
+    # Two bars per pitch. The line moves against the bass on the recording.
+    line = [45, 43, 42, 40, 45, 43, 42, 38, 46, 49, 48, 46, 50, 43, 45, 40,
+            45, 41, 44, 42, 45, 48, 46, 41, 47, 45, 44, 40, 45, 41, 40, 37]
+    for i, key in enumerate(line):
+        b = i * 8
+        hit(part, horn, b+.55, .129, key-56, .14, 2.55, .68, .83)
+        hit(part, horn, b+4, .108, key-55.94, -.34, 2.4, .87, 1.)
+        # Repeat the octave in uneven groups, then leave one phrase open.
+        groups = [(1.5, 3, 5.5), (1, 3.5, 5, 5.5, 7), (0, 1.5, 3.5, 4.5, 6), (2,)]
+        for k in groups[i % 4]:
+            hit(part, horn, b+k, .061, key-44, -.26, .37, .046, .26)
+        if i % 4 in (1, 3):
+            hit(part, swell, b+6.54, .046, -13, .21, attack=.34, release=.21)
+        for k in [(0, .59, 4, 6.5), (0, 2.5, 4, 4.56), (0, 3.5, 4), (0, .55, 2.5, 4, 6)][i%4]:
+            hit(part, pulse, b+k, .211 if k in (0, 4) else .136, -8, span=.33, release=.2)
+    return room(part, [(.073, .18), (.138, .11), (.3125, .08), (.9375, .10)])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('foley', type=Path)
+    parser.add_argument('--masters', type=Path)
+    args = parser.parse_args()
+    if args.masters:
+        performances(args.masters)
+    title = read(OUT / 'opening-bell.ogg')
+    write('fast-tape', tape(args.foley, title))
+    write('margin-call', margin(args.foley, title))

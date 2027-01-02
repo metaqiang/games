@@ -1,11 +1,11 @@
 extends SceneTree
-## End-to-end regression for CB7. Only the oracle calls the rules directly.
+## End-to-end regression for CB8. Only the oracle calls the rules directly.
 ## The desk receives native viewport input, including down/up and drag events.
 ## godot --headless --path closing-bell/game --fixed-fps 60 --script "$PWD/closing-bell/tests/test_run_inputs.gd"
 const Desk := preload("res://desk.gd")
 const Market := preload("res://market.gd")
 const SEED := 2026
-const CODE := "CB7-1-5-2026"
+const CODE := "CB9-1-5-2026"
 var desk: Desk
 var view: SubViewport
 var profile: String
@@ -107,6 +107,7 @@ func _begin() -> void:
 	_check(desk.zones.has("settle") and desk.game.hand.size() == 5,"arrived at five-card table")
 
 func _play(card: int, column: int) -> void:
+	var before_plays := desk.game.plays()
 	var ticket := "card%d" % card
 	var target := "bar%d" % column
 	if pointer_mode and plays % 2 == 0:
@@ -129,7 +130,7 @@ func _play(card: int, column: int) -> void:
 			_check(desk.aim == column,"keyboard target")
 		await _press(target,KEY_ENTER)
 	plays += 1
-	_check(desk.selected < 0 and not desk.dragging and card in desk.game.used,"single committed play")
+	_check(desk.selected < 0 and not desk.dragging and desk.game.plays() == before_plays + 1,"single committed play")
 
 func _dispatch(code: int) -> void:
 	if code >= Market.PLAY_BASE and code < Market.PLAY_BASE + desk.game.hand.size() * desk.game.candles:
@@ -144,8 +145,8 @@ func _dispatch(code: int) -> void:
 		else: await _press("one" if code % 2 == 0 else "two",KEY_UP if code % 2 == 0 else KEY_DOWN)
 		await _press("settle",KEY_ENTER)
 		if not _check(desk.reel >= 0,"bell starts count"): return
-		await _frame(1.5)
-		await _frame(0.7)
+		await _frame(2.0)
+		await _frame(2.0)
 		_check(desk.reel < 0 and desk.screen == desk.game.phase,"count reaches result")
 	elif code in [Market.ROUTE_MOVE,Market.ROUTE_MOVE+1,Market.ROUTE_MOVE+2]:
 		var slot := code - Market.ROUTE_MOVE
@@ -191,7 +192,7 @@ func _exercise(witness: Market) -> void:
 		await _dispatch(code)
 		if not _state(expected): return
 		if (reloads == 0 and expected.day == 6 and expected.needs_route()) or (
-				reloads == 1 and expected.day == 9 and expected.phase == "trade" and expected.used.size() == 1):
+				reloads == 1 and expected.day == 9 and expected.phase == "trade" and expected.plays() == 1):
 			if not await _resume(expected): return
 			reloads += 1
 	_check(reloads == 2,"reload at a fork and mid-hand")

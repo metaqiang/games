@@ -39,7 +39,7 @@ def collect():
 
     records = {'DICTIONARY': words, 'SHORT_RULES': table_from_game('hand.gd', 'RULES'),
                'STARS': table_from_game('epiphany.gd', 'CATALOG'),
-               'STAR_HINT': table_from_game('archive.gd', 'STAR_HINT')}
+               'STAR_HINT': table_from_game('epiphany.gd', 'HINTS')}
     assets['dictionary.js'] = ''.join(
         f'globalThis.{key}=' + json.dumps(value, ensure_ascii=False, separators=(',', ':')) + ';\n'
         for key, value in records.items()).encode()
@@ -58,11 +58,11 @@ def collect():
         if face != 'counter':  # The arcade numerals are original game artwork.
             license_file = 'LICENSE-OFL.txt' if face == 'ark' else f'fonts/LICENSE-{face}.txt'
             assets[f'LICENSE-{face}.txt'] = (GAME / license_file).read_bytes()
-    # Mix the two original, beat-aligned desktop stems once. Only one music
-    # decoder needs to stay active in a WebView, including on iOS.
+    # Bake the acoustic performance and light paper rhythm at desk volume.
+    # The state-dependent risk part stays out of this single-decoder mix.
     assets['audio/desk.mp3'] = media('-i', GAME / 'audio/ticker-room.ogg',
                                      '-i', GAME / 'audio/fast-tape.ogg',
-                                     '-filter_complex', 'amix=inputs=2:weights=1 0.6,volume=0.60',
+                                     '-filter_complex', 'amix=inputs=2:weights=1 0.6:normalize=0,volume=0.47',
                                      '-b:a', '96k', '-f', 'mp3')
     with TemporaryDirectory() as temp:
         samples = Path(temp)

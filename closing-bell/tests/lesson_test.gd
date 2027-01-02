@@ -2,6 +2,7 @@ extends SceneTree
 ## Follow the live tutorial, including off-route plays and returning to a deal.
 const Desk = preload("res://desk.gd")
 var d: Desk
+var tube := preload("res://quote_surface.gd").new()
 var errors := 0
 
 func _initialize() -> void:
@@ -26,6 +27,10 @@ func _frame() -> void:
 func _step(id: String) -> void:
 	await _frame()
 	_check(d.lesson[1]==id and d.zones.has(id),"highlight "+id)
+	if d.game.day==1 and d.game.used.is_empty():
+		d.hover=id
+		_check(tube._footer()==d.lesson[0],"hover keeps the short command")
+		d.hover=""
 	d._action(id)
 
 # Follow the same visible cues a first-time player would use on each board.
@@ -52,17 +57,20 @@ func _random_openings() -> void:
 		d.stake=1
 		d.selected=-1
 		await _step("card%d"%hint.x)
-		_check(d.lesson[0].contains(d.game.hand[hint.x].name),"live card label")
-		_check(d.lesson[2].contains("从左往右") and d.lesson[2].contains("$1"),"direction and unit value")
+		_check(d.lesson.size()==2 and d.lesson[0]=="点「%s」"%d.game.hand[hint.x].name,"only the opening command")
 		await _step("bar%d"%hint.y)
-		_check(d.lesson[2].contains("+11"),"first card has a goal")
+		_check(d.lesson[0]=="点箭头下方" and d.lesson[2].contains("+11"),"short placement command with goal on the flat desk")
 		_check(d.game.preview(1,1).bell_step==1,"generated first bell")
 		await _frame()
 		_check(d.lesson[0]==Desk.Lessons.BELL_HINT,"generated second objective")
-		_check(d.lesson[2].ends_with("→ +11"),"committed sum, not projected gain")
+		_check(tube._footer().is_empty(),"clear terminal after the first play")
+		d._msg("先选一张牌")
+		_check(tube._footer()==d.alert,"warnings still reach the terminal")
+		d.alert_time=0.
 		d._process(5.0)
 		await _frame()
 		_check(d.cue_target.begins_with("card") and d.zones.has(d.cue_target),"generated second card")
+		_check(tube._footer().is_empty(),"idle arrow leaves the terminal clear")
 		d._action(d.cue_target)
 		await _frame()
 		_check(d.cue_target=="" and d.lesson.size()>2 and d.lesson[2]==Desk.Lessons.BELL_HINT,"player finds the lane")
@@ -70,6 +78,7 @@ func _random_openings() -> void:
 		d.aim=move.y
 		await _frame()
 		_check(d.cue_target=="bar%d"%move.y and d.lesson[2]==Desk.Lessons.BELL_HINT,"aim keeps the goal")
+		_check(tube._footer().is_empty(),"second preview stays on the chart")
 		d._action("bar%d"%move.y)
 		_check(d.game.preview(1,1).bell_bonus==Desk.Market.BELL_PRIZE,"generated second bell")
 
@@ -156,6 +165,10 @@ func _edge_cases() -> void:
 	var original_locale := d.locale
 	for code: String in Desk.Languages.CODES:
 		d.locale=code
+		for command in ["点「翻面」","点箭头下方","拖到箭头下","目标 +11","选 K 线"]:
+			var translated:=d.tr_text(command)
+			_check(not translated.contains("{") and not translated.contains("\n"),code+" one-line command "+command)
+			if code!="zh_CN": _check(translated!=command,code+" translated command "+command)
 		var stop_text := d.tr_text(Desk.Lessons.STOP_HINT % 5)
 		var deal_text := d.tr_text(Desk.Lessons.DEAL_HINT)
 		_check(stop_text.contains("5") and not stop_text.contains("{"), code+" stop placeholder")
@@ -182,6 +195,7 @@ func _bounty() -> void:
 	d.aim=2
 	await _frame()
 	_check(d.lesson[2].contains("先签约"), "aiming still warns before forfeiting a bounty")
+	_check(tube._footer()==d.lesson[2], "bounty warning takes precedence over the play verb")
 	d._action("bar2")
 	await _step("undo")
 	await _frame()
@@ -201,6 +215,7 @@ func _run() -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(view)
 	d = Desk.new()
+	tube.desk=d
 	d.profile_path = "/tmp/lesson-%d-%d.json"%[OS.get_process_id(),Time.get_ticks_usec()]
 	d.score.playback_enabled = false
 	view.add_child(d)
@@ -225,7 +240,7 @@ func _run() -> void:
 	d._start(false,true)
 	d._action("short")
 	await _frame()
-	_check(d.lesson[0].contains("押跌") and d.cue_target == "", "switching side teaches short")
+	_check(d.lesson[0]=="选牌" and d.cue_target == "", "switching side leaves the opening move free")
 	d._action("long")
 	await _step("card0")
 	d.aim = 2
@@ -246,7 +261,7 @@ func _run() -> void:
 	_check(d.game.preview(1,1).bell_bonus==6,"second bell earns the exact-close bonus")
 	await _step("two")
 	await _step("settle")
-	d._process(1.5)
+	d._process(4.0)
 	_check(d.screen=="reward" and d.game.capital==128,"first payout")
 	d._action("pick2")
 	await _step("contract")
@@ -278,7 +293,7 @@ func _run() -> void:
 	await _frame()
 	_check(d.cue_target=="" and d.lesson[0].ends_with("$%d" % d.game.contract.reward), "live deal prize")
 	d._action("settle")
-	d._process(1.5)
+	d._process(4.0)
 	_check(d.game.capital==167,"contract payout")
 	d._action("pick0")
 	await _frame()
@@ -291,7 +306,7 @@ func _run() -> void:
 	await _frame()
 	_check(d.lesson[0].contains("双倍 %d 点" % doubled.stop), "switching back explains both thresholds")
 	d._action("settle")
-	d._process(1.5)
+	d._process(4.0)
 	d._action("pick0")
 	await _frame()
 	_check(d.game.day==4 and d.coaching(),"first audit")
@@ -302,13 +317,14 @@ func _run() -> void:
 	_check(d.lesson[0].contains("%d 根" % opposing) and d.lesson[0].contains("$5"), "current audit count and per-candle penalty")
 	if d.game.preview(d.side,d.stake).capital>=d.game.target:
 		d._action("settle")
-		d._process(1.5)
+		d._process(4.0)
 		d._action("pick0")
 		await _frame()
 		_check(d.game.day==5 and not d.coaching() and d.lesson==["",""],"independent from night five")
 	await _bounty()
 	DirAccess.remove_absolute(d.profile_path)
 	if FileAccess.file_exists(d.profile_path + ".bak"): DirAccess.remove_absolute(d.profile_path + ".bak")
+	tube.free()
 	view.free()
 	print("LESSONS completed, failures ",errors)
 	quit(int(errors>0))

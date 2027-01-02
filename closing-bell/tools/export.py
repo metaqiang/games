@@ -81,7 +81,7 @@ func _initialize():
             "rain_skyline.gdshader", "prop_finish.gdshader", "prop_outline.gdshader", "prop_steam.gdshader",
             "contact.gdshader", "phosphor_glass.gdshader", "trader_props.gd", "quote_surface.gd", "desk_focus.gdshader", "tape_motion.gd",
             "order_glaze.gdshader", "security_paper.gdshader",
-            "financial_district.png", "treasury.gd", "gilt.png", "banknotes.png", "itinerary.gd", "folio_tabs.gd", "desk_input.gd", "fonts/moonquay_text.ttf", "fonts/press_latin.ttf", "fonts/terminal.ttf", "fonts/press_serif.ttf", "fonts/press_serifkr.ttf", "desk_veneer.gdshader", "desk_finish.gdshader", "night_felt.gdshader", "night_metal.gdshader",
+            "financial_district.png", "treasury.gd", "gilt.png", "banknotes.png", "itinerary.gd", "map_surface.gd", "contract_slip.gd", "pile_label.gd", "desk_transition.gd", "folio_tabs.gd", "desk_input.gd", "fonts/moonquay_text.ttf", "fonts/press_latin.ttf", "fonts/terminal.ttf", "fonts/press_serif.ttf", "fonts/press_serif_bold.ttf", "fonts/press_serifkr.ttf", "fonts/press_serifkr_bold.ttf", "fonts/crt_pixel_16.ttf", "desk_veneer.gdshader", "desk_finish.gdshader", "night_felt.gdshader", "night_metal.gdshader",
             "localization.gd", "felt.gdshader", "undertow.gdshader", "phosphor.gdshader", "banknote.gd",
             "dealer.png", "daybreak.png", "wordmark.png", "exchange_hall.png", "icon.svg", "cabinet.png", "relics.png", "fonts/ark_pixel_12px_zh_cn.ttf", "fonts/hangul.gd", "fonts/pixel_fallback.gd", "prop_halation.gdshader"]:
         var path: String = "res://" + name
@@ -116,7 +116,7 @@ func _initialize():
             printerr("Packaged market failed at ", count, " candles")
             quit(7)
             return
-    var lengths := {{"opening-bell": 48.0, "ticker-room": 80.0, "fast-tape": 80.0}}
+    var lengths := {{"opening-bell": 48.0, "ticker-room": 160.0, "fast-tape": 160.0, "margin-call": 160.0}}
     for stem in lengths:
         var music = load("res://audio/" + stem + ".ogg")
         if music == null or not music.loop or absf(music.get_length()-lengths[stem])>0.01:

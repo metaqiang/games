@@ -1,6 +1,6 @@
 extends SceneTree
-## Verify the renderer's actual cumulative coordinates rather than only the
-## final rules result. Every target of each card, in every legal width.
+## Verify the renderer's actual cumulative coordinates and smooth dynamic
+## Y-axis auto-scaling across every target of each card, in every legal width.
 const Market=preload("res://market.gd")
 const Motion=preload("res://tape_motion.gd")
 var checks:=0
@@ -29,14 +29,15 @@ func _initialize()->void:
 			g.hand[0]=g._item(card,"card")
 			chart.sync(g,0.,true)
 			var start:=chart.prices.duplicate()
-			var scale:=Vector2i(chart.low,chart.high)
+			var start_scale:=Vector2i(chart.low,chart.high)
 			for slot in width:
 				var before:=g.serialize()
 				var values:=g.inspect_card(0,slot)
 				chart.sync(g,1.,false)
-				check(g.serialize()==before and chart.prices==start, "preview is inert")
+				check(g.serialize()==before and chart.prices==start and Vector2i(chart.low,chart.high)==start_scale, "preview is inert")
 				check(g.play(0,slot) and g.deltas==values,"live move")
 				var finish:=close_path(values)
+				var finish_bounds:=Motion.bounds_for(values)
 				chart.sync(g,2.,false)
 				check(chart.prices==start,"no first-frame jump")
 				for tick in range(1,10):
@@ -45,18 +46,15 @@ func _initialize()->void:
 					for k in width:
 						var a:=chart.prices[k]
 						var b:=chart.prices[k+1]
-						check(minf(a,b)>=chart.low-.001 and maxf(a,b)<=chart.high+.001,"within printed scale")
+						check(minf(a,b)>=chart.view_low-.001 and maxf(a,b)<=chart.view_high+.001,"within animated auto-scale")
 						if values[k]==g.original[k]:
 							check(absf((b-a)-values[k])<.0001,"unchanged height and direction")
 						check(absf(b-lerpf(start[k+1],finish[k+1],smoothstep(0.,1.,t)))<.0001,"continuous cumulative path")
 				chart.sync(g,3.,false)
-				check(chart.prices==finish and not chart.moving and Vector2i(chart.low,chart.high)==scale,"exact close without zoom")
-				for other in range(1,g.hand.size()):
-					for at in width:
-						var path:=Array(close_path(g.inspect_card(other,at)))
-						check(path.min()>=chart.low and path.max()<=chart.high,"second play fits")
+				check(chart.prices==finish and not chart.moving and Vector2i(chart.low,chart.high)==finish_bounds,"exact close and tight auto-scale")
+				check(is_equal_approx(chart.view_low,float(finish_bounds.x)) and is_equal_approx(chart.view_high,float(finish_bounds.y)),"view bounds settle cleanly")
 				check(g.undo(),"undo")
 				chart.sync(g,4.,true)
-				check(chart.prices==start and not chart.moving,"reduce motion instantly restores")
+				check(chart.prices==start and not chart.moving and Vector2i(chart.low,chart.high)==start_scale,"reduce motion instantly restores")
 	print("Candle motion: %d checks, %d failures"%[checks,failures])
 	quit(int(failures>0))

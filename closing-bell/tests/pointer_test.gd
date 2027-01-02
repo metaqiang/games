@@ -364,10 +364,11 @@ func _run() -> void:
 		_check(desk.game.difficulty==0 and desk.game.candles==n and not desk.zones.has("bar%d"%n),"custom trade")
 		var last := "bar%d"%(n-1)
 		var edit := desk.game.inspect_card(2,n-1)
+		var next_drawn: Dictionary = desk.game.draw_pile[0]
 		await _drag("card2",last)
-		_check(desk.game.deltas==edit and desk.game.used==[2],"drop on last column")
+		_check(desk.game.deltas==edit and desk.game.plays()==1 and desk.game.hand[2]==next_drawn,"drop on last column draws replacement")
 		await _key(KEY_Z)
-		_check(desk.selected<0 and desk.game.used.is_empty(),"choice click does not bleed into hand")
+		_check(desk.selected<0 and desk.game.plays()==1,"v9 commits play without undo")
 		_music_transition()
 		desk.game.start_classic(1)
 		desk._process(1)
@@ -416,8 +417,8 @@ func _run() -> void:
 			_check(desk._zone_at(Vector2(1194,151)) == "", "balance cannot settle a trade")
 			await _click("settle")
 			_check(desk.zones.is_empty(),"settlement input lock")
-			for t in 8:
-				desk._process(0.16)
+			for t in 20:
+				desk._process(0.18)
 				await _draw_frame()
 			if desk.screen!="reward": break
 			await _click("pick%d"%(moves[3]%10))

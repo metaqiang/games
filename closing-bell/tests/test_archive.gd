@@ -72,7 +72,7 @@ func _catalog() -> void:
 	d.locale = "zh_CN"
 	for locale in ["zh_CN","zh_TW"]:
 		d.locale=locale
-		_check(d.tr_text("押涨")=="做多" and d.tr_text("押跌")=="沽空",locale+" desk directions")
+		_check(d.tr_text("押涨")=="做多" and d.tr_text("押跌")=="做空",locale+" desk directions")
 	d.locale="zh_CN"
 
 

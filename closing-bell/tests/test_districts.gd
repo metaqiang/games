@@ -22,7 +22,7 @@ func _check(ok: bool, name: String) -> void:
 		printerr("FAIL ",name)
 
 func _frame(name := "") -> void:
-	d._process(1.8)
+	d._process(4.0)
 	d.queue_redraw()
 	for frame in 3:
 		await process_frame
@@ -37,11 +37,14 @@ func _click(id: String, shot := "") -> void:
 	var box: Rect2 = d.zones[id]
 	_check(d._zone_at(box.get_center()) == id,"unobstructed " + id)
 	_check(Rect2(Vector2.ZERO,Vector2(view.size)).has_point(d.to_global(box.get_center())), "visible " + id)
+	await _click_at(box.get_center(),shot)
+
+func _click_at(point: Vector2, shot := "") -> void:
 	for pressed in [true,false]:
 		var e := InputEventMouseButton.new()
 		e.pressed = pressed
 		e.button_index = MOUSE_BUTTON_LEFT
-		e.position = d.to_global(box.get_center())
+		e.position = d.to_global(point)
 		d._input(e)
 	await _frame(shot)
 
@@ -57,6 +60,23 @@ func _pad(code: JoyButton) -> void:
 	e.pressed = true
 	e.button_index = code
 	d._input(e)
+	await _frame()
+
+func _labels() -> void:
+	for code in Desk.Languages.CODES:
+		d.locale = code
+		await _frame()
+		var rects: Array[Rect2] = []
+		for name in Desk.Itinerary.LABELS:
+			var title := d.tr_text(Desk.Itinerary.LABELS[name])
+			if name == "bell": title = d.tr_text("第 12 夜")+"  "+title
+			var rect: Rect2 = d.zones["place_"+name]
+			var width := d.bold.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+			_check(width<=rect.size.x,code+" readable label "+title)
+			for other in rects:
+				_check(not rect.intersects(other),code+" distinct map labels")
+			rects.append(rect)
+	d.locale = "zh_CN"
 	await _frame()
 
 func _press_office() -> void:
@@ -92,14 +112,14 @@ func _press_office() -> void:
 	d._action("settle")
 	await _frame("press_services")
 	_check(d.game.last.upgrade_bonus==d.game.UPGRADE_BONUS,"posted upgrade bonus")
-	_check(d.game.route_lanes()==[0,2] and not d.zones.has("route2"),"press reaches only the two outside stops")
+	_check(d.game.route_lanes()==[2,3] and not d.zones.has("route2"),"press reaches the two rightmost stops")
 	if not d.game.needs_route(): return
-	_check(d.zones.route0.get_center().x<500 and d.zones.route1.get_center().x>900,"service map uses absolute columns")
+	_check(d.zones.place_wire.end.x<d.zones.route0.position.x and d.zones.route0.end.x<d.zones.route1.position.x,"service map uses absolute columns")
 	var log := d.game.serialize()
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	_check(d.game.route_cursor==1 and d.game.serialize()==log,"D-pad previews only")
 	await _pad(JOY_BUTTON_A)
-	_check(d.game.route_log==[2,2] and not d.game.needs_route(),"confirm rightmost service")
+	_check(d.game.route_log==[2,3] and d.game.bidding(),"confirm rightmost service")
 	await _click("pick0")
 	var restored := Desk.Market.new()
 	_check(restored.restore(d.game.serialize()) and restored.hand==d.game.hand and restored.deck==d.game.deck,"replay print and service")
@@ -118,6 +138,17 @@ func _legacy() -> void:
 	_check(d.game.route_cursor==1 and d.game.needs_route(),"preview exchange")
 	await _key(KEY_ENTER)
 	_check(d.game.exchanging(),"Enter visits previewed destination")
+	_check(d.game._start_version(42,Desk.Market.STANDARD,5,7),"CB7 press run")
+	d._go_trade()
+	await _frame()
+	await _pad(JOY_BUTTON_Y)
+	await _click("route2")
+	await _click("pick0")
+	await _pad(JOY_BUTTON_Y)
+	_check(d.game.route_lanes()==[0,2] and d.zones.route0.end.x<d.zones.place_wire.position.x
+		and d.zones.place_wire.end.x<d.zones.route1.position.x,"CB7 press keeps original service positions")
+	await _click("route0")
+	_check(d.game.route_log==[2,0] and not d.game.needs_route(),"CB7 press can still visit its left stop")
 
 func _run() -> void:
 	view.size = Vector2i(1440,810)
@@ -138,6 +169,18 @@ func _run() -> void:
 	await _key(KEY_R)
 	await _frame("view")
 	_check(d.overlay == "itinerary" and not d.zones.has("route0"), "preview is read-only")
+	await _labels()
+	var state := d.game.serialize()
+	for stop in ["insurance","wire","clearing","auction"]:
+		var id: String = "place_"+stop
+		await _click(id)
+		_check(d.hover==id and d.overlay=="itinerary" and state==d.game.serialize(),"inspect without travel "+stop)
+	await _click_at(Vector2(1200,618))
+	_check(d.overlay.is_empty() and state==d.game.serialize(), "dismiss on empty parchment")
+	await _key(KEY_R)
+	await _key(KEY_ESCAPE)
+	_check(d.overlay.is_empty(), "Esc closes preview")
+	await _key(KEY_R)
 	await _click("close")
 	d._action("settle")
 	await _frame("fork")
@@ -154,6 +197,9 @@ func _run() -> void:
 	await _key(KEY_RIGHT)
 	_check(d.game.route_cursor==2 and d.game.serialize()==snapshot,"inspect press without travel")
 	await _frame("press_route")
+	await _click("place_auction")
+	await _key(KEY_ENTER)
+	_check(d.game.needs_route() and d.game.serialize()==snapshot,"inspecting a future stop cannot confirm an earlier preview")
 	await _click("route1","swap")
 	_check(d.game.exchanging(),"pointer activates the clicked node directly")
 	for locale in ["en","de","zh_CN"]:

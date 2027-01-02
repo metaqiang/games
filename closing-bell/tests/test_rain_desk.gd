@@ -73,12 +73,22 @@ func _projected(id: String, node: Node3D, local := Vector3.ZERO) -> void:
 func _scene() -> void:
 	_check(d.office.view.size == Desk.Office.render_extent(view.size) and d.office.backdrop.size == Vector2(view.size) and d.office.backdrop.position == -d.position, "full bleed")
 	_check(d.office.camera.is_current(), "live scene camera")
-	_check(d.office.view.msaa_3d == Viewport.MSAA_DISABLED, "native geometry without MSAA")
+	_check(d.office.view.msaa_3d == (Viewport.MSAA_4X if d.office._forward else Viewport.MSAA_DISABLED), "MSAA matches renderer tier")
 	_check(d.office.warm.shadow_enabled and d.office.warm.spot_angle<=58., "banker lamp casts shadows")
 	var start := d.office.camera.position
 	var rain := d.clock
 	await _frame(0.5)
 	_check(d.office.city._glass.get_shader_parameter("seconds") > rain, "rain clock")
+	# Sample the first flash at its peak and just past the 150 ms envelope.
+	var base:=d.office.window.light_energy
+	await _frame(30.035-d.clock)
+	_check(d.office.city._city.get_shader_parameter("lightning")>.99 and d.office.window.light_energy>base,"sky and window flash together")
+	d.calm=true
+	await _frame(0.)
+	_check(d.office.city._city.get_shader_parameter("lightning")==0. and d.office.window.light_energy==base,"calm cuts an active flash")
+	d.calm=false
+	await _frame(.12)
+	_check(d.office.city._city.get_shader_parameter("lightning")==0. and d.office.window.light_energy==base,"window returns to night")
 	if gpu:
 		var image := d.office.view.get_texture().get_image()
 		_check(image != null and image.get_size() == d.office.view.size, "3D render target")
@@ -120,24 +130,52 @@ func _scene() -> void:
 	for pixel in [Vector2(43,50),Vector2(799,313),Vector2(770,436)]:
 		var point:=d.office._tube_point(pixel)
 		_check(d.office.tube_pixel(point).distance_to(pixel)<.05,"glass input round trip")
-	await _click("map")
-	_check(d.overlay=="itinerary","map preview")
+	_check(not d.zones.has("sheet") and not d.zones.has("deck"),"no floating folio tabs")
+	_projected("map",d.office.chart)
+	for sx in [-1.,1.]:
+		for sy in [-1.,1.]:
+			var edge:=d.office.CHART*.49
+			_projected("map",d.office.chart,Vector3(edge.x*sx,edge.y*sy,.003))
+	var corner:=d.office.map_corner.basis
+	_move(_target("map"))
+	await _frame(.18)
+	_check(d.office.map_lift>.8 and d.office.map_corner.basis!=corner,"fold lifts on hover")
 	var before:=d.game.serialize()
-	await _click("deck")
-	_check(d.overlay=="deck","page to deck")
 	await _click("map")
-	_check(d.overlay=="itinerary" and d.game.serialize()==before,"index leaves run intact")
+	await _frame(.42)
+	_check(d.overlay=="itinerary" and d.office.camera.position.x<-.8,"map preview swings camera directly to left dossier")
+	await _click("place_press")
+	_check(d.overlay=="itinerary" and d.game.serialize()==before,"preview is read-only")
+	_button(Vector2(18,16),true)
+	_button(Vector2(18,16),false)
+	await _frame(.45)
+	_check(d.overlay=="","empty map space closes the preview")
+	for code in [KEY_R,KEY_ESCAPE]:
+		var key:=InputEventKey.new()
+		key.keycode=code
+		key.pressed=true
+		view.push_input(key,true)
+		await _frame(.45)
+		_check(d.overlay==("itinerary" if code==KEY_R else ""),"R opens the chart and Esc closes it")
+	await _click("map")
 	await _click("close")
-	await _click("deck")
-	_check(d.overlay=="deck","binding opens deck directly")
-	await _click("close")
+	await _frame(.45)
 	for pile in d.office.TRAY_KEYS:
 		await _click(pile)
-		_check(d.overlay=="deck","physical tray opens inventory")
-		await _click("close")
-	await _click("sheet")
-	_check(d.overlay=="itinerary","paper opens map directly")
-	await _click("close")
+		await _frame(.42)
+		_check(d.overlay=="deck" and d.office.push==1.,"tray brings the CRT inventory forward")
+		var glass:=d.to_global(d.office._tube_point(Vector2(420,210)))
+		_button(glass,true)
+		_button(glass,false)
+		await _frame()
+		_check(d.overlay=="deck","glass does not dismiss the inventory")
+		if pile=="draw_stack":
+			await _click("close")
+		else:
+			_button(Vector2(18,16),true)
+			_button(Vector2(18,16),false)
+		await _frame(.45)
+		_check(d.overlay=="" and d.office.push==0. and d.game.serialize()==before,"return to unchanged trade")
 	for i in 5:
 		_projected("card%d" % i, d.office.tickets[i])
 	for i in d.office.KEYS.size():
@@ -145,7 +183,12 @@ func _scene() -> void:
 	_projected("settle", d.office.props.bell, Vector3(0, 0.26, 0))
 	await _click("short")
 	await _click("two")
+	await _frame(.24)
 	_check(d.side == -1 and d.stake == 2, "short 2×")
+	for i in 5:
+		var active:=i in [1,3]
+		_check((d.office.caps[i].position.z<.085)==active,"latched depth %d"%i)
+		_check((d.office.pilots[i].emission_energy_multiplier>1.)==active,"pilot %d"%i)
 	_check(d.office.tension>0. and d.office.warm.light_energy<Desk.Office.LAMP_POWER,"double tightens the light")
 	await _click("four")
 	_check(d.stake==4 and d.game.preview(d.side,d.stake).stop==2,"fourfold key and stop")
@@ -169,60 +212,64 @@ func _turn() -> void:
 	var card := "card%d" % opening.x
 	var bar := "bar%d" % opening.y
 	var expected := d.game.inspect_card(opening.x, opening.y)
+	var next_drawn: Dictionary = d.game.draw_pile[0]
 	var slip := d.office.tickets[opening.x]
 	var rest := slip.position.y
 	var motion=d.office.printheads[0].tape
 	var before:PackedFloat32Array=motion.prices.duplicate()
-	var scale:=Vector2i(motion.low,motion.high)
 	await _click(card)
 	await _frame(0.15)
 	_check(d.selected == opening.x and slip.position.y > rest, "selected card rises")
 	for i in d.game.candles:
-		var u := (87.0 + 714.0 * (i + 0.5) / d.game.candles) / 840.0
+		var u := (80.0 + 730.0 * (i + 0.5) / d.game.candles) / 840.0
 		_projected("bar%d" % i, d.office.panel, Vector3((u-0.5)*d.office.GLASS.x, 0, 0))
 	_move(_target(bar))
 	await _frame(.12)
 	_check(motion.prices==before,"aim leaves the candles in place")
 	await _click(bar)
 	_check(motion.prices==before and motion.moving,"interpolation starts from glass")
-	_check(d.game.deltas == expected and d.game.used == [opening.x], "click card then candle")
-	await _frame(.122)
-	var contact:=slip.position
-	await _frame(.031)
-	_check(contact.is_equal_approx(slip.position) and Engine.time_scale==1.,"local hit-stop leaves simulation running")
-	await _frame(.047)
-	_check(scale==Vector2i(motion.low,motion.high) and motion.prices!=before,"fixed axis mid-flight")
-	_check(not d.zones.has(card) and slip.position.y < rest, "spent card lowers")
-	var to_eye := (d.office.camera.global_position-slip.global_position).normalized()
-	_check(slip.global_basis.z.dot(to_eye)<-.4, "printed reverse faces the player")
-	_projected("undo",slip)
-	var halfway:PackedFloat32Array=motion.prices.duplicate()
-	await _click("undo")
-	_check(motion.prices==halfway,"rapid undo does not skip to the end")
-	await _frame(0.4)
-	_check(motion.prices==before and not motion.moving,"restored exact chart")
-	_check(d.game.used.is_empty(), "undo restores hand")
-	var here := _target(card)
+	_check(d.game.deltas == expected and d.game.plays() == 1 and d.game.hand[opening.x] == next_drawn, "click card then candle draws replacement")
+	_check(not d.zones.has("undo"), "no undo hitbox on Balatro v9")
+	await _frame(.12)
+	_check(d.office.spent_fly.visible and Engine.time_scale==1., "spent card flies toward discard tray")
+	await _frame(.08)
+	var span_vals:=Array(motion.prices)
+	_check(motion.view_low<=float(span_vals.min())+.001 and motion.view_high>=float(span_vals.max())-.001 and motion.prices!=before,"smooth dynamic scale contains bars mid-flight")
+	await _frame(.30)
+	_check(not d.office.spent_fly.visible and slip.visible and d.zones.has(card), "drawn card settles into vacated slot cleanly")
+	var undo_key := InputEventKey.new()
+	undo_key.pressed = true
+	undo_key.keycode = KEY_Z
+	view.push_input(undo_key, true)
+	await _frame(.05)
+	_check(d.game.deltas == expected and d.game.plays() == 1, "Z does not undo committed play")
+	var second_slot := (opening.x + 1) % d.game.hand.size()
+	var card2 := "card%d" % second_slot
+	var bar2 := "bar%d" % ((opening.y + 1) % d.game.candles)
+	var expected2 := d.game.inspect_card(second_slot, (opening.y + 1) % d.game.candles)
+	var here := _target(card2)
 	_move(here)
 	_button(here, true)
-	var drop := _target(bar)
+	var drop := _target(bar2)
 	_move(drop)
 	await _frame()
-	_check(d.dragging and d.aim == opening.y and d.game.used.is_empty(), "drag preview")
+	_check(d.dragging and d.aim == (opening.y + 1) % d.game.candles and d.game.plays() == 1, "drag preview")
 	_button(drop, false)
-	await _frame()
-	_check(d.game.deltas == expected and d.game.used == [opening.x], "drop once")
+	await _frame(.30)
+	_check(d.game.deltas == expected2 and d.game.plays() == 2 and second_slot in d.game.used, "drop second play")
+	_check(not d.office.tickets[second_slot].visible and not d.office.spent_fly.visible, "final spent card hides inside discard tray without clipping")
 	var quote := d.game.preview(d.side, d.stake)
 	await _click("settle")
 	_check(d.reel >= 0 and d.game.capital == quote.capital, "bell commits")
 	var tube:ShaderMaterial=d.office.printheads[0].glass
 	await _frame(d.STRIKE)
 	_check(tube.get_shader_parameter("discharge").y>0.,"bell trips the horizontal sync")
-	await _frame(1.8)
+	await _frame(3.6)
 	_check(tube.get_shader_parameter("discharge")==Vector2.ZERO,"tube recovers after settlement")
 	_check(d.game.needs_route(), "first fork")
 	var branch:=d.game.serialize()
 	await _click("route2")
+	await _frame(.45)
 	_check(d.game.upgrading() and d.zones.has("pick0"),"press opens without a second click")
 	var balance := d.game.capital
 	await _click("pick0")
@@ -232,6 +279,7 @@ func _turn() -> void:
 	d._go_trade()
 	await _frame(.5)
 	await _click("route1")
+	await _frame(.45)
 	_check(d.game.exchanging() and not d.zones.has("route_accept"), "direct exchange")
 	await _click("replace4")
 	_check(d.game.replace_slot==4, "replace fifth ticket")
@@ -281,6 +329,12 @@ func _contract_and_risk() -> void:
 	await _click("two")
 	await _frame(.7)
 	_check(d.game.preview(d.side,d.stake).liquidated and office.tension>.95,"stop line carries highest tension")
+	var tube:ShaderMaterial=office.printheads[0].glass
+	office.sync_wait=.004
+	await _frame(1./120.)
+	_check(tube.get_shader_parameter("pressure")>.95 and tube.get_shader_parameter("line_slip"),"risk trips a row of the raster")
+	await _frame(1./120.)
+	_check(not tube.get_shader_parameter("line_slip"),"raster locks again on the next frame")
 	d.calm=true
 	await _frame()
 	var eye:=office.camera.transform
@@ -290,11 +344,13 @@ func _contract_and_risk() -> void:
 	_check(office.camera.transform==eye and office.lean==Vector2.ZERO,"calm disables parallax and breathing")
 	_check(not office.dust.visible and office.props.handset.position==Vector3.ZERO,"calm air and receiver")
 	_check(office.warm.light_energy==power and office.effect.get_shader_parameter("seconds")==0.,"no flicker or moving grain")
+	_check(office.air.get_shader_parameter("seconds")==0. and office.city._city.get_shader_parameter("lightning")==0.,"calm smoke and sky")
+	_check(tube.get_shader_parameter("seconds")==0. and tube.get_shader_parameter("pressure")==0. and not tube.get_shader_parameter("line_slip"),"calm raster under pressure")
 	d.calm=false
 	await _click("settle")
 	await _frame(d.STRIKE+d.game.last.exit*d.BEAT)
 	_check(office.printheads[0].glass.get_shader_parameter("discharge").y==1.,"stop jolts the glass")
-	await _frame(1.2)
+	await _frame(3.6)
 
 
 func _run() -> void:

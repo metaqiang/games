@@ -80,12 +80,13 @@ func _trade_and_undo() -> void:
 	_keys([KEY_ENTER, KEY_1, KEY_LEFT])
 	_check(desk.aim == 7 and desk.game.used.is_empty(), "preview last candle")
 	var edited := desk.game.inspect_card(0,0)
+	var next_drawn: Dictionary = desk.game.draw_pile[0]
 	_keys([KEY_RIGHT, KEY_ENTER])
-	_check(desk.game.used == [0] and desk.game.deltas == edited, "wrap right and play")
+	_check(desk.game.plays() == 1 and desk.game.hand[0] == next_drawn and desk.game.deltas == edited, "wrap right, play, and draw replacement")
 	_keys([KEY_2, KEY_ESCAPE])
 	_check(desk.selected == -1 and desk.overlay.is_empty(), "escape cancels selection first")
 	_keys([KEY_2, KEY_RIGHT, KEY_SPACE, KEY_3])
-	_check(desk.selected == -1 and desk.game.used == [0, 1], "no third play")
+	_check(desk.selected == -1 and desk.game.plays() == 2 and desk.game.used == [1], "no third play")
 	_keys([KEY_D, KEY_S, KEY_ESCAPE])
 	_check(desk.overlay == "menu" and not desk.save_error, "open menu")
 	var saved := desk.game.serialize()
@@ -113,13 +114,11 @@ func _trade_and_undo() -> void:
 	_check(desk.screen == "trade" and desk.palette_chosen and not desk.green_up, "changed colours persist")
 	_check(desk.game.serialize() == saved and desk.side == -1 and desk.stake == 2, "colour setting preserves order")
 	_keys([KEY_Z])
-	_check(desk.game.deltas == edited and desk.game.used == [0], "undo after reloading")
-	_keys([KEY_Z, KEY_Z])
-	_check(desk.game.deltas == desk.game.original and desk.game.used.is_empty(), "undo to opening")
+	_check(desk.game.plays() == 2 and desk.game.serialize() == saved, "Z does not undo committed v9 plays")
 
 
 func _settle_and_resume() -> void:
-	_keys([KEY_A, KEY_W, KEY_1, KEY_RIGHT, KEY_SPACE])
+	_keys([KEY_A, KEY_W])
 	var expected: int = desk.game.preview(1, 1).capital
 	_keys([KEY_ENTER, KEY_ENTER, KEY_1, KEY_ESCAPE])
 	_check(desk.reel >= 0 and desk.game.phase == "reward", "lock keys during replay")
@@ -138,7 +137,7 @@ func _settle_and_resume() -> void:
 	_check(desk.screen == "trade" and desk.game.day == 2, "advance by one night")
 	_check(desk.game.relics.is_empty() and desk.game.fresh_slot >= 0 and desk.game.hand[desk.game.fresh_slot] == offers[2] and desk.game.capital == expected, "exchange guarantees the third card without cash")
 	_keys([KEY_ENTER])
-	desk._process(1.5)
+	desk._process(4.0)
 	_check(desk.screen == "reward" and desk.reel < 0, "finish normal animation")
 
 
@@ -149,7 +148,7 @@ func _contract_and_resume() -> void:
 	_keys([KEY_C])
 	_check(desk.game.contract.is_empty() and not desk.game.signed_contract, "night one has no deal")
 	_keys([KEY_2, KEY_LEFT, KEY_ENTER, KEY_3, KEY_LEFT, KEY_ENTER, KEY_S, KEY_ENTER])
-	desk._process(1.5)
+	desk._process(4.0)
 	_keys([KEY_1])
 	_check(desk.game.day == 2 and desk.game.capital == 144, "opening profit plus card cash")
 	_check(desk.game.contract.get("id") == "rise", "night two offers a rising deal")

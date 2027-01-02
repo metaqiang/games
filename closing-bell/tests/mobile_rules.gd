@@ -8,7 +8,7 @@ var out: FileAccess
 func _data() -> Dictionary:
 	var rows: Dictionary = Market.new().get_script().get_script_constant_map()
 	# H5 0.10 still speaks CB5. Exercise the production legacy replay path.
-	for key in ["Route", "PILE_VERSION", "FOUR_MOVE", "ROUTE_VERSION", "ROUTE_MOVE", "HAND_SIZE", "SWAP_MOVE", "DISTRICT_RESERVE", "LEGACY_RESERVE"]:
+	for key in ["Route", "SERVICE_VERSION", "PILE_VERSION", "FOUR_MOVE", "ROUTE_VERSION", "ROUTE_MOVE", "HAND_SIZE", "SWAP_MOVE", "DISTRICT_RESERVE", "LEGACY_RESERVE"]:
 		rows.erase(key)
 	rows.TARGETS = rows.CLASSIC_TARGETS
 	rows.erase("CLASSIC_TARGETS")

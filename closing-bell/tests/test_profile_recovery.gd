@@ -137,7 +137,7 @@ func _piles() -> void:
 	_check(d.game.has_piles() and d.stake==4, "restore the selected leverage")
 	d._action("one")
 	d._action("settle")
-	d._process(1.6)
+	d._process(4.0)
 	d._action("route2")
 	_open()
 	_check(d.game.upgrading(),"resume at print shop")

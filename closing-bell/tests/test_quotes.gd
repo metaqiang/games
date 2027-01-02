@@ -100,7 +100,7 @@ func _details(phase: String) -> void:
 	_check(desk.overlay == "details" and "收盘明细" in desk.labels, phase + " / breakdown opens")
 	var caption := "第 %d 根停手  ·  计入合计" % (q.exit+1) if q.liquidated else "行情合计"
 	_check(caption in desk.labels and desk._pm(q.path[q.exit] * q.side) in desk.labels, phase + " / market sign and stop")
-	var tape := ("做多" if q.side > 0 else "沽空") + " ×%d" % q.stake
+	var tape := ("做多" if q.side > 0 else "做空") + " ×%d" % q.stake
 	_check(desk._money(q.path[q.exit] * q.stake) in desk.labels, phase + " / sized gain")
 	_check(("$%d → $%d" % [q.capital - q.pnl, q.capital]) in desk.labels, phase + " / reconciled cash")
 	_check(tape in desk.labels and desk._money(q.pnl) in desk.labels, phase + " / settled stake and payout")
@@ -117,7 +117,7 @@ func _settle() -> void:
 	_check(desk.counting() and not desk.zones.has("details"), "locked during tally")
 	desk._action("details")
 	_check(desk.overlay == "", "no early details during tally")
-	desk._process(2.0)
+	desk._process(4.0)
 	await _details("reward")
 	_open()
 	desk._go_trade()
@@ -150,7 +150,7 @@ func _legacy() -> void:
 	_check(desk.legacy_checked_night, "legacy eligibility survives reload")
 	desk._action("settle")
 	_check(not desk.legacy_checked_night, "legacy flag expires on settlement")
-	desk._process(2.0)
+	desk._process(4.0)
 
 
 func _ends() -> void:
@@ -187,7 +187,7 @@ func _witnesses() -> void:
 	await _frame()
 	_check("计入合计" in desk.labels and desk._pm(-6) in desk.labels and "+7" not in desk.labels, "stop at candle 2 discards the remaining rise")
 	desk._action("settle")
-	desk._process(2.0)
+	desk._process(4.0)
 	_check(desk.game.last.pnl == -20, "loss and fee")
 	await _details("reward")
 	save.moves = [20,30,15,52]
@@ -198,7 +198,7 @@ func _witnesses() -> void:
 	await _frame()
 	_check("计入合计" in desk.labels and "+11" in desk.labels and "未履约" in desk.labels, "last candle breaks deal")
 	desk._action("settle")
-	desk._process(2.0)
+	desk._process(4.0)
 	_check(desk.game.last.pnl == -17 and desk.game.last.contract_bonus == -6, "short payout and breach")
 	await _details("reward")
 	desk.free()

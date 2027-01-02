@@ -48,7 +48,7 @@ func _run() -> void:
 	for number: String in ["-9223372036854775808","9223372036854775807","0","-42","9007199254740993"]:
 		for l in 3:
 			for n in range(3,9):
-				var code := "CB7-%d-%d-%s" % [l,n,number]
+				var code := "CB%d-%d-%d-%s" % [Market.VERSION,l,n,number]
 				Setup.paste(d, " "+code.to_lower()+"\n")
 				check(d.seed_text==number and d.next_difficulty==l and d.next_candles==n, "parse " + code)
 				check(d.game.start(d.seed_text.to_int(),d.next_difficulty,d.next_candles), "start "+code)
@@ -56,11 +56,11 @@ func _run() -> void:
 				var replay := Market.new()
 				check(replay.restore(d.game.serialize()) and replay.run_seed==d.game.run_seed
 					and replay.deltas==d.game.deltas and replay.hand==d.game.hand,"save "+code)
-	for version in [5,6]:
+	for version in [5,6,7,8]:
 		var legacy := "CB%d-1-5-42" % version
 		Setup.paste(d,legacy)
 		check(d.seed_version==version and d.game._start_version(42,1,5,version) and Setup.share(d)==legacy, "legacy code "+legacy)
-	for bad in ["","-","4.2","- 2","12 34","ABC","CB4-1-5-42","CB8-1-5-42","CB05-1-5-42",
+	for bad in ["","-","4.2","- 2","12 34","ABC","CB4-1-5-42","CB10-1-5-42","CB05-1-5-42",
 			"CB5-3-4-1","CB5-2-2-1","CB5-1-9-1","CB5-1-8-","CB5-2-7---12",
 			"9223372036854775808","-9223372036854775809","123456789012345678901",
 			"0x03","CB5-0-3--9223372036854775809"," 12\n3 ", "CB5-０-５-６"]:
@@ -144,7 +144,7 @@ func _integrate() -> void:
 	await _click(d,"begin_run")
 	check(d.overlay == "confirm" and Setup.share(d) == code, "pending replacement preserves current run")
 	d._action("confirm")
-	check(d.game.run_seed == 0 and Setup.share(d) == "CB7-2-7-0", "zero is an explicit seed")
+	check(d.game.run_seed == 0 and Setup.share(d) == "CB%d-2-7-0" % Market.VERSION, "zero is an explicit seed")
 	d.free()
 	for suffix in ["", ".bak", ".new"]:
 		if FileAccess.file_exists(path + suffix): DirAccess.remove_absolute(path + suffix)

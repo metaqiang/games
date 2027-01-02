@@ -1,5 +1,5 @@
 extends SceneTree
-## CB7 inventory, upgrade, settlement and replay invariants.
+## Inventory, upgrade, settlement and replay invariants.
 const Market = preload("res://market.gd")
 var checks := 0
 var failures := 0
@@ -48,6 +48,7 @@ func _draws() -> bool:
 		var waiting := g.draw_pile.duplicate()
 		var first := g.opening_hint
 		if not g.play(first.x,first.y) or not g.undo() or not g.play(first.x,first.y): return false
+		_check(waiting[0] in g.hand and g.discard_pile.size() == 1 and g.draw_pile.size() == 1, "first play draws immediately from draw pile")
 		var second := g.bell_follow_up(1,1)
 		if not g.play(second.x,second.y) or g.settle(1,1).bell_bonus != Market.BELL_PRIZE: return false
 		var branch := run_seed % 3
@@ -63,7 +64,7 @@ func _draws() -> bool:
 			if branch == 1: _check(old not in g.deck and not g._owned.has(old.id), "exchange removes outgoing card")
 			else: _check(selected.upgraded and g.upgraded_last_night(), "upgrade survives shuffle")
 		_check(_partition(g) and g.deck.size() == 7, "no duplicates after first fork")
-		for card in waiting: _check(card in g.hand, "draw remaining cards before recycling")
+		_check(waiting[1] in g.hand, "draw remaining cards before recycling")
 		if not Market.Route._trade(g) or not g.choose_route(0): return false
 		var chosen := g.rewards[0]
 		var cash := g.capital
@@ -108,9 +109,9 @@ func _upgrades() -> bool:
 				_check(q == ghost and q.upgrade_bonus == 5 and {"name":"升级","value":5} in q.details, "preview and upgrade credit")
 				_check(g.undo() and g.preview(1,1).upgrade_bonus == 0 and g.serialize() == before, "undo reverses upgrade credit")
 			2:
-				_check(g.route_lanes() == [0,2] and not g.choose_route(2), "outer services only")
+				_check(g.route_lanes() == [2,3] and not g.choose_route(2), "press reaches clearing and auction")
 				var choice := g.act % 2
-				if not g.choose_route(choice) or g.route_log[-1] != choice * 2: return false
+				if not g.choose_route(choice) or g.route_log[-1] != choice + 2: return false
 				if not g.pick(0): return false
 			_:
 				if night == 11 and g.deck.size()+g.rewards.size() == Market.CARDS.size():
@@ -155,6 +156,33 @@ func _leverage() -> bool:
 	return true
 
 
+func _services() -> bool:
+	var g := Market.new()
+	if not g.start(2026): return false
+	for district in g.districts:
+		_check(district == ["insurance","wire","clearing","auction"], "four distinct service stops")
+	for origin in 3:
+		for choice in 2:
+			g.restart()
+			if not Market.Route._trade(g) or not g.choose_route(origin): return false
+			if origin != 0 and not g.pick(0): return false
+			if not Market.Route._trade(g): return false
+			_check(g.route_lanes() == [origin,origin+1], "adjacent services from %d" % origin)
+			if not g.choose_route(choice): return false
+			var column := origin+choice
+			_check(g.route_log == [origin,column] and g.bidding() == (column == 3), "service column and offer")
+			_check((g.rewards[2].kind == "relic") == g.bidding(), "only auctions offer a relic")
+			if not g.pick(0) or g.service() != g.districts[0][column] or not _round_trip(g): return false
+	# Both press branches must reconstruct the old three-service offer and draw.
+	if not g._start_version(2026,1,5,7): return false
+	for choice in 2:
+		g.restart()
+		if not Market.Route._trade(g) or not g.choose_route(2) or not g.pick(0): return false
+		if not Market.Route._trade(g) or not g.choose_route(choice): return false
+		_check(g.districts[0].size()==3 and g.route_log==[2,2*choice] and _round_trip(g), "CB7 press replay")
+	return true
+
+
 func _old_codes() -> bool:
 	var g := Market.new()
 	for version in range(1,7):
@@ -170,7 +198,7 @@ func _old_codes() -> bool:
 
 
 func _initialize() -> void:
-	for method: String in ["_draws", "_upgrades", "_leverage", "_old_codes"]:
+	for method: String in ["_draws", "_upgrades", "_leverage", "_services", "_old_codes"]:
 		_check(call(method) == true, method + " completed")
-	print("CB7 piles and wagers: ", checks, " checks, ", failures, " failures")
+	print("CB8 piles and wagers: ", checks, " checks, ", failures, " failures")
 	quit(int(failures > 0))

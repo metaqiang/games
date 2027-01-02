@@ -151,7 +151,7 @@ func _run() -> void:
 	desk._process(0.29)
 	_shortcuts("tally")
 	_check(desk.reel > 0.20, "Alt+Enter cannot skip the count")
-	desk._process(2.0)
+	desk._process(4.0)
 	_check(desk.screen == "reward", "tally finishes normally")
 	_shortcuts("reward")
 	host.free()

@@ -121,13 +121,10 @@ func _aiming(d: PreviewDesk,count: int) -> bool:
 		d.hover="bar%d"%d.aim if not d.key_aim and d.aim>=0 else ""
 		await _frame(d)
 		_check(d.marks==baseline,"stable chart while aiming %s / %d"%[move,count])
-		var tape := g.inspect_card(d.selected,d.aim)
 		var expected: Array[String] = []
 		for i in count:
-			var label := d._pm(g.deltas[i])
-			if not tape.is_empty() and g.deltas[i]!=tape[i]: label+=" → "+d._pm(tape[i])
-			expected.append(label)
-		_check(d.labels==expected,"only edited amounts annotated")
+			expected.append(d._pm(g.deltas[i]))
+		_check(d.labels==expected,"aim does not spoil post-play amounts")
 	d.previous=g.deltas.duplicate()
 	d.played_at=d.clock
 	if not g.play(d.selected,d.aim): return false

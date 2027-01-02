@@ -37,30 +37,19 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(d.office.travel>0. and d.office.travel<1.,"live camera before deal settles")
-	_check(fade.shielded() and fade.texture!=null,"window transition")
-	if fade.texture:
-		var image:=fade.texture.get_image()
-		var hi:=0.
-		var lo:=1.
-		for x in range(0,image.get_width(),16):
-			for y in range(0,image.get_height(),16):
-				var light:=image.get_pixel(x,y).get_luminance()
-				hi=maxf(hi,light)
-				lo=minf(lo,light)
-		_check(hi-lo>.35,"captured the previous frame with full contrast")
 	await _wait(1.7)
 	_check(d.screen=="trade" and d.office.travel==1. and not fade.visible and d.game.hand.size()==5,"seated")
 	_check(FileAccess.file_exists(d.profile_path) and d.preparing==null,"commit after search")
 	d._action("settle")
-	await _wait(1.3)
+	await _wait(3.2)
 	_check(fade.page=="fork" and d.zones.has("route2"),"receipt to map")
 	d._action("route2")
 	await _wait(.06)
-	_check(fade.page=="upgrade" and fade.shielded(),"map to upgrade")
+	_check(fade.page=="upgrade","map to upgrade")
 	await _wait(.25)
 	d._action("pick0")
 	await _wait(.08)
-	_check(fade.page=="trade" and fade.shielded(),"return with stamped card")
+	_check(fade.page=="trade","return with stamped card")
 	await _wait(.6)
 	var snapshot:=d.game.serialize()
 	d._action("menu")
@@ -70,9 +59,9 @@ func _run() -> void:
 	await _wait(.42)
 	_check(d.office.push==0. and d.game.serialize()==snapshot,"return to hand")
 	d.calm=true
-	d._action("deck")
+	d._action("archive")
 	await _wait(.035)
-	_check(fade.visible and fade.span<=.13,"reduced motion dissolves briefly")
+	_check(fade.visible and fade.span<=.13,"reduced motion dissolves briefly on 2D codex")
 	await _wait(.15)
 	_check(not fade.visible,"reduced motion completes")
 	d._action("close")

@@ -65,7 +65,9 @@ func _show(d: Node2D, name: String) -> void:
 			var v:Vector2=d.office.camera.unproject_position(d.office.tickets[i].global_position)
 			var point:=d.to_local(v/scale)
 			_check(d._zone_at(point)=="card%d"%i, "high DPI card projection")
-		_check(not d.zones.map.intersects(d.zones.deck), "separate destinations on the binding")
+		_check(d._zone_at(d.zones.map.get_center())=="map" and not d.zones.has("deck"), "folded map access")
+		for tray in d.office.TRAY_KEYS:
+			_check(not d.zones.map.intersects(d.zones[tray]), "separate map and tray")
 	for id: String in d.zones:
 		var rect: Rect2 = d.zones[id]
 		var hit: Rect2 = d.get_global_transform() * rect

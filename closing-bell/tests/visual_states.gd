@@ -5,7 +5,7 @@ extends SceneTree
 ## Omit state names to capture every case. Use a separate directory for each size.
 const Desk = preload("res://desk.gd")
 const Scene = preload("res://desk.tscn")
-const STATES := ["title", "four", "upgrade", "upgraded", "terminal", "figures", "pad_help", "binder", "fork", "exchange", "map", "swing", "archive", "language", "menu", "desk_menu", "help", "leverage", "deck", "stars", "controls", "confirm", "receipt", "refund", "stopped", "alternate", "press", "spend", "payout", "teach", "learn", "lesson_two", "lesson_three", "study", "study_order", "bounty", "bonus", "won", "lost", "resume", "palette", "setup", "short_tape", "long_tape", "first", "preview", "bell", "trade",
+const STATES := ["title", "four", "upgrade", "upgraded", "terminal", "figures", "pad_help", "binder", "fork", "exchange", "map", "map_hover", "fold", "calm_deck", "swing", "archive", "language", "menu", "desk_menu", "help", "leverage", "deck", "legacy_deck", "stars", "controls", "confirm", "receipt", "refund", "stopped", "alternate", "press", "spend", "payout", "teach", "learn", "lesson_two", "lesson_three", "study", "study_order", "bounty", "bonus", "won", "lost", "resume", "palette", "setup", "short_tape", "long_tape", "first", "preview", "bell", "trade",
 		"stable", "aim_left", "aim_right", "easy",
 		"second", "contract", "audit", "late", "extreme", "settlement", "reward", "streak", "reroll"]
 # Opening moves from the winning seed 1 run in pointer_test.gd.
@@ -44,7 +44,7 @@ func _prepare(d: Desk, state: String) -> bool:
 		elif state=="four": d._action("four")
 		else:
 			d._action("settle")
-			d._process(2.)
+			d._process(4.0)
 			d._action("route2")
 			if not d.game.upgrading(): return false
 			if state=="upgraded": d._action("pick0")
@@ -63,14 +63,14 @@ func _prepare(d: Desk, state: String) -> bool:
 			d._action("guide_page2")
 			d._action("guide_try")
 		return d.overlay!=""
-	if state in ["desk_menu", "deck", "confirm", "stopped", "alternate"]:
+	if state in ["desk_menu", "legacy_deck", "confirm", "stopped", "alternate"]:
 		d.palette_chosen = true
 		var moves := [40,54] if state == "alternate" else [20,30]
 		if not d.game.restore({"version":4, "seed":"1", "difficulty":1, "candles":5, "moves":moves}): return false
 		d._action("resume")
 		match state:
 			"desk_menu": d._action("menu")
-			"deck": d._action("deck")
+			"legacy_deck": d._action("deck")
 			"confirm": d._action("daily")
 			"stopped": d._action("two")
 		return true
@@ -84,15 +84,20 @@ func _prepare(d: Desk, state: String) -> bool:
 			d.studies.act(d, "play1")
 			d.studies.act(d, "lane3")
 		return d.overlay == "study"
-	if state in ["fork","exchange","map","swing","binder"]:
+	if state in ["fork","exchange","map","map_hover","fold","calm_deck","swing","binder","deck"]:
 		d.palette_chosen=true
 		if not d.game.start(2026): return false
 		d._action("resume")
-		if state=="map": d._action("map")
-		elif state=="binder": d._action("deck")
+		if state in ["map","map_hover"]:
+			d._action("map")
+			if state=="map_hover": d.hover="place_press"
+		elif state=="fold": d.hover="map"
+		elif state in ["binder","deck","calm_deck"]:
+			d.calm=state=="calm_deck"
+			d._action("deck")
 		elif state!="swing":
 			d._action("settle")
-			d._process(2.)
+			d._process(4.0)
 			if state=="exchange": d._action("route1")
 			else: d.Itinerary.key_input(d,KEY_RIGHT)
 		return true
@@ -138,7 +143,7 @@ func _prepare(d: Desk, state: String) -> bool:
 		d.run_total_cards = 22 if win else 2
 		d._action("two")
 		d._action("settle")
-		d._process(2.0)
+		d._process(4.0)
 		return d.screen == state
 	if state in ["stable", "aim_left", "aim_right", "easy"]:
 		d.palette_chosen = true
@@ -216,7 +221,7 @@ func _capture(view: SubViewport, state: String, path: String) -> bool:
 	var ok := _prepare(d,state)
 	if ok:
 		d._process(0.75 if state == "swing" else (0.57 if state == "settlement" else 1.6))
-		if state == "reward": d._process(1.0)
+		if state == "reward": d._process(2.4)
 		# Capture even if the window is occluded during a batch of previews.
 		for frame in 3:
 			if state in ["preview","aim_left"]: d.aim=0

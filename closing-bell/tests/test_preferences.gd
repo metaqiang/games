@@ -39,12 +39,35 @@ func _joy(code: JoyButton) -> void:
 	e.pressed = true
 	view.push_input(e,true)
 
-func _click(id: String, pressed: bool) -> void:
+func _pointer(point: Vector2, pressed: bool) -> void:
 	var e := InputEventMouseButton.new()
-	e.position = d.to_global(d.zones[id].get_center())
+	e.position = d.to_global(point)
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = pressed
 	view.push_input(e,true)
+
+func _click(id: String, pressed: bool) -> void:
+	_pointer(d.zones[id].get_center(),pressed)
+
+func _fallback_close() -> void:
+	var before := d.game.serialize()
+	for panel: String in Prefs.PAGES:
+		for via in ["close","Escape","B","outside"]:
+			d.overlay = panel
+			d.opened_from_menu = panel in ["language","deck"]
+			var back := "menu" if d.opened_from_menu and via!="outside" else ""
+			await _frame()
+			match via:
+				"close":
+					_click("close",true)
+					_click("close",false)
+				"Escape": _key(KEY_ESCAPE)
+				"B": _joy(JOY_BUTTON_B)
+				"outside":
+					for pressed in [true,false]: _pointer(Vector2(26,48),pressed)
+					_check(d.overlay==panel,"blank glass keeps "+panel+" open")
+					for pressed in [true,false]: _pointer(Vector2(4,48),pressed)
+			_check(d.overlay==back and d.game.serialize()==before,via+" exits "+panel+" safely")
 
 func _layout() -> void:
 	await _frame()
@@ -59,13 +82,15 @@ func _layout() -> void:
 			_check(not box.intersects(other), "overlap "+id)
 		others.append(box)
 	if d.overlay == "menu":
-		var expected: Array = Prefs.SWITCHES + Prefs._links_for(d) + Prefs._footer_for(d)
+		var expected: Array = Prefs.SWITCHES + Prefs._links_for(d) + Prefs._footer_for(d) + ["close"]
 		_check(d.zones.size() == expected.size(), "stray hit target")
 		for id: String in expected: _check(id in d.zones, "missing option "+id)
-		_check(d.zones.quit.size == d.zones.close.size, "equal footer keys")
+	if d.overlay=="deck":
+		_check(d.zones.keys()==["close"], "read-only inventory without floating tabs")
 	if d.overlay in Prefs.PAGES:
 		var local := Prefs.terminal_zones(d)
 		var safe := Rect2(Vector2.ZERO,Prefs.RASTER).grow(-32)
+		_check(local.close==Prefs.CLOSE and local.close.position.x>700 and local.close.end.y<=78,"upper-right close key")
 		_check(local.keys()==d.zones.keys(),"terminal and desktop controls agree")
 		for id: String in local:
 			_check(safe.encloses(local[id]),"clear of glass bevel "+id)
@@ -112,7 +137,7 @@ func _terminal() -> void:
 		d._process(.5)
 		await _frame()
 		_check(d.overlay=="" and d.game.serialize()==snapshot,"return from glass without changing run")
-		for panel in ["setup","palette","confirm"]:
+		for panel in ["setup","palette","confirm","deck"]:
 			d.overlay=panel
 			await _glass()
 		d.overlay=""
@@ -168,7 +193,7 @@ func _run() -> void:
 	_key(KEY_ESCAPE)
 	_check(d.overlay == "menu", "back to menu")
 	_joy(JOY_BUTTON_DPAD_UP)
-	_check(d.hover=="close" and d.controls.pad, "D-pad up starts on Back with pad hint")
+	_check(d.hover=="close" and d.controls.pad, "D-pad up starts on the close key")
 	_joy(JOY_BUTTON_DPAD_UP)
 	_check(d.hover=="language", "D-pad navigates right column")
 	_joy(JOY_BUTTON_A)
@@ -191,6 +216,15 @@ func _run() -> void:
 	_check(d.hover == "title", "title reachable in footer")
 	_joy(JOY_BUTTON_B)
 	_check(d.screen == "trade" and d.overlay == "" and d.game.serialize() == original, "order intact")
+	_key(KEY_TAB)
+	await _layout()
+	_check(d.overlay=="deck" and d.overlay in Prefs.PAGES,"Tab opens the CRT inventory")
+	before=Prefs.terminal_signature(d)
+	d.clock+=1.
+	_check(Prefs.terminal_signature(d)==before,"idle inventory reuses phosphor texture")
+	_joy(JOY_BUTTON_B)
+	_check(d.overlay=="" and d.game.serialize()==original,"leaving the inventory preserves the deal")
+	await _fallback_close()
 	await _terminal()
 	view.free()
 	for path in [file,file+".bak",file+".tmp"]:

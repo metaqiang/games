@@ -64,13 +64,13 @@ func _run() -> void:
 	await _frame(d)
 	_check(d.zones.has("stars"), "constellation seal appears quietly after discovery")
 
-	# 3. Open & close Constellation Codex via E and Esc.
+	# 3. Open & close unified Collection -> Stars tab via E and Esc.
 	_key(d, KEY_E)
-	_check(d.overlay == "stars", "E opens codex")
+	_check(d.overlay == "archive" and d.archive.page == 2, "E opens collection on stars tab")
 	await _frame(d)
-	_check(d.zones.has("close"), "codex has close button")
+	_check(d.zones.has("arc_close"), "collection stars tab has close button")
 	_key(d, KEY_ESCAPE)
-	_check(d.overlay == "", "Esc closes codex")
+	_check(d.overlay == "", "Esc closes collection stars tab")
 
 	# 4. Start a Standard run -> Stillness (0 cards + profit) & Inversion (short on positive tape).
 	d.palette_chosen = true
@@ -82,7 +82,7 @@ func _run() -> void:
 	d.game.original = d.game.deltas.duplicate()
 	d._action("settle")
 	_check(d.stars.has("stillness"), "0-card profit awakens stillness")
-	d._process(2.0)
+	d._process(4.0)
 
 	# 5. Origin (net sum == 0) + Inversion (short on positive opening) + Certainty (no check on signed contract).
 	d._action("pick0")
@@ -95,22 +95,19 @@ func _run() -> void:
 	_check(d.stars.has("origin"), "exact zero close awakens origin")
 	_check(d.stars.has("inversion"), "shorting positive original to profit awakens inversion")
 	_check(d.stars.has("certainty"), "unchecked signed contract awakens certainty")
-	d._process(2.0)
+	d._process(4.0)
 
-	# 6. Rewind (enter liquidation risk, undo via Z, then settle in profit).
+	# 6. Comeback (enter liquidation risk, recover with a card play, then settle in profit).
 	d._action("pick0")
 	d.game.deltas.assign([-3, 4, 2, 2, 1])
 	d.game.original = d.game.deltas.duplicate()
-	d.game.hand[0] = d.game._item(d.game.CARDS[1], "card")  # double -> [-6, ...] liquidates on 2x (-3 stop)
+	d.game.hand[0] = d.game._item(d.game.CARDS[0], "card")  # flip -> [+3, 4, 2, 2, 1] recovers from 2x stop!
 	d._action("two")
+	_check(d.night_saw_risk, "risky stake records stop-out danger")
 	d._action("card0")
 	d._action("bar0")
-	_check(d.night_saw_risk, "liquidated play records risk")
-	d._action("undo")
-	_check(d.night_rewound and d.rewound_at == d.clock, "undo sets Braid rewind state")
-	d._action("one")
 	d._action("settle")
-	_check(d.stars.has("rewind"), "recovering via rewind awakens rewind")
+	_check(d.stars.has("rewind"), "recovering from stop-out risk via card play awakens comeback")
 	_check(d.stars.size() == Epiphany.ORDER.size(), "all 6 constellations awakened")
 	_check(Epiphany.ending_heading(true, d.stars) == "黎明之外。", "6-star true dawn heading")
 
